@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" SchemaVersion="119">
+	<Events>
+		<WorkUnit Name="Default Work Unit" ID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" PersistMode="Standalone">
+			<ChildrenList>
+				<Event Name="Icicle_Shoot" ID="{D77FB5C2-8CFF-492B-9E44-7E8F68C62E90}">
+					<ChildrenList>
+						<Action Name="" ID="{5D3009E0-93D3-48AB-B8D4-616AF4F8592C}" ShortID="150159863">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Icicle" ID="{99A01A54-0E3F-4230-9F61-F99F2F9D7175}" WorkUnitID="{CF4186D7-D77B-4AD5-B544-20FA6A09D4AE}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="FXSynth_Play" ID="{06B9CFD4-034D-48F7-8F02-4B1984E92EB8}">
+					<ChildrenList>
+						<Action Name="" ID="{BE4D3778-D856-408F-BB7F-51BECD00517B}" ShortID="163083919">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Tri_To_Saw" ID="{F7A628B1-2D8C-4B32-B690-06E3EA345D77}" WorkUnitID="{EFECDCEF-E211-4511-A85E-A0FBACF9A1A0}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Folder Name="Synth_Instances" ID="{578D2E47-99D6-4FBD-BC43-DC334DA7CE27}" ShortID="541506433">
+					<ChildrenList>
+						<Folder Name="Shoot_Synth" ID="{5ACBB817-B651-440F-B677-B8489E7E774A}" ShortID="884185340">
+							<ChildrenList>
+								<Event Name="Synth_Stop" ID="{38C08995-D3E4-410A-B2FE-2FFFBFB9F51F}">
+									<ChildrenList>
+										<Action Name="" ID="{D97C732C-5A6A-42A0-8C86-347487F29F1C}" ShortID="161817885">
+											<PropertyList>
+												<Property Name="ActionType" Type="int16" Value="2"/>
+											</PropertyList>
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Shoot_Synth" ID="{18B73A97-8789-4315-BD67-2562827B160B}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+								<Event Name="Synth_Play" ID="{5002D39D-117A-407F-8CB2-34A3D89D92FA}">
+									<ChildrenList>
+										<Action Name="" ID="{C675F350-EE22-4700-9AA7-91E6D5C47BE9}" ShortID="691511462">
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Shoot_Blend" ID="{0793F691-3E03-40B0-B874-CB81772E0C74}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+							</ChildrenList>
+						</Folder>
+						<Folder Name="Projectile_Synth" ID="{9B07DB42-646C-422E-A016-99DF94B60ADD}" ShortID="505049248">
+							<ChildrenList>
+								<Event Name="Projectile_Play" ID="{31E4DEC7-7699-40C8-9FB3-FF016B508478}">
+									<ChildrenList>
+										<Action Name="" ID="{E0464A2E-5337-44FD-B4DB-A0E983D4C733}" ShortID="608635903">
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Projectile_Synth" ID="{18EC27DE-095B-4E14-8575-8B592B51C58C}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+								<Event Name="Projectile_Stop" ID="{C881428F-BCE2-4E3B-9022-C80EAD83EE14}">
+									<ChildrenList>
+										<Action Name="" ID="{BF183345-4230-4FD1-872D-84BB9BF08038}" ShortID="238846110">
+											<PropertyList>
+												<Property Name="ActionType" Type="int16" Value="2"/>
+											</PropertyList>
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Projectile_Synth" ID="{18EC27DE-095B-4E14-8575-8B592B51C58C}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+							</ChildrenList>
+						</Folder>
+						<Folder Name="Impact_Synth" ID="{A5C2E853-2FC1-4D0E-A331-9B3287C0A1E6}" ShortID="67231195">
+							<ChildrenList>
+								<Event Name="Impact_Play" ID="{28BE46E8-CAA7-4361-9CB9-C18C81BAED8F}">
+									<ChildrenList>
+										<Action Name="" ID="{35A4D25A-1C8A-45D8-8329-2042D75544CA}" ShortID="58883746">
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Impact_Synth" ID="{0BA1C69A-D62B-476C-AB67-BD5F49882552}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+								<Event Name="Impact_Stop" ID="{4F70B263-F4A2-4EF4-856E-A1EE651F6102}">
+									<ChildrenList>
+										<Action Name="" ID="{2E985E8D-4E98-4468-B43F-2A79428AA19F}" ShortID="125647870">
+											<PropertyList>
+												<Property Name="ActionType" Type="int16" Value="2"/>
+											</PropertyList>
+											<ReferenceList>
+												<Reference Name="Target">
+													<ObjectRef Name="Impact_Synth" ID="{0BA1C69A-D62B-476C-AB67-BD5F49882552}" WorkUnitID="{D19DD52E-02D0-4A63-8BE5-FBD72DA61755}"/>
+												</Reference>
+											</ReferenceList>
+										</Action>
+									</ChildrenList>
+								</Event>
+							</ChildrenList>
+						</Folder>
+					</ChildrenList>
+				</Folder>
+			</ChildrenList>
+		</WorkUnit>
+	</Events>
+</WwiseDocument>

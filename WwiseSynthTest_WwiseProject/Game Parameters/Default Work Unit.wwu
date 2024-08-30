@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}" SchemaVersion="119">
+	<GameParameters>
+		<WorkUnit Name="Default Work Unit" ID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}" PersistMode="Standalone">
+			<ChildrenList>
+				<Folder Name="ShootSynth" ID="{58297EA9-CBE2-4FE1-BED8-F6CF1E54E0C8}" ShortID="786057355">
+					<ChildrenList>
+						<GameParameter Name="Synth_Osc2_Volume" ID="{0176CEC6-0893-42A5-A055-1050FC259727}"/>
+						<GameParameter Name="Synth_VolumeRTCP" ID="{03811EC8-27E8-4B87-82FD-FC3DC5CF1CA1}"/>
+						<GameParameter Name="Synth_FreqRTCP" ID="{B0006D60-089E-4772-A6C1-B10D8629A06B}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="500"/>
+								<Property Name="Max" Type="Real64" Value="1000"/>
+								<Property Name="Min" Type="Real64" Value="50"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Synth_Osc1_Waveform" ID="{105629B4-361B-4AE6-921B-3594E1BC207F}"/>
+						<GameParameter Name="Synth_Osc2_Waveform" ID="{2ACBB442-EDCB-4E3C-AA00-7608DE67CC55}"/>
+						<GameParameter Name="Synth_Osc1_Fine" ID="{4C29B34C-E56E-4058-A3CA-9B21757335E2}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Synth_FreqModMix" ID="{77247665-4E4A-4C45-93C8-D9FE724CC3C0}"/>
+						<GameParameter Name="Synth_Osc2_Fine" ID="{AB73CAC2-BB69-4B7F-93DA-D55A3AF38E5D}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Synth_Osc1_PWM" ID="{85DE21F7-0754-4D54-A19E-E738EAEBFB49}"/>
+						<GameParameter Name="Synth_Osc2_PWM" ID="{0EA2894F-E2E9-4A14-8D9A-AF87D46EC556}"/>
+						<GameParameter Name="Synth_Osc1_Volume" ID="{A572D050-60B6-49FE-A15D-3C0DE7D7D375}"/>
+						<GameParameter Name="Synth_Impact_Pitch" ID="{5BB4ADC3-41FC-490C-96DB-C6595900D3CC}">
+							<PropertyList>
+								<Property Name="Max" Type="Real64" Value="1200"/>
+								<Property Name="Min" Type="Real64" Value="-1200"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Synth_Flute_Volume" ID="{050167FE-EF64-4922-BD70-5E7E924B1A01}"/>
+					</ChildrenList>
+				</Folder>
+				<Folder Name="ProjectileSynth" ID="{E4FC44DA-CFB9-44E7-BDDF-66189FDA0F79}" ShortID="601225513">
+					<ChildrenList>
+						<GameParameter Name="Projectile_FreqModMix" ID="{4D4D052B-5D66-4F29-89B3-48361F1A8B82}"/>
+						<GameParameter Name="Projectile_FreqRTCP" ID="{C917B8B8-3433-43BD-95CB-2DDCCB6C495F}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="500"/>
+								<Property Name="Max" Type="Real64" Value="1000"/>
+								<Property Name="Min" Type="Real64" Value="50"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Projectile_Osc1_Fine" ID="{DB41292C-677B-43D9-B322-288C5E8E45EC}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Projectile_Osc1_PWM" ID="{06C179A0-F312-4780-9457-48A0D9FBB448}"/>
+						<GameParameter Name="Projectile_Osc1_Volume" ID="{375DC049-EBE8-4669-979B-FD7C92DBCB96}"/>
+						<GameParameter Name="Projectile_Osc1_Waveform" ID="{DCCD3C46-42D0-4322-9E58-C213C5AA6D22}"/>
+						<GameParameter Name="Projectile_Osc2_Fine" ID="{B8367B37-01BC-4861-BEC1-084AD7ACCC3E}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Projectile_Osc2_PWM" ID="{F6183DAA-3F77-4704-A467-816BEC2FD565}"/>
+						<GameParameter Name="Projectile_Osc2_Volume" ID="{57EE3418-F914-47F4-B97C-55D43F23B52D}"/>
+						<GameParameter Name="Projectile_Osc2_Waveform" ID="{97A0F5D7-1A72-477D-A3B5-171E7D6C6B3B}"/>
+						<GameParameter Name="Projectile_VolumeRTCP" ID="{8404F440-9F26-4782-B116-188F395B0471}"/>
+					</ChildrenList>
+				</Folder>
+				<Folder Name="ImpactSynth" ID="{91190266-100B-4567-86FD-11055ADB40EF}" ShortID="719508468">
+					<ChildrenList>
+						<GameParameter Name="Impact_FreqModMix" ID="{244371BF-9BCF-4685-A64D-DF4ACA3F4BB3}"/>
+						<GameParameter Name="Impact_FreqRTCP" ID="{5A167CEE-A6EB-4C78-AD14-C96F4D56F2DE}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="500"/>
+								<Property Name="Max" Type="Real64" Value="1000"/>
+								<Property Name="Min" Type="Real64" Value="50"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Impact_Osc1_Fine" ID="{FE4A076F-6AD2-48DC-A9AE-123C2CA3D88E}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Impact_Osc1_PWM" ID="{E1412DAE-C9A6-479E-B1B2-009022B438D5}"/>
+						<GameParameter Name="Impact_Osc1_Volume" ID="{69F1BFF8-3E97-4F9F-BC16-99A583B035ED}"/>
+						<GameParameter Name="Impact_Osc1_Waveform" ID="{CFEAB592-9EF9-431C-AE2F-2E279DF3FB6C}"/>
+						<GameParameter Name="Impact_Osc2_Fine" ID="{EC25DFFD-45AF-4BAA-A2B3-AF6256CA290A}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="7200"/>
+								<Property Name="Max" Type="Real64" Value="14400"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="Impact_Osc2_PWM" ID="{C91CFACF-3C4D-4D60-B4A3-73511DBEEA65}"/>
+						<GameParameter Name="Impact_Osc2_Volume" ID="{84A82AB1-DCA6-42D9-A09B-4C8B1602E774}"/>
+						<GameParameter Name="Impact_Osc2_Waveform" ID="{7A3BBFC8-27B5-460D-962F-5A68128AB03A}"/>
+						<GameParameter Name="Impact_VolumeRTCP" ID="{9A20AD95-AD02-475B-B383-C1BCB2B740E3}"/>
+					</ChildrenList>
+				</Folder>
+			</ChildrenList>
+		</WorkUnit>
+	</GameParameters>
+</WwiseDocument>

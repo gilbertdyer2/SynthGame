@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SoundBanksInfo Platform="Mac" BasePlatform="Mac" SchemaVersion="16" SoundBankVersion="150">
+	<RootPaths>
+		<ProjectRoot>../..</ProjectRoot>
+		<SourceFilesRoot>../../.cache/Mac</SourceFilesRoot>
+		<SoundBanksRoot>.</SoundBanksRoot>
+		<ExternalSourcesInputFile></ExternalSourcesInputFile>
+		<ExternalSourcesOutputRoot>.</ExternalSourcesOutputRoot>
+	</RootPaths>
+	<DialogueEvents/>
+	<SoundBanks>
+		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{4098CFAC-D690-048C-12C9-C56E04F83FBB}">
+			<ShortName>Init</ShortName>
+			<Path>Init.bnk</Path>
+			<Plugins>
+				<AudioDevices>
+					<Plugin Id="2317455096" Name="No_Output" LibName="No Output" LibId="11862023"/>
+					<Plugin Id="3859886410" Name="System" LibName="System" LibId="11403271"/>
+				</AudioDevices>
+			</Plugins>
+			<Busses>
+				<Bus Id="3803692087" Name="Master Audio Bus"/>
+			</Busses>
+			<GameParameters>
+				<GameParameter Id="22183719" Name="Projectile_Osc2_PWM"/>
+				<GameParameter Id="29045457" Name="Projectile_Osc2_Fine"/>
+				<GameParameter Id="92254725" Name="Synth_FreqRTCP"/>
+				<GameParameter Id="659943026" Name="Projectile_FreqRTCP"/>
+				<GameParameter Id="728272604" Name="Projectile_Osc2_Waveform"/>
+				<GameParameter Id="1217328403" Name="Synth_Flute_Volume"/>
+				<GameParameter Id="1393166583" Name="Synth_Osc1_PWM"/>
+				<GameParameter Id="1644379044" Name="Projectile_Osc1_PWM"/>
+				<GameParameter Id="1653705068" Name="Synth_Osc1_Waveform"/>
+				<GameParameter Id="1800223550" Name="Impact_Osc2_Fine"/>
+				<GameParameter Id="2229306950" Name="Impact_Osc1_Waveform"/>
+				<GameParameter Id="2477508186" Name="Synth_Osc2_Volume"/>
+				<GameParameter Id="2484982070" Name="Impact_Osc2_PWM"/>
+				<GameParameter Id="2558621313" Name="Synth_Osc1_Fine"/>
+				<GameParameter Id="2588295085" Name="Projectile_Osc1_Waveform"/>
+				<GameParameter Id="2647290941" Name="Synth_VolumeRTCP"/>
+				<GameParameter Id="2664170241" Name="Synth_Impact_Pitch"/>
+				<GameParameter Id="2678660351" Name="Impact_VolumeRTCP"/>
+				<GameParameter Id="2704455487" Name="Impact_FreqRTCP"/>
+				<GameParameter Id="2728301215" Name="Impact_Osc1_Fine"/>
+				<GameParameter Id="3193395114" Name="Projectile_Osc1_Volume"/>
+				<GameParameter Id="3269130557" Name="Synth_Osc2_Waveform"/>
+				<GameParameter Id="3277935002" Name="Projectile_VolumeRTCP"/>
+				<GameParameter Id="3376360879" Name="Projectile_FreqModMix"/>
+				<GameParameter Id="3499661123" Name="Impact_Osc2_Waveform"/>
+				<GameParameter Id="3500552750" Name="Impact_FreqModMix"/>
+				<GameParameter Id="3594034916" Name="Synth_Osc2_Fine"/>
+				<GameParameter Id="3671121333" Name="Impact_Osc1_Volume"/>
+				<GameParameter Id="3702736360" Name="Synth_FreqModMix"/>
+				<GameParameter Id="3832502964" Name="Impact_Osc2_Volume"/>
+				<GameParameter Id="3851583941" Name="Impact_Osc1_PWM"/>
+				<GameParameter Id="3867007156" Name="Projectile_Osc1_Fine"/>
+				<GameParameter Id="3962252468" Name="Synth_Osc2_PWM"/>
+				<GameParameter Id="4256652527" Name="Synth_Osc1_Volume"/>
+				<GameParameter Id="4272525823" Name="Projectile_Osc2_Volume"/>
+			</GameParameters>
+		</SoundBank>
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{EC91D1B8-DED9-2AE7-DCA2-0982AC66CC31}">
+			<ShortName>Main</ShortName>
+			<Path>Main.bnk</Path>
+			<Media>
+				<File Id="217778888" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>Kick_Impact.wav</ShortName>
+					<CachePath>SFX/Kick_Impact_376372C3.wem</CachePath>
+				</File>
+				<File Id="931296266" Language="SFX" Streaming="false" Location="Memory">
+					<ShortName>icicleShoot1.wav</ShortName>
+					<CachePath>SFX/icicleShoot1_818F3B66.wem</CachePath>
+				</File>
+			</Media>
+			<Plugins>
+				<Custom>
+					<Plugin Id="181363795" Name="Guitar Distortion (Custom)" LibName="Wwise Guitar Distortion" LibId="8257539"/>
+					<Plugin Id="292604095" Name="Synth One" LibName="Wwise Synth One" LibId="9699330"/>
+					<Plugin Id="762323302" Name="Synth One" LibName="Wwise Synth One" LibId="9699330"/>
+					<Plugin Id="819496213" Name="Synth One" LibName="Wwise Synth One" LibId="9699330"/>
+					<Plugin Id="833031756" Name="Time Stretch (Custom)" LibName="Wwise Time Stretch" LibId="8519683"/>
+					<Plugin Id="880523736" Name="Parametric EQ (Custom)" LibName="Wwise Parametric EQ" LibId="6881283"/>
+				</Custom>
+			</Plugins>
+			<Events>
+				<Event Id="3290172784" Name="FXSynth_Play" MaxAttenuation="0" DurationType="OneShot" DurationMin="0" DurationMax="0"/>
+				<Event Id="2989108556" Name="Icicle_Shoot" DurationType="OneShot" DurationMin="1.0212926" DurationMax="1.0212926">
+					<MediaRefs>
+						<MediaRef Id="931296266"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="546316000" Name="Impact_Play" MaxAttenuation="100" DurationType="Unknown">
+					<PluginRefs>
+						<Custom>
+							<PluginRef Id="292604095"/>
+						</Custom>
+					</PluginRefs>
+				</Event>
+				<Event Id="3184645474" Name="Impact_Stop" MaxAttenuation="0" DurationType="OneShot" DurationMin="0" DurationMax="0"/>
+				<Event Id="2189975229" Name="Projectile_Play" MaxAttenuation="100" DurationType="Unknown">
+					<PluginRefs>
+						<Custom>
+							<PluginRef Id="819496213"/>
+						</Custom>
+					</PluginRefs>
+				</Event>
+				<Event Id="122323499" Name="Projectile_Stop" MaxAttenuation="0" DurationType="OneShot" DurationMin="0" DurationMax="0"/>
+				<Event Id="1417861238" Name="Synth_Play" DurationType="Unknown">
+					<MediaRefs>
+						<MediaRef Id="217778888"/>
+					</MediaRefs>
+					<PluginRefs>
+						<Custom>
+							<PluginRef Id="181363795"/>
+							<PluginRef Id="762323302"/>
+							<PluginRef Id="833031756"/>
+							<PluginRef Id="880523736"/>
+						</Custom>
+					</PluginRefs>
+				</Event>
+				<Event Id="2189975048" Name="Synth_Stop" MaxAttenuation="0" DurationType="OneShot" DurationMin="0" DurationMax="0"/>
+			</Events>
+			<GameParameters>
+				<GameParameter Id="22183719" Name="Projectile_Osc2_PWM"/>
+				<GameParameter Id="29045457" Name="Projectile_Osc2_Fine"/>
+				<GameParameter Id="92254725" Name="Synth_FreqRTCP"/>
+				<GameParameter Id="659943026" Name="Projectile_FreqRTCP"/>
+				<GameParameter Id="728272604" Name="Projectile_Osc2_Waveform"/>
+				<GameParameter Id="1217328403" Name="Synth_Flute_Volume"/>
+				<GameParameter Id="1393166583" Name="Synth_Osc1_PWM"/>
+				<GameParameter Id="1644379044" Name="Projectile_Osc1_PWM"/>
+				<GameParameter Id="1653705068" Name="Synth_Osc1_Waveform"/>
+				<GameParameter Id="1800223550" Name="Impact_Osc2_Fine"/>
+				<GameParameter Id="2229306950" Name="Impact_Osc1_Waveform"/>
+				<GameParameter Id="2477508186" Name="Synth_Osc2_Volume"/>
+				<GameParameter Id="2484982070" Name="Impact_Osc2_PWM"/>
+				<GameParameter Id="2558621313" Name="Synth_Osc1_Fine"/>
+				<GameParameter Id="2588295085" Name="Projectile_Osc1_Waveform"/>
+				<GameParameter Id="2647290941" Name="Synth_VolumeRTCP"/>
+				<GameParameter Id="2678660351" Name="Impact_VolumeRTCP"/>
+				<GameParameter Id="2704455487" Name="Impact_FreqRTCP"/>
+				<GameParameter Id="2728301215" Name="Impact_Osc1_Fine"/>
+				<GameParameter Id="3193395114" Name="Projectile_Osc1_Volume"/>
+				<GameParameter Id="3269130557" Name="Synth_Osc2_Waveform"/>
+				<GameParameter Id="3277935002" Name="Projectile_VolumeRTCP"/>
+				<GameParameter Id="3376360879" Name="Projectile_FreqModMix"/>
+				<GameParameter Id="3499661123" Name="Impact_Osc2_Waveform"/>
+				<GameParameter Id="3500552750" Name="Impact_FreqModMix"/>
+				<GameParameter Id="3594034916" Name="Synth_Osc2_Fine"/>
+				<GameParameter Id="3671121333" Name="Impact_Osc1_Volume"/>
+				<GameParameter Id="3702736360" Name="Synth_FreqModMix"/>
+				<GameParameter Id="3832502964" Name="Impact_Osc2_Volume"/>
+				<GameParameter Id="3851583941" Name="Impact_Osc1_PWM"/>
+				<GameParameter Id="3867007156" Name="Projectile_Osc1_Fine"/>
+				<GameParameter Id="3962252468" Name="Synth_Osc2_PWM"/>
+				<GameParameter Id="4256652527" Name="Synth_Osc1_Volume"/>
+				<GameParameter Id="4272525823" Name="Projectile_Osc2_Volume"/>
+			</GameParameters>
+		</SoundBank>
+	</SoundBanks>
+	<FileHash>{263CCA16-3F34-9BB3-4A1B-F68EA1D0146B}</FileHash>
+</SoundBanksInfo>

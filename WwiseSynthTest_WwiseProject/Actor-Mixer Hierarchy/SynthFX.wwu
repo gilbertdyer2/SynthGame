@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{EFECDCEF-E211-4511-A85E-A0FBACF9A1A0}" SchemaVersion="119">
+	<AudioObjects>
+		<WorkUnit Name="SynthFX" ID="{EFECDCEF-E211-4511-A85E-A0FBACF9A1A0}" PersistMode="Standalone">
+			<ChildrenList>
+				<SwitchContainer Name="Tri_To_Saw" ID="{1FA8C775-A8D8-4F1E-A349-5191538E0D46}" ShortID="773468973">
+					<ReferenceList>
+						<Reference Name="Conversion">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+						</Reference>
+						<Reference Name="OutputBus">
+							<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<Sound Name="Tri_To_Saw3" ID="{4C8AEE86-8D02-4373-8B39-82655D57B839}" ShortID="1043927566">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw3" ID="{0DE7EB77-C6DB-4560-8EAC-A14182509C14}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw3.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="471637363"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw3" ID="{0DE7EB77-C6DB-4560-8EAC-A14182509C14}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw6" ID="{B7A993F0-717E-4EC2-B9DE-A47F66E3B292}" ShortID="347951979">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw6" ID="{08A7C22E-EF5B-4DD5-BBD1-113E1805EBDF}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw6.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="533932635"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw6" ID="{08A7C22E-EF5B-4DD5-BBD1-113E1805EBDF}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw4" ID="{B93E30EE-00CF-4CED-861B-E88ED770B14C}" ShortID="115813880">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw4" ID="{97A3C1A1-75AA-4AD5-850E-CCF15967E0D0}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw4.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="293273245"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw4" ID="{97A3C1A1-75AA-4AD5-850E-CCF15967E0D0}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw7" ID="{FD6BC3DA-9753-460C-A8A7-8B8E31D3D042}" ShortID="1068439472">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw7" ID="{582EAFAF-19DC-4033-A57F-B5995F0ABEFB}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw7.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="495382648"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw7" ID="{582EAFAF-19DC-4033-A57F-B5995F0ABEFB}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw8" ID="{EF3DF245-EA77-4BC2-AEAE-851F43A8E07F}" ShortID="168853832">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw8" ID="{2F1C607B-4C48-41D2-9868-F255F9B2A671}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw8.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="230441880"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw8" ID="{2F1C607B-4C48-41D2-9868-F255F9B2A671}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw2" ID="{45724E0F-2044-46CC-98B4-B08F2FB09B15}" ShortID="659157217">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw2" ID="{A5B6CCED-A572-4601-8FF7-9C8497D120F3}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw2.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="663863266"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw2" ID="{A5B6CCED-A572-4601-8FF7-9C8497D120F3}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw1" ID="{0C02D601-2214-4B55-A49A-8CB25B2C9EAF}" ShortID="329192945">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw1" ID="{D176FC21-FBC2-432E-A08D-7F28BC04DE30}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw1.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="34928266"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw1" ID="{D176FC21-FBC2-432E-A08D-7F28BC04DE30}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+						<Sound Name="Tri_To_Saw5" ID="{CD0A6F2F-43E2-4F31-8563-6971C51CAEA8}" ShortID="304990138">
+							<ReferenceList>
+								<Reference Name="Conversion">
+									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+								</Reference>
+								<Reference Name="OutputBus">
+									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+								</Reference>
+							</ReferenceList>
+							<ChildrenList>
+								<AudioFileSource Name="Tri_To_Saw5" ID="{53DA2BD2-3CCA-4FFF-8037-E5B6CEFDDB99}">
+									<Language>SFX</Language>
+									<AudioFile>Tri_To_Saw5.wav</AudioFile>
+									<MediaIDList>
+										<MediaID ID="945488435"/>
+									</MediaIDList>
+								</AudioFileSource>
+							</ChildrenList>
+							<ActiveSourceList>
+								<ActiveSource Name="Tri_To_Saw5" ID="{53DA2BD2-3CCA-4FFF-8037-E5B6CEFDDB99}" Platform="Linked"/>
+							</ActiveSourceList>
+						</Sound>
+					</ChildrenList>
+					<GroupingInfo>
+						<GroupingBehaviorList>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw1" ID="{0C02D601-2214-4B55-A49A-8CB25B2C9EAF}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw2" ID="{45724E0F-2044-46CC-98B4-B08F2FB09B15}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw5" ID="{CD0A6F2F-43E2-4F31-8563-6971C51CAEA8}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw8" ID="{EF3DF245-EA77-4BC2-AEAE-851F43A8E07F}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw3" ID="{4C8AEE86-8D02-4373-8B39-82655D57B839}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw7" ID="{FD6BC3DA-9753-460C-A8A7-8B8E31D3D042}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw4" ID="{B93E30EE-00CF-4CED-861B-E88ED770B14C}"/>
+							</GroupingBehavior>
+							<GroupingBehavior>
+								<ItemRef Name="Tri_To_Saw6" ID="{B7A993F0-717E-4EC2-B9DE-A47F66E3B292}"/>
+							</GroupingBehavior>
+						</GroupingBehaviorList>
+					</GroupingInfo>
+				</SwitchContainer>
+			</ChildrenList>
+		</WorkUnit>
+	</AudioObjects>
+</WwiseDocument>

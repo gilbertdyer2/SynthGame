@@ -1,0 +1,65 @@
+Event	ID	Name			Wwise Object Path	Notes
+	122323499	Projectile_Stop			\Default Work Unit\Synth_Instances\Projectile_Synth\Projectile_Stop	
+	546316000	Impact_Play			\Default Work Unit\Synth_Instances\Impact_Synth\Impact_Play	
+	1417861238	Synth_Play			\Default Work Unit\Synth_Instances\Shoot_Synth\Synth_Play	
+	2189975048	Synth_Stop			\Default Work Unit\Synth_Instances\Shoot_Synth\Synth_Stop	
+	2189975229	Projectile_Play			\Default Work Unit\Synth_Instances\Projectile_Synth\Projectile_Play	
+	2989108556	Icicle_Shoot			\Default Work Unit\Icicle_Shoot	
+	3184645474	Impact_Stop			\Default Work Unit\Synth_Instances\Impact_Synth\Impact_Stop	
+	3290172784	FXSynth_Play			\Default Work Unit\FXSynth_Play	
+
+Game Parameter	ID	Name			Wwise Object Path	Notes
+	22183719	Projectile_Osc2_PWM			\Default Work Unit\ProjectileSynth\Projectile_Osc2_PWM	
+	29045457	Projectile_Osc2_Fine			\Default Work Unit\ProjectileSynth\Projectile_Osc2_Fine	
+	92254725	Synth_FreqRTCP			\Default Work Unit\ShootSynth\Synth_FreqRTCP	
+	659943026	Projectile_FreqRTCP			\Default Work Unit\ProjectileSynth\Projectile_FreqRTCP	
+	728272604	Projectile_Osc2_Waveform			\Default Work Unit\ProjectileSynth\Projectile_Osc2_Waveform	
+	1217328403	Synth_Flute_Volume			\Default Work Unit\ShootSynth\Synth_Flute_Volume	
+	1393166583	Synth_Osc1_PWM			\Default Work Unit\ShootSynth\Synth_Osc1_PWM	
+	1644379044	Projectile_Osc1_PWM			\Default Work Unit\ProjectileSynth\Projectile_Osc1_PWM	
+	1653705068	Synth_Osc1_Waveform			\Default Work Unit\ShootSynth\Synth_Osc1_Waveform	
+	1800223550	Impact_Osc2_Fine			\Default Work Unit\ImpactSynth\Impact_Osc2_Fine	
+	2229306950	Impact_Osc1_Waveform			\Default Work Unit\ImpactSynth\Impact_Osc1_Waveform	
+	2477508186	Synth_Osc2_Volume			\Default Work Unit\ShootSynth\Synth_Osc2_Volume	
+	2484982070	Impact_Osc2_PWM			\Default Work Unit\ImpactSynth\Impact_Osc2_PWM	
+	2558621313	Synth_Osc1_Fine			\Default Work Unit\ShootSynth\Synth_Osc1_Fine	
+	2588295085	Projectile_Osc1_Waveform			\Default Work Unit\ProjectileSynth\Projectile_Osc1_Waveform	
+	2647290941	Synth_VolumeRTCP			\Default Work Unit\ShootSynth\Synth_VolumeRTCP	
+	2678660351	Impact_VolumeRTCP			\Default Work Unit\ImpactSynth\Impact_VolumeRTCP	
+	2704455487	Impact_FreqRTCP			\Default Work Unit\ImpactSynth\Impact_FreqRTCP	
+	2728301215	Impact_Osc1_Fine			\Default Work Unit\ImpactSynth\Impact_Osc1_Fine	
+	3193395114	Projectile_Osc1_Volume			\Default Work Unit\ProjectileSynth\Projectile_Osc1_Volume	
+	3269130557	Synth_Osc2_Waveform			\Default Work Unit\ShootSynth\Synth_Osc2_Waveform	
+	3277935002	Projectile_VolumeRTCP			\Default Work Unit\ProjectileSynth\Projectile_VolumeRTCP	
+	3376360879	Projectile_FreqModMix			\Default Work Unit\ProjectileSynth\Projectile_FreqModMix	
+	3499661123	Impact_Osc2_Waveform			\Default Work Unit\ImpactSynth\Impact_Osc2_Waveform	
+	3500552750	Impact_FreqModMix			\Default Work Unit\ImpactSynth\Impact_FreqModMix	
+	3594034916	Synth_Osc2_Fine			\Default Work Unit\ShootSynth\Synth_Osc2_Fine	
+	3671121333	Impact_Osc1_Volume			\Default Work Unit\ImpactSynth\Impact_Osc1_Volume	
+	3702736360	Synth_FreqModMix			\Default Work Unit\ShootSynth\Synth_FreqModMix	
+	3832502964	Impact_Osc2_Volume			\Default Work Unit\ImpactSynth\Impact_Osc2_Volume	
+	3851583941	Impact_Osc1_PWM			\Default Work Unit\ImpactSynth\Impact_Osc1_PWM	
+	3867007156	Projectile_Osc1_Fine			\Default Work Unit\ProjectileSynth\Projectile_Osc1_Fine	
+	3962252468	Synth_Osc2_PWM			\Default Work Unit\ShootSynth\Synth_Osc2_PWM	
+	4256652527	Synth_Osc1_Volume			\Default Work Unit\ShootSynth\Synth_Osc1_Volume	
+	4272525823	Projectile_Osc2_Volume			\Default Work Unit\ProjectileSynth\Projectile_Osc2_Volume	
+
+Modulator Envelope	ID	Name			Wwise Object Path	Notes
+	214691382	Modulator Envelope (Custom)				
+	628064160	Modulator Envelope (Custom)				
+	1038559435	Modulator Envelope (Custom)				
+
+Effect plug-ins	ID	Name	Type				Notes
+	181363795	Guitar Distortion (Custom)	Wwise Guitar Distortion			
+	833031756	Time Stretch (Custom)	Wwise Time Stretch			
+	880523736	Parametric EQ (Custom)	Wwise Parametric EQ			
+
+Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
+	292604095	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Impact_Synth\Synth One	
+	762323302	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Shoot_Blend\Shoot_Synth\Synth One	
+	819496213	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Projectile_Synth\Synth One	
+
+In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
+	217778888	Kick_Impact	C:\Users\gilbert\WwiseSynthTest\WwiseSynthTest_WwiseProject\.cache\Mac\SFX\Kick_Impact_376372C3.wem		\Actor-Mixer Hierarchy\Music\Shoot_Blend\Kick_Impact		61220
+	931296266	Icicle	C:\Users\gilbert\WwiseSynthTest\WwiseSynthTest_WwiseProject\.cache\Mac\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
+

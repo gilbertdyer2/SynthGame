@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{4E9BE7FC-7654-4873-B089-A103B7CA44F9}" SchemaVersion="119">
+	<SoundBanks>
+		<WorkUnit Name="Default Work Unit" ID="{4E9BE7FC-7654-4873-B089-A103B7CA44F9}" PersistMode="Standalone">
+			<ChildrenList>
+				<SoundBank Name="Main" ID="{D3018AA0-1A55-4162-928E-DD825B04B56C}">
+					<ObjectInclusionList>
+						<ObjectRef Name="Synth_Play" ID="{5002D39D-117A-407F-8CB2-34A3D89D92FA}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Projectile_Play" ID="{31E4DEC7-7699-40C8-9FB3-FF016B508478}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Synth_Stop" ID="{38C08995-D3E4-410A-B2FE-2FFFBFB9F51F}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Impact_Play" ID="{28BE46E8-CAA7-4361-9CB9-C18C81BAED8F}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="FXSynth_Play" ID="{06B9CFD4-034D-48F7-8F02-4B1984E92EB8}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Icicle_Shoot" ID="{D77FB5C2-8CFF-492B-9E44-7E8F68C62E90}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Projectile_Stop" ID="{C881428F-BCE2-4E3B-9022-C80EAD83EE14}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Impact_Stop" ID="{4F70B263-F4A2-4EF4-856E-A1EE651F6102}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+					</ObjectInclusionList>
+					<ObjectExclusionList/>
+					<GameSyncExclusionList/>
+				</SoundBank>
+			</ChildrenList>
+		</WorkUnit>
+	</SoundBanks>
+</WwiseDocument>

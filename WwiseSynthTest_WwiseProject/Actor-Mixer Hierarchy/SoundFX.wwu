@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{CF4186D7-D77B-4AD5-B544-20FA6A09D4AE}" SchemaVersion="119">
+	<AudioObjects>
+		<WorkUnit Name="SoundFX" ID="{CF4186D7-D77B-4AD5-B544-20FA6A09D4AE}" PersistMode="Standalone">
+			<ChildrenList>
+				<Sound Name="Icicle" ID="{99A01A54-0E3F-4230-9F61-F99F2F9D7175}" ShortID="146031443">
+					<ReferenceList>
+						<Reference Name="Conversion">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
+						</Reference>
+						<Reference Name="OutputBus">
+							<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="icicleShoot1" ID="{DECB0ABC-4969-4805-8880-EAAB93D003C8}">
+							<Language>SFX</Language>
+							<AudioFile>icicleShoot1.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="931296266"/>
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="icicleShoot1" ID="{DECB0ABC-4969-4805-8880-EAAB93D003C8}" Platform="Linked"/>
+					</ActiveSourceList>
+				</Sound>
+			</ChildrenList>
+		</WorkUnit>
+	</AudioObjects>
+</WwiseDocument>
