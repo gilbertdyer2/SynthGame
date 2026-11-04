@@ -78,8 +78,11 @@ all rely on this; keep new scenery consistent with it.
   `SetField` for serialized private fields) are in `Assets/Editor/SceneBuildKit.cs`.
 - Room layouts, waves and enemy stats (HP, mass, radius) are data at the top of `RunSceneBuilder.cs`.
 - Batchmode: `-executeMethod RunSceneBuilder.BuildFromCommandLine -quit` (same for `ADSRDemoSceneBuilder`).
-- New `.cs`/asset files need a `.meta`; let Unity create it, or pre-generate one with a fixed
-  GUID when building outside the open editor so generated scenes keep valid references.
+- Rebuild headlessly with `tools/unity.sh method RunSceneBuilder.BuildFromCommandLine` (or
+  `ADSRDemoSceneBuilder.BuildFromCommandLine`) and commit the regenerated scene/prefab diff.
+- New `.cs`/asset files need a `.meta`; let Unity create it (`tools/unity.sh compile` does), or,
+  when working by hand next to the open editor, pre-generate one with a fixed GUID so generated
+  scenes keep valid references.
 
 ## Controls (demo scenes)
 
@@ -89,24 +92,32 @@ ADSR demo: R reset dummies.
 
 ## Testing
 
-```sh
-UNITY=/Applications/Unity/Unity.app/Contents/MacOS/Unity   # 2022.3.20f1
-$UNITY -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode \
-  -testResults "$PWD/Logs/editmode.xml" -logFile "$PWD/Logs/editmode.log"
-# PlayMode: same with -testPlatform PlayMode
-```
+Use the headless wrapper (Unity 2022.3.20f1 at `/Applications/Unity/Unity.app` is found
+automatically). It prints a short summary and the path of the full log:
 
+| Command | Use |
+|---|---|
+| `tools/unity.sh compile` | After every code change. Imports new assets, generates `.meta` files, prints compiler errors |
+| `tools/unity.sh test editmode [filter]` | Model tests (fast). Filter by namespace/class/test name |
+| `tools/unity.sh test playmode [filter]` | Weapon, scene smoke tests, enemies, run playthrough |
+| `tools/unity.sh screenshot Assets/Scenes/X.unity out.png [WxH]` | Render a scene's main camera to PNG (for PRs) |
+| `tools/unity.sh method Class.Method [-arg value ...]` | Run an editor method, e.g. a scene builder |
+| `tools/unity.sh build [StandaloneOSX]` | Full player build |
+| `tools/unity.sh log` | Path of the most recent full log (grep it; don't read it whole) |
+
+- Runs take minutes and queue for a host-wide Unity slot. That's normal; don't kill them.
 - Unity refuses to open a project that is already open in the editor. If it is, rsync the
   project (including `Library/`) to a scratch directory, test there, copy verified files back.
-- Use absolute paths without `..` for `-testResults` / `-logFile`.
+  (Symphony agents work in their own worktrees, so this doesn't affect them.)
 - Runs that load scenes with Wwise live sometimes **segfault (exit 139) during shutdown,
-  after results are written**. Judge by the results XML, not the exit code.
+  after results are written**. `tools/unity.sh test` then uses the results file as the verdict
+  (it prints a note); if you run Unity directly, judge by the results XML, not the exit code.
 - EditMode covers the model (tone, envelope runner, signal chain, patch stats incl. the
   shape DPS-parity check). PlayMode covers weapon behaviour, the ADSR scene smoke test,
   player dash / enemy behaviour, and a god-mode playthrough of all rooms.
   PlayMode tests that load generated scenes or prefabs fail if they haven't been built.
-- To look at the game headlessly, run batchmode **without** `-nographics`, render a Camera
-  into a RenderTexture and save a PNG. Don't commit capture scripts.
+- To look at the game headlessly, use `tools/unity.sh screenshot` (it renders with graphics).
+  Don't commit ad-hoc capture scripts.
 
 ## Wwise
 
@@ -130,3 +141,24 @@ $UNITY -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMo
   scattered constants. Enemy HP is balanced against ~45 DPS per default weapon.
 - Keep the `Model/` layer free of MonoBehaviours and Wwise so it stays EditMode-testable.
 - Add or update tests with behaviour changes.
+
+## Unattended agents (Symphony)
+
+Issues on the project board are worked by unattended Claude sessions, each in its own git
+worktree on the issue branch (`$SYMPHONY_ISSUE_BRANCH` is set). In those sessions:
+
+- **Never hand-edit Unity-serialized files**: `.unity`, `.prefab`, `.asset` (including
+  `SynthTuning.asset`), `.mat`, `.anim`, `.controller`, `ProjectSettings/**` and every `.meta`.
+  Edits are blocked by policy, and hand edits break GUID references silently.
+  - Scenes and enemy prefabs: change the builder, then run it with `tools/unity.sh method`.
+  - Other assets (e.g. balance values in `SynthTuning.asset`): write an editor method under
+    `Assets/Editor/` that loads the asset, sets the fields, calls `EditorUtility.SetDirty` and
+    `AssetDatabase.SaveAssets`, run it with `tools/unity.sh method`, and commit both. See
+    `Assets/Editor/Symphony/SymphonyCI.cs` for the pattern.
+  - New files: create the script, run `tools/unity.sh compile`, commit the file **and** its new
+    `.meta`. Rename/move with `git mv` on the file and its `.meta` together; never recreate a `.meta`.
+  - Merge conflicts in scenes/prefabs: regenerate them with the builder rather than merging YAML.
+- Verify with the `unity-verify` skill before opening a PR: compile clean, EditMode passing, and
+  PlayMode for anything touching runtime behaviour. Attach screenshots for visual changes.
+- Small, focused commits on the issue branch; never commit to `main`. Push with
+  `git push -u origin HEAD`; open and merge PRs only through the `mcp__tracker__*` tools.

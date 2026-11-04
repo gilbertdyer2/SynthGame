@@ -1,0 +1,11 @@
+# Unity text serialization + UnityYAMLMerge. The merge driver is configured per clone
+# (git config merge.unityyamlmerge.*); see the Symphony README. Without it git falls back to a
+# normal text merge.
+*.cs        text diff=csharp
+*.unity     merge=unityyamlmerge eol=lf linguist-generated
+*.prefab    merge=unityyamlmerge eol=lf linguist-generated
+*.asset     merge=unityyamlmerge eol=lf
+*.mat       merge=unityyamlmerge eol=lf
+*.anim      merge=unityyamlmerge eol=lf
+*.controller merge=unityyamlmerge eol=lf
+*.meta      merge=unityyamlmerge eol=lf linguist-generated

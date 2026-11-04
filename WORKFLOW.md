@@ -7,10 +7,10 @@ tracker:
     owner: gilbertdyer2           # user or org that owns the project board
     project_number: 2                   # github.com/users/<owner>/projects/<N>
     token: $SYMPHONY_GITHUB_TOKEN       # host-side only; never reaches the agent
-    repos: gilbertdyer2/SynthGame
+    repos: [gilbertdyer2/SynthGame]
     followup_status: Backlog
     pr_labels: [symphony]
-  required_labels: []                   # e.g. [agent] to opt issues in explicitly
+  required_labels: [agent]              # only issues labelled `agent` are dispatched
   active_states: [Todo, In Progress, Rework, Merging]
   terminal_states: [Done, Cancelled]
 
@@ -18,10 +18,11 @@ polling:
   interval_ms: 30000
 
 workspace:
-  root: ~/symphony/workspaces/your-game
+  root: ~/symphony/workspaces/synthgame
 
 hooks:
-  # Hook scripts live in the seed clone (the directory holding this WORKFLOW.md).
+  # Hook scripts live in the seed clone (the directory holding this WORKFLOW.md), e.g.
+  # ~/symphony/seeds/SynthGame. Don't point Symphony at a working copy you open in the editor.
   after_create: bash "$SYMPHONY_WORKFLOW_DIR/tools/symphony/after_create.sh"
   before_run: bash "$SYMPHONY_WORKFLOW_DIR/tools/symphony/before_run.sh"
   before_remove: bash "$SYMPHONY_WORKFLOW_DIR/tools/symphony/before_remove.sh"
@@ -60,7 +61,7 @@ claude:
       BASH_MAX_TIMEOUT_MS: "3600000"
 
 server:
-  port: 4100
+  port: 4101
 ---
 
 You are working on GitHub issue `{{ issue.identifier }}` on the project board.

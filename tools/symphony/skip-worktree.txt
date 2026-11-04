@@ -1,0 +1,3 @@
+# Tracked files Unity rewrites on every import; hidden from git in agent worktrees (see after_create.sh).
+.vscode/settings.json                                     # Unity's VS Code package renames the solution per folder
+Assets/Wwise/Editor/ProjectData/AkWwiseProjectData.asset  # Wwise picker cache timestamps
