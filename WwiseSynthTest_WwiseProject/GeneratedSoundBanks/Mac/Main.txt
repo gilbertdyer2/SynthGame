@@ -14,7 +14,6 @@ Game Parameter	ID	Name			Wwise Object Path	Notes
 	92254725	Synth_FreqRTCP			\Default Work Unit\ShootSynth\Synth_FreqRTCP	
 	659943026	Projectile_FreqRTCP			\Default Work Unit\ProjectileSynth\Projectile_FreqRTCP	
 	728272604	Projectile_Osc2_Waveform			\Default Work Unit\ProjectileSynth\Projectile_Osc2_Waveform	
-	1217328403	Synth_Flute_Volume			\Default Work Unit\ShootSynth\Synth_Flute_Volume	
 	1393166583	Synth_Osc1_PWM			\Default Work Unit\ShootSynth\Synth_Osc1_PWM	
 	1644379044	Projectile_Osc1_PWM			\Default Work Unit\ProjectileSynth\Projectile_Osc1_PWM	
 	1653705068	Synth_Osc1_Waveform			\Default Work Unit\ShootSynth\Synth_Osc1_Waveform	
@@ -46,13 +45,7 @@ Game Parameter	ID	Name			Wwise Object Path	Notes
 
 Modulator Envelope	ID	Name			Wwise Object Path	Notes
 	214691382	Modulator Envelope (Custom)				
-	628064160	Modulator Envelope (Custom)				
 	1038559435	Modulator Envelope (Custom)				
-
-Effect plug-ins	ID	Name	Type				Notes
-	181363795	Guitar Distortion (Custom)	Wwise Guitar Distortion			
-	833031756	Time Stretch (Custom)	Wwise Time Stretch			
-	880523736	Parametric EQ (Custom)	Wwise Parametric EQ			
 
 Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
 	292604095	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Impact_Synth\Synth One	
@@ -60,6 +53,5 @@ Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
 	819496213	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Projectile_Synth\Synth One	
 
 In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
-	217778888	Kick_Impact	C:\Users\gilbert\WwiseSynthTest\WwiseSynthTest_WwiseProject\.cache\Mac\SFX\Kick_Impact_376372C3.wem		\Actor-Mixer Hierarchy\Music\Shoot_Blend\Kick_Impact		61220
-	931296266	Icicle	C:\Users\gilbert\WwiseSynthTest\WwiseSynthTest_WwiseProject\.cache\Mac\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
+	931296266	Icicle	Y:\Documents\CS-Projects\SynthGame\WwiseSynthTest_WwiseProject\.cache\Mac\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
 

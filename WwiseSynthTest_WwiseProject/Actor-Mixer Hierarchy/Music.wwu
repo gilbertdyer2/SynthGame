@@ -1300,50 +1300,6 @@
 										<ObjectList Name="RTPC">
 											<Reference>
 												<Local>
-													<RTPC Name="" ID="{BCE507E8-8131-4E9C-B530-459EA42B68EB}" ShortID="848355602">
-														<PropertyList>
-															<Property Name="PropertyName" Type="string" Value="OutputLevel"/>
-														</PropertyList>
-														<ReferenceList>
-															<Reference Name="ControlInput">
-																<Custom>
-																	<ModulatorEnvelope Name="Modulator Envelope (Custom)" ID="{585B8501-9AC8-4FEB-91C7-82B11A0E4173}" ShortID="628064160">
-																		<PropertyList>
-																			<Property Name="EnvelopeAttackCurve" Type="Real64" Value="20"/>
-																			<Property Name="EnvelopeAttackTime" Type="Real64" Value="0.084"/>
-																			<Property Name="EnvelopeDecayTime" Type="Real64" Value="0.449"/>
-																			<Property Name="EnvelopeSustainLevel" Type="Real64" Value="0"/>
-																		</PropertyList>
-																	</ModulatorEnvelope>
-																</Custom>
-															</Reference>
-															<Reference Name="Curve">
-																<Custom>
-																	<Curve Name="" ID="{6B6480BD-B4EF-4C51-80D8-4E594D88B408}">
-																		<PropertyList>
-																			<Property Name="Flags" Type="int32" Value="3"/>
-																		</PropertyList>
-																		<PointList>
-																			<Point>
-																				<XPos>0</XPos>
-																				<YPos>-96</YPos>
-																				<Flags>21</Flags>
-																			</Point>
-																			<Point>
-																				<XPos>1</XPos>
-																				<YPos>0</YPos>
-																				<Flags>53</Flags>
-																			</Point>
-																		</PointList>
-																	</Curve>
-																</Custom>
-															</Reference>
-														</ReferenceList>
-													</RTPC>
-												</Local>
-											</Reference>
-											<Reference>
-												<Local>
 													<RTPC Name="" ID="{B5F4426A-8BAF-4EDD-A6AE-9B4ED379ED4F}" ShortID="471359564">
 														<PropertyList>
 															<Property Name="PropertyName" Type="string" Value="BaseFrequency"/>

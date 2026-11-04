@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AkWwiseProjectData
   m_EditorClassIdentifier: 
   AcousticTextureWwu:
-  - PhysicalPath: Virtual Acoustics\Default Work Unit.wwu
+  - PhysicalPath: Virtual Acoustics/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Virtual Acoustics
       ObjectType: 5
@@ -21,13 +21,13 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: f32ebd0a68e3f44881c65bee42618a7e
-    ParentPath: Virtual Acoustics\Default Work Unit
+    ParentPath: Virtual Acoustics/Default Work Unit
     guid: f32ebd0a68e3f44881c65bee42618a7e
     GuidInternal: 
-    m_lastTime: -8584846519563636783
+    m_lastTime: -8584082969614394316
     List: []
   AuxBusWwu:
-  - PhysicalPath: Master-Mixer Hierarchy\Default Work Unit.wwu
+  - PhysicalPath: Master-Mixer Hierarchy/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Master-Mixer Hierarchy
       ObjectType: 5
@@ -35,10 +35,10 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: 45cf481a1b1e414b8c49292dd0a60d03
-    ParentPath: Master-Mixer Hierarchy\Default Work Unit
+    ParentPath: Master-Mixer Hierarchy/Default Work Unit
     guid: 45cf481a1b1e414b8c49292dd0a60d03
     GuidInternal: 
-    m_lastTime: -8584846519564006337
+    m_lastTime: -8584082969614639339
     List:
     - name: Master Audio Bus
       guid: d8a41415a61d2a41a17e75ca0c2149f3
@@ -53,9 +53,9 @@ MonoBehaviour:
       - ElementName: Master Audio Bus
         ObjectType: 2
         guid: d8a41415a61d2a41a17e75ca0c2149f3
-      Path: Master-Mixer Hierarchy\Default Work Unit\Master Audio Bus
+      Path: Master-Mixer Hierarchy/Default Work Unit/Master Audio Bus
   BankWwu:
-  - PhysicalPath: SoundBanks\Default Work Unit.wwu
+  - PhysicalPath: SoundBanks/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: SoundBanks
       ObjectType: 5
@@ -63,10 +63,10 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: fce79b4e54767348b089a103b7ca44f9
-    ParentPath: SoundBanks\Default Work Unit
+    ParentPath: SoundBanks/Default Work Unit
     guid: fce79b4e54767348b089a103b7ca44f9
     GuidInternal: 
-    m_lastTime: -8584831826391158812
+    m_lastTime: -8584082969614400343
     List:
     - name: Main
       guid: a08a01d3551a6241928edd825b04b56c
@@ -81,9 +81,9 @@ MonoBehaviour:
       - ElementName: Main
         ObjectType: 7
         guid: a08a01d3551a6241928edd825b04b56c
-      Path: SoundBanks\Default Work Unit\Main
+      Path: SoundBanks/Default Work Unit/Main
   EventWwu:
-  - PhysicalPath: Events\Default Work Unit.wwu
+  - PhysicalPath: Events/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Events
       ObjectType: 5
@@ -91,10 +91,10 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: 86581dfd44adfe41beb41219e283ee46
-    ParentPath: Events\Default Work Unit
+    ParentPath: Events/Default Work Unit
     guid: 86581dfd44adfe41beb41219e283ee46
     GuidInternal: 
-    m_lastTime: -8584828486372702796
+    m_lastTime: -8584082969614664506
     List:
     - name: FXSynth_Play
       guid: d4cfb9064d03f7488f024b1984e92eb8
@@ -109,7 +109,7 @@ MonoBehaviour:
       - ElementName: FXSynth_Play
         ObjectType: 3
         guid: d4cfb9064d03f7488f024b1984e92eb8
-      Path: Events\Default Work Unit\FXSynth_Play
+      Path: Events/Default Work Unit/FXSynth_Play
       maxAttenuation: 0
       maxDuration: 0
       minDuration: 0
@@ -126,7 +126,7 @@ MonoBehaviour:
       - ElementName: Icicle_Shoot
         ObjectType: 3
         guid: c2b57fd7ff8c2b499e447e8f68c62e90
-      Path: Events\Default Work Unit\Icicle_Shoot
+      Path: Events/Default Work Unit/Icicle_Shoot
       maxAttenuation: 0
       maxDuration: 1.0212926
       minDuration: 1.0212926
@@ -149,7 +149,7 @@ MonoBehaviour:
       - ElementName: Impact_Play
         ObjectType: 3
         guid: e846be28a7ca61439cb9c18c81baed8f
-      Path: Events\Default Work Unit\Synth_Instances\Impact_Synth\Impact_Play
+      Path: Events/Default Work Unit/Synth_Instances/Impact_Synth/Impact_Play
       maxAttenuation: 100
       maxDuration: -1
       minDuration: -1
@@ -172,7 +172,7 @@ MonoBehaviour:
       - ElementName: Impact_Stop
         ObjectType: 3
         guid: 63b2704fa2f4f44e856ea1ee651f6102
-      Path: Events\Default Work Unit\Synth_Instances\Impact_Synth\Impact_Stop
+      Path: Events/Default Work Unit/Synth_Instances/Impact_Synth/Impact_Stop
       maxAttenuation: 0
       maxDuration: 0
       minDuration: 0
@@ -192,7 +192,7 @@ MonoBehaviour:
       - ElementName: Impact_Synth
         ObjectType: 4
         guid: 53e8c2a5c12f0e4da3319b3287c0a1e6
-      Path: Events\Default Work Unit\Synth_Instances\Impact_Synth
+      Path: Events/Default Work Unit/Synth_Instances/Impact_Synth
       maxAttenuation: 0
       maxDuration: -1
       minDuration: -1
@@ -215,7 +215,7 @@ MonoBehaviour:
       - ElementName: Projectile_Play
         ObjectType: 3
         guid: c7dee4319976c8409fb3ff016b508478
-      Path: Events\Default Work Unit\Synth_Instances\Projectile_Synth\Projectile_Play
+      Path: Events/Default Work Unit/Synth_Instances/Projectile_Synth/Projectile_Play
       maxAttenuation: 100
       maxDuration: -1
       minDuration: -1
@@ -238,7 +238,7 @@ MonoBehaviour:
       - ElementName: Projectile_Stop
         ObjectType: 3
         guid: 8f4281c8e2bc3b4e9022c80ead83ee14
-      Path: Events\Default Work Unit\Synth_Instances\Projectile_Synth\Projectile_Stop
+      Path: Events/Default Work Unit/Synth_Instances/Projectile_Synth/Projectile_Stop
       maxAttenuation: 0
       maxDuration: 0
       minDuration: 0
@@ -258,7 +258,7 @@ MonoBehaviour:
       - ElementName: Projectile_Synth
         ObjectType: 4
         guid: 42db079b6c642e42a01699df94b60add
-      Path: Events\Default Work Unit\Synth_Instances\Projectile_Synth
+      Path: Events/Default Work Unit/Synth_Instances/Projectile_Synth
       maxAttenuation: 0
       maxDuration: -1
       minDuration: -1
@@ -278,7 +278,7 @@ MonoBehaviour:
       - ElementName: Shoot_Synth
         ObjectType: 4
         guid: 17b8cb5a51b60f44b677b8489e7e774a
-      Path: Events\Default Work Unit\Synth_Instances\Shoot_Synth
+      Path: Events/Default Work Unit/Synth_Instances/Shoot_Synth
       maxAttenuation: 0
       maxDuration: -1
       minDuration: -1
@@ -295,7 +295,7 @@ MonoBehaviour:
       - ElementName: Synth_Instances
         ObjectType: 4
         guid: 472e8d57d699bd4fbc43dc334da7ce27
-      Path: Events\Default Work Unit\Synth_Instances
+      Path: Events/Default Work Unit/Synth_Instances
       maxAttenuation: 0
       maxDuration: -1
       minDuration: -1
@@ -318,7 +318,7 @@ MonoBehaviour:
       - ElementName: Synth_Play
         ObjectType: 3
         guid: 9dd302507a117f408cb234a3d89d92fa
-      Path: Events\Default Work Unit\Synth_Instances\Shoot_Synth\Synth_Play
+      Path: Events/Default Work Unit/Synth_Instances/Shoot_Synth/Synth_Play
       maxAttenuation: 0
       maxDuration: -1
       minDuration: -1
@@ -341,12 +341,12 @@ MonoBehaviour:
       - ElementName: Synth_Stop
         ObjectType: 3
         guid: 9589c038e4d30a41b2fe2fffbfb9f51f
-      Path: Events\Default Work Unit\Synth_Instances\Shoot_Synth\Synth_Stop
+      Path: Events/Default Work Unit/Synth_Instances/Shoot_Synth/Synth_Stop
       maxAttenuation: 0
       maxDuration: 0
       minDuration: 0
   RtpcWwu:
-  - PhysicalPath: Game Parameters\Default Work Unit.wwu
+  - PhysicalPath: Game Parameters/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Game Parameters
       ObjectType: 5
@@ -354,10 +354,10 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: 21f5905c9cec544592fc1de59bcf967e
-    ParentPath: Game Parameters\Default Work Unit
+    ParentPath: Game Parameters/Default Work Unit
     guid: 21f5905c9cec544592fc1de59bcf967e
     GuidInternal: 
-    m_lastTime: -8584828472547443949
+    m_lastTime: -8584082969614662931
     List:
     - name: Impact_FreqModMix
       guid: bf714324cf9b8546a64ddf4aca3f4bb3
@@ -375,7 +375,7 @@ MonoBehaviour:
       - ElementName: Impact_FreqModMix
         ObjectType: 13
         guid: bf714324cf9b8546a64ddf4aca3f4bb3
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_FreqModMix
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_FreqModMix
     - name: Impact_FreqRTCP
       guid: ee7c165aeba6784cad14c96f4d56f2de
       id: 2704455487
@@ -392,7 +392,7 @@ MonoBehaviour:
       - ElementName: Impact_FreqRTCP
         ObjectType: 13
         guid: ee7c165aeba6784cad14c96f4d56f2de
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_FreqRTCP
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_FreqRTCP
     - name: Impact_Osc1_Fine
       guid: 6f074afed26adc48a9ae123c2ca3d88e
       id: 2728301215
@@ -409,7 +409,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc1_Fine
         ObjectType: 13
         guid: 6f074afed26adc48a9ae123c2ca3d88e
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc1_Fine
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc1_Fine
     - name: Impact_Osc1_PWM
       guid: ae2d41e1a6c99e47b1b2009022b438d5
       id: 3851583941
@@ -426,7 +426,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc1_PWM
         ObjectType: 13
         guid: ae2d41e1a6c99e47b1b2009022b438d5
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc1_PWM
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc1_PWM
     - name: Impact_Osc1_Volume
       guid: f8bff169973e9f4fbc1699a583b035ed
       id: 3671121333
@@ -443,7 +443,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc1_Volume
         ObjectType: 13
         guid: f8bff169973e9f4fbc1699a583b035ed
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc1_Volume
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc1_Volume
     - name: Impact_Osc1_Waveform
       guid: 92b5eacff99e1c43ae2f2e279df3fb6c
       id: 2229306950
@@ -460,7 +460,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc1_Waveform
         ObjectType: 13
         guid: 92b5eacff99e1c43ae2f2e279df3fb6c
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc1_Waveform
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc1_Waveform
     - name: Impact_Osc2_Fine
       guid: fddf25ecaf45aa4ba2b3af6256ca290a
       id: 1800223550
@@ -477,7 +477,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc2_Fine
         ObjectType: 13
         guid: fddf25ecaf45aa4ba2b3af6256ca290a
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc2_Fine
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc2_Fine
     - name: Impact_Osc2_PWM
       guid: cffa1cc94d3c604db4a373511dbeea65
       id: 2484982070
@@ -494,7 +494,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc2_PWM
         ObjectType: 13
         guid: cffa1cc94d3c604db4a373511dbeea65
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc2_PWM
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc2_PWM
     - name: Impact_Osc2_Volume
       guid: b12aa884a6dcd942a09b4c8b1602e774
       id: 3832502964
@@ -511,7 +511,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc2_Volume
         ObjectType: 13
         guid: b12aa884a6dcd942a09b4c8b1602e774
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc2_Volume
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc2_Volume
     - name: Impact_Osc2_Waveform
       guid: c8bf3b7ab5270d46962f5a68128ab03a
       id: 3499661123
@@ -528,7 +528,7 @@ MonoBehaviour:
       - ElementName: Impact_Osc2_Waveform
         ObjectType: 13
         guid: c8bf3b7ab5270d46962f5a68128ab03a
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_Osc2_Waveform
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_Osc2_Waveform
     - name: Impact_VolumeRTCP
       guid: 95ad209a02ad5b47b383c1bcb2b740e3
       id: 2678660351
@@ -545,7 +545,7 @@ MonoBehaviour:
       - ElementName: Impact_VolumeRTCP
         ObjectType: 13
         guid: 95ad209a02ad5b47b383c1bcb2b740e3
-      Path: Game Parameters\Default Work Unit\ImpactSynth\Impact_VolumeRTCP
+      Path: Game Parameters/Default Work Unit/ImpactSynth/Impact_VolumeRTCP
     - name: ImpactSynth
       guid: 660219910b10674586fd11055adb40ef
       id: 537870787
@@ -559,7 +559,7 @@ MonoBehaviour:
       - ElementName: ImpactSynth
         ObjectType: 4
         guid: 660219910b10674586fd11055adb40ef
-      Path: Game Parameters\Default Work Unit\ImpactSynth
+      Path: Game Parameters/Default Work Unit/ImpactSynth
     - name: Projectile_FreqModMix
       guid: 2b054d4d665d294f89b348361f1a8b82
       id: 3376360879
@@ -576,7 +576,7 @@ MonoBehaviour:
       - ElementName: Projectile_FreqModMix
         ObjectType: 13
         guid: 2b054d4d665d294f89b348361f1a8b82
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_FreqModMix
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_FreqModMix
     - name: Projectile_FreqRTCP
       guid: b8b817c93334bd4395cb2ddccb6c495f
       id: 659943026
@@ -593,7 +593,7 @@ MonoBehaviour:
       - ElementName: Projectile_FreqRTCP
         ObjectType: 13
         guid: b8b817c93334bd4395cb2ddccb6c495f
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_FreqRTCP
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_FreqRTCP
     - name: Projectile_Osc1_Fine
       guid: 2c2941db7b67d943b322288c5e8e45ec
       id: 3867007156
@@ -610,7 +610,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc1_Fine
         ObjectType: 13
         guid: 2c2941db7b67d943b322288c5e8e45ec
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc1_Fine
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc1_Fine
     - name: Projectile_Osc1_PWM
       guid: a079c10612f38047945748a0d9fbb448
       id: 1644379044
@@ -627,7 +627,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc1_PWM
         ObjectType: 13
         guid: a079c10612f38047945748a0d9fbb448
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc1_PWM
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc1_PWM
     - name: Projectile_Osc1_Volume
       guid: 49c05d37e8eb6946979bfd7c92dbcb96
       id: 3193395114
@@ -644,7 +644,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc1_Volume
         ObjectType: 13
         guid: 49c05d37e8eb6946979bfd7c92dbcb96
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc1_Volume
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc1_Volume
     - name: Projectile_Osc1_Waveform
       guid: 463ccddcd04222439e58c213c5aa6d22
       id: 2588295085
@@ -661,7 +661,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc1_Waveform
         ObjectType: 13
         guid: 463ccddcd04222439e58c213c5aa6d22
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc1_Waveform
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc1_Waveform
     - name: Projectile_Osc2_Fine
       guid: 377b36b8bc016148bec1084ad7accc3e
       id: 29045457
@@ -678,7 +678,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc2_Fine
         ObjectType: 13
         guid: 377b36b8bc016148bec1084ad7accc3e
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc2_Fine
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc2_Fine
     - name: Projectile_Osc2_PWM
       guid: aa3d18f6773f0447a467816bec2fd565
       id: 22183719
@@ -695,7 +695,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc2_PWM
         ObjectType: 13
         guid: aa3d18f6773f0447a467816bec2fd565
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc2_PWM
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc2_PWM
     - name: Projectile_Osc2_Volume
       guid: 1834ee5714f9f447b97c55d43f23b52d
       id: 4272525823
@@ -712,7 +712,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc2_Volume
         ObjectType: 13
         guid: 1834ee5714f9f447b97c55d43f23b52d
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc2_Volume
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc2_Volume
     - name: Projectile_Osc2_Waveform
       guid: d7f5a097721a7d47a3b5171e7d6c6b3b
       id: 728272604
@@ -729,7 +729,7 @@ MonoBehaviour:
       - ElementName: Projectile_Osc2_Waveform
         ObjectType: 13
         guid: d7f5a097721a7d47a3b5171e7d6c6b3b
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_Osc2_Waveform
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_Osc2_Waveform
     - name: Projectile_VolumeRTCP
       guid: 40f40484269f8247b116188f395b0471
       id: 3277935002
@@ -746,7 +746,7 @@ MonoBehaviour:
       - ElementName: Projectile_VolumeRTCP
         ObjectType: 13
         guid: 40f40484269f8247b116188f395b0471
-      Path: Game Parameters\Default Work Unit\ProjectileSynth\Projectile_VolumeRTCP
+      Path: Game Parameters/Default Work Unit/ProjectileSynth/Projectile_VolumeRTCP
     - name: ProjectileSynth
       guid: da44fce4b9cfe744bddf66189fda0f79
       id: 1302696166
@@ -760,7 +760,7 @@ MonoBehaviour:
       - ElementName: ProjectileSynth
         ObjectType: 4
         guid: da44fce4b9cfe744bddf66189fda0f79
-      Path: Game Parameters\Default Work Unit\ProjectileSynth
+      Path: Game Parameters/Default Work Unit/ProjectileSynth
     - name: ShootSynth
       guid: a97e2958e2cbe14fbed8f6cf1e54e0c8
       id: 3132963436
@@ -774,7 +774,7 @@ MonoBehaviour:
       - ElementName: ShootSynth
         ObjectType: 4
         guid: a97e2958e2cbe14fbed8f6cf1e54e0c8
-      Path: Game Parameters\Default Work Unit\ShootSynth
+      Path: Game Parameters/Default Work Unit/ShootSynth
     - name: Synth_Flute_Volume
       guid: fe67010564ef2249bd705e7e924b1a01
       id: 1217328403
@@ -791,7 +791,7 @@ MonoBehaviour:
       - ElementName: Synth_Flute_Volume
         ObjectType: 13
         guid: fe67010564ef2249bd705e7e924b1a01
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Flute_Volume
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Flute_Volume
     - name: Synth_FreqModMix
       guid: 657624774a4e454c93c8d9fe724cc3c0
       id: 3702736360
@@ -808,7 +808,7 @@ MonoBehaviour:
       - ElementName: Synth_FreqModMix
         ObjectType: 13
         guid: 657624774a4e454c93c8d9fe724cc3c0
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_FreqModMix
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_FreqModMix
     - name: Synth_FreqRTCP
       guid: 606d00b09e087247a6c1b10d8629a06b
       id: 92254725
@@ -825,7 +825,7 @@ MonoBehaviour:
       - ElementName: Synth_FreqRTCP
         ObjectType: 13
         guid: 606d00b09e087247a6c1b10d8629a06b
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_FreqRTCP
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_FreqRTCP
     - name: Synth_Impact_Pitch
       guid: c3adb45bfc410c4996dbc6595900d3cc
       id: 2664170241
@@ -842,7 +842,7 @@ MonoBehaviour:
       - ElementName: Synth_Impact_Pitch
         ObjectType: 13
         guid: c3adb45bfc410c4996dbc6595900d3cc
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Impact_Pitch
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Impact_Pitch
     - name: Synth_Osc1_Fine
       guid: 4cb3294c6ee55840a3ca9b21757335e2
       id: 2558621313
@@ -859,7 +859,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc1_Fine
         ObjectType: 13
         guid: 4cb3294c6ee55840a3ca9b21757335e2
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc1_Fine
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc1_Fine
     - name: Synth_Osc1_PWM
       guid: f721de855407544da19ee738eaebfb49
       id: 1393166583
@@ -876,7 +876,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc1_PWM
         ObjectType: 13
         guid: f721de855407544da19ee738eaebfb49
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc1_PWM
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc1_PWM
     - name: Synth_Osc1_Volume
       guid: 50d072a5b660fe49a15d3c0de7d7d375
       id: 4256652527
@@ -893,7 +893,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc1_Volume
         ObjectType: 13
         guid: 50d072a5b660fe49a15d3c0de7d7d375
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc1_Volume
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc1_Volume
     - name: Synth_Osc1_Waveform
       guid: b42956101b36e64a921b3594e1bc207f
       id: 1653705068
@@ -910,7 +910,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc1_Waveform
         ObjectType: 13
         guid: b42956101b36e64a921b3594e1bc207f
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc1_Waveform
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc1_Waveform
     - name: Synth_Osc2_Fine
       guid: c2ca73ab69bb7f4b93dad55a3af38e5d
       id: 3594034916
@@ -927,7 +927,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc2_Fine
         ObjectType: 13
         guid: c2ca73ab69bb7f4b93dad55a3af38e5d
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc2_Fine
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc2_Fine
     - name: Synth_Osc2_PWM
       guid: 4f89a20ee9e2144a8d9aaf87d46ec556
       id: 3962252468
@@ -944,7 +944,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc2_PWM
         ObjectType: 13
         guid: 4f89a20ee9e2144a8d9aaf87d46ec556
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc2_PWM
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc2_PWM
     - name: Synth_Osc2_Volume
       guid: c6ce76019308a542a0551050fc259727
       id: 2477508186
@@ -961,7 +961,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc2_Volume
         ObjectType: 13
         guid: c6ce76019308a542a0551050fc259727
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc2_Volume
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc2_Volume
     - name: Synth_Osc2_Waveform
       guid: 42b4cb2acbed3c4eaa007608de67cc55
       id: 3269130557
@@ -978,7 +978,7 @@ MonoBehaviour:
       - ElementName: Synth_Osc2_Waveform
         ObjectType: 13
         guid: 42b4cb2acbed3c4eaa007608de67cc55
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_Osc2_Waveform
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_Osc2_Waveform
     - name: Synth_VolumeRTCP
       guid: c81e8103e827874b82fdfc3dc5cf1ca1
       id: 2647290941
@@ -995,9 +995,9 @@ MonoBehaviour:
       - ElementName: Synth_VolumeRTCP
         ObjectType: 13
         guid: c81e8103e827874b82fdfc3dc5cf1ca1
-      Path: Game Parameters\Default Work Unit\ShootSynth\Synth_VolumeRTCP
+      Path: Game Parameters/Default Work Unit/ShootSynth/Synth_VolumeRTCP
   StateWwu:
-  - PhysicalPath: States\Default Work Unit.wwu
+  - PhysicalPath: States/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: States
       ObjectType: 5
@@ -1005,13 +1005,13 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: 7bd6f1d86a982340aa3e202c9d8cfb5f
-    ParentPath: States\Default Work Unit
+    ParentPath: States/Default Work Unit
     guid: 7bd6f1d86a982340aa3e202c9d8cfb5f
     GuidInternal: 
-    m_lastTime: -8584846519564156334
+    m_lastTime: -8584082969614397929
     List: []
   SwitchWwu:
-  - PhysicalPath: Switches\Default Work Unit.wwu
+  - PhysicalPath: Switches/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Switches
       ObjectType: 5
@@ -1019,13 +1019,13 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: d5d2dcda24b24b499f1b0f4d5aaa9541
-    ParentPath: Switches\Default Work Unit
+    ParentPath: Switches/Default Work Unit
     guid: d5d2dcda24b24b499f1b0f4d5aaa9541
     GuidInternal: 
-    m_lastTime: -8584846519564484021
+    m_lastTime: -8584082969614396725
     List: []
   TriggerWwu:
-  - PhysicalPath: Triggers\Default Work Unit.wwu
+  - PhysicalPath: Triggers/Default Work Unit.wwu
     PathAndIcons:
     - ElementName: Triggers
       ObjectType: 5
@@ -1033,10 +1033,10 @@ MonoBehaviour:
     - ElementName: Default Work Unit
       ObjectType: 12
       guid: e7ec853ea14c80428675715b36e71baf
-    ParentPath: Triggers\Default Work Unit
+    ParentPath: Triggers/Default Work Unit
     guid: e7ec853ea14c80428675715b36e71baf
     GuidInternal: 
-    m_lastTime: -8584846519563536800
+    m_lastTime: -8584082969614395546
     List: []
   ExpandedFileSystemItemIds: 
   ExpandedWaapiItemIds: 0b0000000c000000

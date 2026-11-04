@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+// Floating damage numbers. Rapid hits on the same target merge into one rising number
+// (so a streaming Pad reads as a running total instead of a wall of tiny numbers).
+public class DamageNumbers : MonoBehaviour
+{
+    [SerializeField] float lifetime = 0.8f;
+    [SerializeField] float riseSpeed = 1.3f;
+    [Tooltip("Hits closer together than this add onto the previous number")]
+    [SerializeField] float mergeWindow = 0.15f;
+    [Tooltip("A number stops accepting merges after this long")]
+    [SerializeField] float maxMergeAge = 0.5f;
+    [SerializeField] float fontSize = 5f;
+    [SerializeField] float critFontSize = 7f;
+    [SerializeField] Color normalColor = Color.white;
+    [SerializeField] Color critColor = new Color(1f, 0.82f, 0.2f);
+    [SerializeField] float heightAboveTarget = 0.9f;
+
+    class Popup
+    {
+        public TextMeshPro text;
+        public Transform target;
+        public Vector3 anchor;
+        public float amount;
+        public bool crit;
+        public bool echo;
+        public Color? tint;
+        public float age;
+        public float sinceMerge;
+        public bool active;
+    }
+
+    static DamageNumbers instance;
+
+    readonly List<Popup> popups = new List<Popup>();
+    readonly Dictionary<Transform, Popup> latestByTarget = new Dictionary<Transform, Popup>();
+    Material outlineMaterial;
+
+    public static DamageNumbers Instance {
+        get {
+            if (instance == null) {
+                instance = FindObjectOfType<DamageNumbers>();
+                if (instance == null)
+                    instance = new GameObject("DamageNumbers").AddComponent<DamageNumbers>();
+            }
+            return instance;
+        }
+    }
+
+    public int ActiveCount {
+        get {
+            int count = 0;
+            foreach (var popup in popups) {
+                if (popup.active) count++;
+            }
+            return count;
+        }
+    }
+
+    // tint overrides the normal/crit colour, e.g. red for damage taken by the player
+    public static void Show(DamageInfo info, Transform target, Color? tint = null) {
+        Instance.Spawn(info, target, tint);
+    }
+
+    void Awake() {
+        if (instance != null && instance != this) {
+            Destroy(gameObject);
+            return;
+        }
+        instance = this;
+        outlineMaterial = Resources.Load<Material>("Fonts & Materials/LiberationSans SDF - Outline");
+    }
+
+    void Spawn(DamageInfo info, Transform target, Color? tint) {
+        if (target != null && latestByTarget.TryGetValue(target, out Popup latest)
+            && latest.active && latest.crit == info.isCrit && latest.tint == tint
+            && latest.sinceMerge < mergeWindow && latest.age < maxMergeAge) {
+            latest.amount += info.amount;
+            latest.sinceMerge = 0f;
+            Refresh(latest);
+            return;
+        }
+
+        Popup popup = Take();
+        popup.target = target;
+        Vector3 basePosition = target != null ? target.position : (Vector3)info.point;
+        popup.anchor = basePosition + new Vector3(Random.Range(-0.3f, 0.3f), heightAboveTarget, 0f);
+        popup.amount = info.amount;
+        popup.crit = info.isCrit;
+        popup.echo = info.isEcho;
+        popup.tint = tint;
+        popup.age = 0f;
+        popup.sinceMerge = 0f;
+        popup.active = true;
+        popup.text.gameObject.SetActive(true);
+        Refresh(popup);
+
+        if (target != null)
+            latestByTarget[target] = popup;
+    }
+
+    void Refresh(Popup popup) {
+        int shown = Mathf.Max(1, Mathf.RoundToInt(popup.amount));
+        popup.text.text = popup.crit ? shown + "!" : shown.ToString();
+        popup.text.fontSize = (popup.crit ? critFontSize : fontSize) * (popup.echo ? 0.75f : 1f);
+        popup.text.color = popup.tint ?? (popup.crit ? critColor : normalColor);
+        // Restart the pop so merged hits still read as new impacts
+        popup.text.transform.localScale = Vector3.one * 1.4f;
+    }
+
+    Popup Take() {
+        foreach (var popup in popups) {
+            if (!popup.active)
+                return popup;
+        }
+
+        var go = new GameObject("DamageNumber");
+        go.transform.SetParent(transform, false);
+        var text = go.AddComponent<TextMeshPro>();
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableWordWrapping = false;
+        text.sortingOrder = 100;
+        if (outlineMaterial != null)
+            text.fontSharedMaterial = outlineMaterial;
+
+        var created = new Popup { text = text };
+        popups.Add(created);
+        return created;
+    }
+
+    void Update() {
+        float dt = Time.deltaTime;
+        foreach (var popup in popups) {
+            if (!popup.active)
+                continue;
+
+            popup.age += dt;
+            popup.sinceMerge += dt;
+            float t = popup.age / lifetime;
+            if (t >= 1f) {
+                popup.active = false;
+                popup.text.gameObject.SetActive(false);
+                continue;
+            }
+
+            Transform tr = popup.text.transform;
+            tr.position = popup.anchor + Vector3.up * (riseSpeed * popup.age);
+            tr.localScale = Vector3.Lerp(tr.localScale, Vector3.one, dt * 18f);
+
+            Color color = popup.text.color;
+            color.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, t));
+            popup.text.color = color;
+        }
+    }
+}

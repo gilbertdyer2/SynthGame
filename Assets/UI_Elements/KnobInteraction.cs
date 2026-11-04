@@ -17,8 +17,12 @@ public class KnobTurn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     [SerializeField] private float minValue;
     [SerializeField] private float maxValue;
     [SerializeField] private float defaultValue;
+    // 0 = continuous (sound-only params). Gameplay params snap to this many evenly spaced values
+    [SerializeField] private int notches = 0;
 
     private bool isDragging = false;
+    // Unsnapped position, so small drags still add up to the next notch
+    private float rawValue;
     private Vector2 initialPosition;
 
     // Synth pass-in, 
@@ -34,8 +38,9 @@ public class KnobTurn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
         // Set slider min, max
         slider.minValue = minValue;
         slider.maxValue = maxValue;
-        knobValue = defaultValue;
-        slider.value = defaultValue;
+        rawValue = defaultValue;
+        knobValue = Snap(defaultValue);
+        slider.value = knobValue;
         // Set text
         if (valueText != null)
         {
@@ -66,9 +71,10 @@ public class KnobTurn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
                 deltaY *= 0.1f;
             }
 
-            float deltaKnob = knobValue + deltaY * turnSpeed * Time.deltaTime * maxValue; 
+            float deltaKnob = rawValue + deltaY * turnSpeed * Time.deltaTime * maxValue; 
             // Clamp within min-max to get num between 0 - 1, then multiply by max
-            knobValue = Mathf.Clamp(deltaKnob, minValue, maxValue);
+            rawValue = Mathf.Clamp(deltaKnob, minValue, maxValue);
+            knobValue = Snap(rawValue);
             slider.value = knobValue;
             
             // Call RTPC change
@@ -90,4 +96,10 @@ public class KnobTurn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
         }
     }
 
+    float Snap(float value) {
+        if (notches < 2)
+            return value;
+        float step = (maxValue - minValue) / (notches - 1);
+        return minValue + Mathf.Round((value - minValue) / step) * step;
+    }
 }

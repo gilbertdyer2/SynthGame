@@ -45,7 +45,6 @@ Game Parameter	ID	Name			Wwise Object Path	Notes
 
 Modulator Envelope	ID	Name			Wwise Object Path	Notes
 	214691382	Modulator Envelope (Custom)				
-	628064160	Modulator Envelope (Custom)				
 	1038559435	Modulator Envelope (Custom)				
 
 Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
@@ -54,5 +53,5 @@ Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
 	819496213	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Projectile_Synth\Synth One	
 
 In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
-	931296266	Icicle	C:\Users\gilbert\WwiseSynthTest\WwiseSynthTest_WwiseProject\.cache\Windows\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
+	931296266	Icicle	Y:\Documents\CS-Projects\SynthGame\WwiseSynthTest_WwiseProject\.cache\Windows\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
 

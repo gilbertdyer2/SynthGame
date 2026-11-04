@@ -1,0 +1,11 @@
+using UnityEngine;
+
+public struct DamageInfo
+{
+    public float amount;
+    public bool isCrit;
+    public bool isEcho;
+    public Vector2 point;
+    public Vector2 direction;
+    public GameObject source;
+}

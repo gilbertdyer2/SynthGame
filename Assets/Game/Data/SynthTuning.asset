@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b5b55261cf748448e94b62e1b66657b, type: 3}
+  m_Name: SynthTuning
+  m_EditorClassIdentifier: 
+  brightnessWeight: 0.55
+  roughnessWeight: 0.45
+  distortionHarshness: 0.3
+  harshDamageBonus: 0.3
+  harshRangePenalty: 0.4
+  pureCritChance: 0.15
+  critMultiplier: 2
+  pierceBelowHarshness: 0.35
+  baseRange: 9
+  projectileSpeed: 16
+  attackTimePerNotch: 0.75
+  decayTimePerNotch: 0.8
+  sustainPerNotch: 0.1
+  releaseTimePerNotch: 1.4
+  delayTime: 0.18
+  delayFeedback: 0.4
+  delayRepeats: 2
+  distortionDrive: 2.5
+  vibratoAmplitude: 0.5
+  vibratoFrequency: 4
+  vibratoCents: 40
+  shapes:
+  - kind: 0
+    displayName: Pluck
+    description: 'Tap or hold: every note is a sharp burst at the attack peak.'
+    attack: 0.01
+    decay: 0.24
+    sustain: 0
+    release: 0.05
+    burstDamage: 12.5
+    streamDamagePerSecond: 0
+    streamRate: 0
+    releaseShotDamage: 0
+    releaseShotMinCharge: 0
+    releaseShotExponent: 1
+    retriggerWhileHeld: 1
+    upgradeable: 2
+  - kind: 1
+    displayName: Pad
+    description: Hold to channel a stream that swells in and rings out after you
+      let go.
+    attack: 0.3
+    decay: 0.2
+    sustain: 0.7
+    release: 0.4
+    burstDamage: 0
+    streamDamagePerSecond: 71.5
+    streamRate: 12
+    releaseShotDamage: 0
+    releaseShotMinCharge: 0
+    releaseShotExponent: 1
+    retriggerWhileHeld: 0
+    upgradeable: 13
+  - kind: 2
+    displayName: Swell
+    description: Hold to charge, release to fire. Letting go early fires a weaker
+      shot.
+    attack: 0.8
+    decay: 0
+    sustain: 1
+    release: 0.25
+    burstDamage: 0
+    streamDamagePerSecond: 0
+    streamRate: 0
+    releaseShotDamage: 41
+    releaseShotMinCharge: 0.2
+    releaseShotExponent: 1.5
+    retriggerWhileHeld: 0
+    upgradeable: 1
