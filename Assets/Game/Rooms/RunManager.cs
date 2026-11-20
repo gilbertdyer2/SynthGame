@@ -4,6 +4,7 @@ using UnityEngine;
 
 // A linear run: lobby, then each room in order. Taking an open exit door fades to the
 // next room; dying or finishing shows a summary and R restarts from the lobby.
+// An optional training room sits outside the run (StartTraining; the city demo's launch menu).
 public class RunManager : MonoBehaviour
 {
     public enum Phase { Playing, Transition, Dead, Complete }
@@ -18,6 +19,8 @@ public class RunManager : MonoBehaviour
     [Tooltip("Debug: defeat every enemy in the current room")]
     [SerializeField] KeyCode debugKillKey = KeyCode.K;
     [SerializeField] bool debugKeys = true;
+    [Tooltip("Optional room outside the run: open floor with training dummies")]
+    [SerializeField] Room trainingRoom;
 
     public static RunManager Instance { get; private set; }
 
@@ -30,6 +33,8 @@ public class RunManager : MonoBehaviour
     // Which combat room the current one is, counting from 1
     public int CombatIndex => CombatRoomsThrough(RoomIndex);
     public bool IsLastRoom => RoomIndex >= rooms.Count - 1;
+    public bool InTraining { get; private set; }
+    public bool HasTraining => trainingRoom != null;
 
     int CombatRoomsThrough(int last) {
         int count = 0;
@@ -92,6 +97,7 @@ public class RunManager : MonoBehaviour
     }
 
     void StartRun() {
+        InTraining = false;
         RunTime = 0f;
         foreach (var room in rooms)
             room.ResetRoom();
@@ -99,6 +105,34 @@ public class RunManager : MonoBehaviour
         player.Revive();
         GoTo(0);
         State = Phase.Playing;
+    }
+
+    public void StartTraining() {
+        if (trainingRoom == null)
+            return;
+        StopAllCoroutines();
+        Fade = 0f;
+        foreach (var room in rooms)
+            room.ResetRoom();
+        trainingRoom.ResetRoom();
+        EnemyProjectile.ClearAll();
+        player.Revive();
+        player.InputBlocked = false;
+        InTraining = true;
+        RoomIndex = -1;
+        player.Teleport(trainingRoom.EntryPosition);
+        if (followCamera != null)
+            followCamera.SnapToTarget();
+        trainingRoom.Enter();
+        State = Phase.Playing;
+    }
+
+    // Back to the first room of the run straight away (the launch menu)
+    public void StartCity() {
+        StopAllCoroutines();
+        Fade = 0f;
+        player.InputBlocked = false;
+        StartRun();
     }
 
     public void Restart() {

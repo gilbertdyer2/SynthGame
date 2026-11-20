@@ -295,7 +295,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 | `Assets/Scenes/Run_Demo.unity` – lobby + 7 rooms; also regenerates enemy prefabs | `RunSceneBuilder` – *Build Run Demo Scene (7 rooms)* |
 | `Assets/Game/Enemies/Prefabs/*.prefab` + `Enemies/Models/*.asset` (part meshes, `Actor.mat`) | `EnemyPrefabBuilder` – *Build Enemy Prefabs* |
 | `Assets/Game/Player/Models/Player.asset` (the player's part meshes) | written by every scene builder (`SceneBuildKit.CreatePlayer`) |
-| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown) | `CitySceneBuilder` – *City > Build City Demo Scene* |
+| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown). Opens on a launch menu (`LaunchMenu`, M reopens it; skipped in batchmode): the run, or a training room outside it (`RunManager.trainingRoom`: open walled floor with dummies, layout `City/Rooms/Training.asset` rewritten by the builder from Dawn Concourse's look) | `CitySceneBuilder` – *City > Build City Demo Scene* |
 | `Assets/Scenes/Room_Playtest.unity` – one room, written by the Room Editor's *Playtest* | `CitySceneBuilder.BuildPlaytest` |
 
 - Change the builder, then rebuild. Hand edits to these scenes/prefabs are overwritten.
@@ -326,7 +326,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 WASD move (screen-relative) · LMB play note (press/hold/release) · RMB Special (mod slot) · Space/LShift dash ·
 Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel (incl. the Signal Stages switch) · H toggle help · Esc pause / settings (music + synth volume) · rack: drag knobs (scroll steps,
 shift = fine), drag modules by their header, right-click stash/equip, shift+right-click
-discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) ·
+discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M launch menu (city run / training room) ·
 ADSR demo: R reset dummies.
 
 ## Testing
