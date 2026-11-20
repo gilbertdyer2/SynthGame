@@ -39,9 +39,11 @@ public class ToneModelTests
         foreach (var a in Waves)
             foreach (var b in Waves)
                 foreach (var notch in Notches) {
-                    var patch = new SynthPatch { waveform = a, layerHasOwnWaveform = true, layerWaveform = b, detune = notch };
-                    patch.chain = new[] { SignalModule.Distortion, SignalModule.Distortion };
-                    float h = PatchStats.ResolveTone(patch, tuning).harshness;
+                    var patch = new SynthPatch { waveform = a, layerHasOwnWaveform = true, layerWaveform = b }
+                        .With(KnobIds.Detune, DetuneInfo.ToCents(notch))
+                        .WithModules(ModuleInstance.Create(tuning.GetModule(ModuleKind.Distortion)),
+                                     ModuleInstance.Create(tuning.GetModule(ModuleKind.Distortion)));
+                    float h = PatchStats.Compute(patch, tuning).Tone.harshness;
                     Assert.That(h, Is.InRange(0f, 1f));
                 }
         Object.DestroyImmediate(tuning);
@@ -50,8 +52,8 @@ public class ToneModelTests
     [Test]
     public void PureSineAndHarshSawSitAtTheEndsOfTheAxis() {
         var tuning = ScriptableObject.CreateInstance<SynthTuning>();
-        var pure = PatchStats.ResolveTone(new SynthPatch { waveform = Waveform.Sine }, tuning);
-        var harsh = PatchStats.ResolveTone(new SynthPatch { waveform = Waveform.Saw, detune = DetuneNotch.Clash }, tuning);
+        var pure = PatchStats.Compute(new SynthPatch { waveform = Waveform.Sine }, tuning).Tone;
+        var harsh = PatchStats.Compute(new SynthPatch { waveform = Waveform.Saw }.With(KnobIds.Detune, 90f), tuning).Tone;
         Assert.That(pure.harshness, Is.EqualTo(0f).Within(1e-4f));
         Assert.That(harsh.harshness, Is.EqualTo(1f).Within(0.02f));
         Object.DestroyImmediate(tuning);

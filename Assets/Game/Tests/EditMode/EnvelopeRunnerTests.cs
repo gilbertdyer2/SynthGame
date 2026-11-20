@@ -19,7 +19,7 @@ public class EnvelopeRunnerTests
     }
 
     EnvelopeParams Shape(EnvelopeShapeKind kind) {
-        return PatchStats.ResolveEnvelope(tuning.GetShape(kind), new SynthPatch { shape = kind }, tuning);
+        return PatchStats.Compute(new SynthPatch { shape = kind }, tuning).Envelope;
     }
 
     // Runs the envelope with a gate pattern (time -> held) and returns every event
@@ -110,6 +110,22 @@ public class EnvelopeRunnerTests
         float expected = swell.releaseShotDamage * Mathf.Pow(0.5f, swell.releaseShotExponent);
         Assert.That(damage, Is.EqualTo(expected).Within(swell.releaseShotDamage * 0.03f));
         Assert.That(damage, Is.LessThan(swell.releaseShotDamage * 0.5f));
+    }
+
+    [Test]
+    public void SwellReleaseIsAReloadThatBlocksTheNextCharge() {
+        EnvelopeParams swell = Shape(EnvelopeShapeKind.Swell);
+        var runner = new EnvelopeRunner(swell);
+        Play(runner, t => true, swell.attack + 0.1f);
+        Play(runner, t => false, Dt);
+        Assert.That(runner.Stage, Is.EqualTo(EnvelopeStage.Release));
+
+        // Pressing mid-reload doesn't start charging...
+        Play(runner, t => true, swell.release * 0.5f);
+        Assert.That(runner.Stage, Is.EqualTo(EnvelopeStage.Release));
+        // ...but holding through it starts the next charge as soon as it ends
+        Play(runner, t => true, swell.release * 0.6f);
+        Assert.That(runner.Stage, Is.EqualTo(EnvelopeStage.Attack));
     }
 
     [Test]

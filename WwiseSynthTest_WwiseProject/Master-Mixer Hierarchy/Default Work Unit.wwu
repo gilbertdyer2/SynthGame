@@ -9,6 +9,17 @@
 							<ObjectRef Name="System" ID="{B6A0A221-C14E-4115-95CD-8A3C2089472C}" WorkUnitID="{0E6E38AE-142A-4B62-8428-9A32ADE3E62C}"/>
 						</Reference>
 					</ReferenceList>
+					<ChildrenList>
+						<Bus Name="FX_Slot3" ID="{F10B5942-7E3F-4019-881D-00EEB2E0AA85}">
+							<ChildrenList>
+								<Bus Name="FX_Slot2" ID="{317DB3A9-DE34-4BA0-B277-4EDAFE9A130F}">
+									<ChildrenList>
+										<Bus Name="FX_Slot1" ID="{E9542C1C-4894-4853-8BED-2E958EE6FDBC}"/>
+									</ChildrenList>
+								</Bus>
+							</ChildrenList>
+						</Bus>
+					</ChildrenList>
 				</Bus>
 			</ChildrenList>
 		</WorkUnit>

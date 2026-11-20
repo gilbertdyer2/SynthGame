@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Maps mouse input onto the weapon: hold the attack button to play the note, hold
@@ -10,9 +11,17 @@ public class SynthPlayerInput : MonoBehaviour
     [SerializeField] Camera aimCamera;
 
     EnvelopeWeapon weapon;
+    readonly HashSet<object> blockers = new HashSet<object>();
 
-    // e.g. while a patch bay is open
-    public bool InputBlocked { get; set; }
+    // True while any UI (rack strip, HUD toggle…) has claimed the mouse
+    public bool InputBlocked => blockers.Count > 0;
+
+    public void SetBlocked(object source, bool blocked) {
+        if (blocked)
+            blockers.Add(source);
+        else
+            blockers.Remove(source);
+    }
 
     void Awake() {
         weapon = GetComponent<EnvelopeWeapon>();
@@ -24,8 +33,9 @@ public class SynthPlayerInput : MonoBehaviour
 
         Camera cam = aimCamera != null ? aimCamera : Camera.main;
         if (cam != null) {
-            Vector3 cursor = cam.ScreenToWorldPoint(Input.mousePosition);
-            weapon.AimDirection = (Vector2)(cursor - transform.position);
+            // The camera is tilted: aim at where the cursor's ray meets the ground plane
+            Vector2 cursor = View.GroundPoint(cam, Input.mousePosition);
+            weapon.AimDirection = cursor - (Vector2)transform.position;
         }
     }
 

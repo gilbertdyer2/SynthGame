@@ -75,6 +75,23 @@ public static class RuntimeArt
         line.endColor = color;
         line.sortingOrder = order;
         line.numCapVertices = 2;
+        // Lie flat on the ground plane instead of facing the tilted camera
+        line.alignment = LineAlignment.TransformZ;
         return line;
+    }
+
+    static MaterialPropertyBlock colorBlock;
+
+    // Tints a sprite, or a mesh using a lit placeholder material, without new material instances
+    public static void SetColor(Renderer renderer, Color color) {
+        if (renderer is SpriteRenderer sprite) {
+            sprite.color = color;
+            return;
+        }
+        colorBlock ??= new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(colorBlock);
+        colorBlock.SetColor("_BaseColor", color);
+        colorBlock.SetColor("_Color", color);
+        renderer.SetPropertyBlock(colorBlock);
     }
 }

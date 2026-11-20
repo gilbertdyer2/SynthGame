@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Attack warnings. Progress 0..1 ramps the warning up so the player can read the timing:
-// a disc fills in toward its edge, wedges and lines brighten.
+// a disc fills in toward its edge, wedges and lines brighten, a row of dots lights up along
+// its path.
 public class Telegraph : MonoBehaviour
 {
     LineRenderer outline;
@@ -13,6 +14,7 @@ public class Telegraph : MonoBehaviour
     Color color;
     float radius;
     float baseWidth;
+    SpriteRenderer[] dots;
 
     public static Telegraph Disc(Vector2 position, float radius, Color color) {
         var telegraph = Create("Telegraph Disc", color, 0.06f);
@@ -48,6 +50,22 @@ public class Telegraph : MonoBehaviour
         return telegraph;
     }
 
+    // Dots along a path (a curved swoop); place them with SetDots
+    public static Telegraph Dots(int count, float dotRadius, Color color) {
+        var telegraph = Create("Telegraph Dots", color, 0.01f);
+        telegraph.outline.positionCount = 0;
+        telegraph.dots = new SpriteRenderer[count];
+        for (int i = 0; i < count; i++)
+            telegraph.dots[i] = RuntimeArt.CreateSprite("Dot", RuntimeArt.Circle, color, Vector2.one * dotRadius * 2f, 4, telegraph.transform);
+        telegraph.SetProgress(0f);
+        return telegraph;
+    }
+
+    public void SetDots(Vector2[] points) {
+        for (int i = 0; i < dots.Length && i < points.Length; i++)
+            dots[i].transform.position = points[i];
+    }
+
     static Telegraph Create(string name, Color color, float width) {
         var go = new GameObject(name);
         var telegraph = go.AddComponent<Telegraph>();
@@ -55,6 +73,7 @@ public class Telegraph : MonoBehaviour
         telegraph.baseWidth = width;
         telegraph.outline = go.AddComponent<LineRenderer>();
         telegraph.outline.sharedMaterial = RuntimeArt.SpriteMaterial;
+        telegraph.outline.alignment = LineAlignment.TransformZ;
         telegraph.outline.widthMultiplier = width;
         telegraph.outline.sortingOrder = 4;
         telegraph.outline.numCapVertices = 2;
@@ -101,7 +120,7 @@ public class Telegraph : MonoBehaviour
         outline.endColor = edge;
         outline.widthMultiplier = baseWidth * Mathf.Lerp(0.6f, 1.3f, t);
         if (fan != null) {
-            fanAlpha = color.a * Mathf.Lerp(0.08f, 0.3f, t);
+            fanAlpha = color.a * Mathf.Lerp(0.14f, 0.42f, t);
             var colors = fan.colors;
             Color inside = color;
             inside.a = fanAlpha;
@@ -109,9 +128,17 @@ public class Telegraph : MonoBehaviour
                 colors[i] = inside;
             fan.colors = colors;
         }
+        if (dots != null) {
+            // The path lights up from its start
+            for (int i = 0; i < dots.Length; i++) {
+                Color dot = color;
+                dot.a = color.a * ((i + 0.5f) / dots.Length < t ? 1f : 0.4f);
+                dots[i].color = dot;
+            }
+        }
         if (fill != null) {
             Color inside = color;
-            inside.a = color.a * Mathf.Lerp(0.12f, 0.35f, t);
+            inside.a = color.a * Mathf.Lerp(0.16f, 0.45f, t);
             fill.color = inside;
             fill.transform.localScale = Vector3.one * radius * 2f * t;
         }

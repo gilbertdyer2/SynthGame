@@ -4,7 +4,9 @@ using UnityEngine;
 
 // WASD movement plus an 8-directional dash with i-frames. The dash front-loads its speed
 // (fast burst that eases out) and passes through enemies; input is buffered briefly so a
-// press just before the cooldown ends still comes out.
+// press just before the cooldown ends still comes out. Its look is a PlayerRig model, which it
+// tells what to show (run, dash, playing, down) and which way to face; without one it falls
+// back to a sprite.
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
@@ -25,14 +27,19 @@ public class PlayerController : MonoBehaviour
     [Tooltip("I-frames continue this long after the dash ends")]
     [SerializeField] float dashGrace = 0.06f;
     [SerializeField] float ghostInterval = 0.03f;
-    [SerializeField] Color ghostColor = new Color(0.45f, 0.9f, 1f, 0.55f);
+    [SerializeField] Color ghostColor = new Color(0.42f, 0.65f, 0.61f, 0.6f);
 
     [Header("Getting hit")]
     [SerializeField] float hurtInvulnerability = 0.6f;
     [SerializeField] Color hurtColor = new Color(1f, 0.3f, 0.3f);
     [SerializeField] Color hurtNumberColor = new Color(1f, 0.35f, 0.35f);
 
-    [Tooltip("Sprite used for afterimages, squash and hit flashes (a child, so scaling it leaves the collider alone)")]
+    [Header("Look")]
+    [Tooltip("The model: poses for running, dashing and playing, flashes on hits, leaves the dash afterimages")]
+    [SerializeField] PlayerRig rig;
+    [Tooltip("Keeps facing the aim this long after a note is released")]
+    [SerializeField] float aimHold = 0.3f;
+    [Tooltip("Without a rig: sprite used for afterimages, squash and hit flashes (a child, so scaling it leaves the collider alone)")]
     [SerializeField] SpriteRenderer visual;
 
     public static PlayerController Instance { get; private set; }
@@ -42,6 +49,7 @@ public class PlayerController : MonoBehaviour
     Health health;
     Damageable damageable;
     SynthPlayerInput synthInput;
+    EnvelopeWeapon weapon;
     Vector3 visualScale;
     Color visualColor;
 
@@ -54,6 +62,10 @@ public class PlayerController : MonoBehaviour
     float graceLeft;
     float ghostTimer;
     float hurtLeft;
+    // The model starts out facing the camera, a little to screen-right
+    Vector2 look = View.ScreenRight2D * 0.39f - View.ScreenUp2D * 0.92f;
+    float aimLeft;
+    float rigModeTime;
     readonly List<Collider2D> passingThrough = new List<Collider2D>();
 
     public bool IsDashing { get; private set; }
@@ -81,7 +93,12 @@ public class PlayerController : MonoBehaviour
         health = GetComponent<Health>();
         damageable = GetComponent<Damageable>();
         synthInput = GetComponent<SynthPlayerInput>();
-        if (visual == null)
+        weapon = GetComponent<EnvelopeWeapon>();
+        if (rig == null)
+            rig = GetComponent<PlayerRig>();
+        if (rig != null)
+            rig.Facing = look;
+        else if (visual == null)
             visual = GetComponentInChildren<SpriteRenderer>();
         if (visual != null) {
             visualScale = visual.transform.localScale;
@@ -108,7 +125,8 @@ public class PlayerController : MonoBehaviour
         float dt = Time.deltaTime;
         bool canAct = !IsDead && !InputBlocked;
 
-        moveInput = canAct ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")) : Vector2.zero;
+        // WASD is screen-relative: W moves up the screen, which is a ground diagonal (see View)
+        moveInput = canAct ? View.InputToGround(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"))) : Vector2.zero;
         if (moveInput.sqrMagnitude > 1f)
             moveInput.Normalize();
         if (moveInput.sqrMagnitude > 0.01f)
@@ -261,7 +279,51 @@ public class PlayerController : MonoBehaviour
         body.velocity = Vector2.zero;
     }
 
+    // Which way the model faces (the aim while playing, otherwise the way it last ran or dashed)
+    public Vector2 Look => look;
+
+    void UpdateRig(float dt) {
+        bool playing = !IsDead && weapon != null && weapon.Gate;
+        aimLeft = playing ? aimHold : Mathf.Max(0f, aimLeft - dt);
+
+        PlayerRig.Mode mode = IsDead ? PlayerRig.Mode.Down
+            : IsDashing ? PlayerRig.Mode.Dash
+            : moveInput.sqrMagnitude > 0.01f ? PlayerRig.Mode.Run : PlayerRig.Mode.Idle;
+        if (mode == PlayerRig.Mode.Dash)
+            look = dashDirection;
+        else if (aimLeft > 0f && !IsDead)
+            look = weapon.AimDirection;
+        else if (mode == PlayerRig.Mode.Run)
+            look = facing;
+
+        PlayerRig.Mode before = rig.mode;
+        rigModeTime = mode == before ? rigModeTime + dt : 0f;
+        rig.mode = mode;
+        rig.modeTime = rigModeTime;
+        rig.playing = aimLeft > 0f;
+        rig.Facing = look;
+        // A dash is over in about two pose frames, so it can't wait for the next one
+        if (mode != before && (mode == PlayerRig.Mode.Dash || before == PlayerRig.Mode.Dash))
+            rig.Refresh();
+
+        if (IsDashing) {
+            ghostTimer -= dt;
+            if (ghostTimer <= 0f) {
+                ghostTimer = ghostInterval;
+                rig.Ghost(ghostColor, 0.22f);
+            }
+        }
+
+        // Flash pale on the hit, then flicker pale while the post-hit i-frames last
+        bool hurt = hurtLeft > 0f && !IsDead;
+        rig.SetFlash(hurt && (hurtLeft > hurtInvulnerability - 0.1f || Mathf.Repeat(hurtLeft, 0.12f) < 0.05f));
+    }
+
     void UpdateVisual(float dt) {
+        if (rig != null) {
+            UpdateRig(dt);
+            return;
+        }
         if (visual == null)
             return;
 

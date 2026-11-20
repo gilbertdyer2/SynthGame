@@ -19,6 +19,7 @@ public static class SynthAudio
     const float ImpactMinInterval = 0.08f;
 
     static bool unavailable;
+    static AkSegmentInfo segmentInfo;
     static readonly Dictionary<int, float> lastImpactTime = new Dictionary<int, float>();
 
     // Lets tests run the weapon without touching the sound engine
@@ -39,26 +40,27 @@ public static class SynthAudio
         }
     }
 
-    public static void ApplyPatch(string prefix, GameObject target, SynthPatch patch, float pitchHz) {
+    public static void ApplyVoice(string prefix, GameObject target, VoiceSettings voice, float pitchHz) {
         if (!Ready)
             return;
         Set(prefix, "_FreqRTCP", pitchHz, target);
-        Set(prefix, "_Osc1_Waveform", WaveformInfo.RtpcValue(patch.waveform), target);
-        Set(prefix, "_Osc2_Waveform", WaveformInfo.RtpcValue(patch.LayerWaveform), target);
+        Set(prefix, "_Osc1_Waveform", WaveformInfo.RtpcValue(voice.osc1), target);
+        Set(prefix, "_Osc2_Waveform", WaveformInfo.RtpcValue(voice.osc2), target);
         Set(prefix, "_Osc1_Fine", FineCenter, target);
-        Set(prefix, "_Osc2_Fine", FineCenter + DetuneInfo.ToCents(patch.detune), target);
-        Set(prefix, "_Osc1_PWM", patch.pulseWidth, target);
-        Set(prefix, "_Osc2_PWM", patch.pulseWidth, target);
+        Set(prefix, "_Osc2_Fine", FineCenter + voice.detuneCents, target);
+        Set(prefix, "_Osc1_PWM", voice.pulseWidth, target);
+        Set(prefix, "_Osc2_PWM", voice.pulseWidth, target);
         Set(prefix, "_Osc1_Volume", OscVolume, target);
         Set(prefix, "_Osc2_Volume", OscVolume, target);
         // FM is not a patch parameter yet; keep it off so a sine stays pure
         Set(prefix, "_FreqModMix", 0f, target);
     }
 
+    // Every synth voice (held note, flying notes, impacts) is scaled by the synth volume setting
     public static void SetVolume(string prefix, GameObject target, float level01) {
         if (!Ready)
             return;
-        Set(prefix, "_VolumeRTCP", Mathf.Clamp01(level01) * 100f, target);
+        Set(prefix, "_VolumeRTCP", Mathf.Clamp01(level01) * GameSettings.SynthVolume * 100f, target);
     }
 
     public static void SetPitch(string prefix, GameObject target, float pitchHz) {
@@ -73,9 +75,38 @@ public static class SynthAudio
         return AkSoundEngine.PostEvent(eventName, target);
     }
 
+    // Starts a music event so its play position can be read back (the melody's clock).
+    // Wwise drops the position flag when there is no callback, hence onEnd.
+    public static uint PlayMusic(string eventName, GameObject target, Action onEnd) {
+        if (!Ready || string.IsNullOrEmpty(eventName))
+            return 0;
+        return AkSoundEngine.PostEvent(eventName, target, (uint)AkCallbackType.AK_EnableGetMusicPlayPosition,
+            (cookie, type, info) => { if (type == AkCallbackType.AK_EndOfEvent) onEnd?.Invoke(); }, null);
+    }
+
+    public static void StopPlaying(uint playingId, int fadeMs) {
+        if (Ready && playingId != 0)
+            AkSoundEngine.StopPlayingID(playingId, fadeMs);
+    }
+
+    // Position of the playing music segment in ms from its entry cue (negative in the pre-entry)
+    public static bool TryGetMusicPosition(uint playingId, out double ms) {
+        ms = 0;
+        if (!Ready || playingId == 0)
+            return false;
+        segmentInfo = segmentInfo ?? new AkSegmentInfo();
+        if (AkSoundEngine.GetPlayingSegmentInfo(playingId, segmentInfo, true) != AKRESULT.AK_Success)
+            return false;
+        // No segment is active between segments (all durations are zero)
+        if (segmentInfo.iActiveDuration <= 0)
+            return false;
+        ms = segmentInfo.iCurrentPosition;
+        return true;
+    }
+
     // The Impact synth's built-in envelope decays to silence but its voice never ends,
     // so each impact is stopped explicitly (and rate limited per target)
-    public static void PlayImpact(GameObject target, SynthPatch patch, float level, MonoBehaviour runner) {
+    public static void PlayImpact(GameObject target, VoiceSettings voice, float level, MonoBehaviour runner) {
         if (!Ready || target == null || runner == null)
             return;
 
@@ -85,7 +116,7 @@ public static class SynthAudio
         lastImpactTime[id] = Time.time;
 
         // Lower and detuned compared to the voice, as in the original Projectile impact
-        ApplyPatch(ImpactPrefix, target, patch, patch.pitchHz * 0.5f);
+        ApplyVoice(ImpactPrefix, target, voice, voice.pitchHz * 0.5f);
         Set(ImpactPrefix, "_Osc1_Fine", FineCenter - 1200f, target);
         SetVolume(ImpactPrefix, target, 0.5f + 0.25f * level);
 
@@ -98,6 +129,21 @@ public static class SynthAudio
         yield return new WaitForSeconds(seconds);
         if (Ready)
             AkSoundEngine.StopPlayingID(playingId, 30);
+    }
+
+    // Puts an effect ShareSet (or nothing, for null) into a rack slot bus. Returns false on failure.
+    public static bool SetSlotEffect(int slot, string shareSet) {
+        if (!Ready)
+            return false;
+        uint id = string.IsNullOrEmpty(shareSet) ? 0u : AkSoundEngine.GetIDFromString(shareSet);
+        return AkSoundEngine.SetBusEffect("FX_Slot" + slot, 0, id) == AKRESULT.AK_Success;
+    }
+
+    // The rack busses carry only the player's sounds, so their knob RTPCs are global
+    public static void SetRackKnob(int slot, int knob, float value0to100) {
+        if (!Ready)
+            return;
+        AkSoundEngine.SetRTPCValue("FX_S" + slot + "_K" + knob, value0to100);
     }
 
     static void Set(string prefix, string param, float value, GameObject target) {

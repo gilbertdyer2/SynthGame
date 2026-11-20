@@ -1,63 +1,43 @@
 using System;
 using UnityEngine;
 
-// The player's build. Everything that affects gameplay is notched; the sound-only
-// settings at the bottom are continuous and free to tweak.
+// The player's build: the envelope shape (fixed per run), the oscillators' waveforms, the
+// synth device's knobs and the rack of modules around it.
 [Serializable]
 public class SynthPatch
 {
-    public const int MaxNotch = 3;
-    public const int ChainSlots = 2;
-
     [Tooltip("Fixed for a run, like a weapon aspect")]
     public EnvelopeShapeKind shape = EnvelopeShapeKind.Pluck;
     public Waveform waveform = Waveform.Sine;
     [Tooltip("Meta unlock: oscillator 2 plays its own waveform instead of doubling oscillator 1")]
     public bool layerHasOwnWaveform;
     public Waveform layerWaveform = Waveform.Saw;
-    public DetuneNotch detune = DetuneNotch.Clean;
 
-    [Header("Envelope notches")]
-    [Range(0, MaxNotch)] public int attackNotch;
-    [Range(0, MaxNotch)] public int decayNotch;
-    [Range(0, MaxNotch)] public int sustainNotch;
-    [Range(0, MaxNotch)] public int releaseNotch;
-
-    [Header("Signal chain (in order)")]
-    public SignalModule[] chain = new SignalModule[ChainSlots];
+    [Tooltip("Envelope, detune, pulse width and pitch knobs, laid out from the shape")]
+    public SynthDevice synth = new SynthDevice();
+    public Rack rack = new Rack();
 
     [Header("Special")]
     public ModTarget modSlot = ModTarget.None;
 
-    [Header("Sound only (no gameplay effect)")]
-    [Range(50, 1000)] public float pitchHz = 330;
-    [Range(0, 100)] public float pulseWidth = 50;
-
     public Waveform LayerWaveform => layerHasOwnWaveform ? layerWaveform : waveform;
-
-    public int GetNotch(StageMask stage) {
-        switch (stage) {
-            case StageMask.Attack:  return attackNotch;
-            case StageMask.Decay:   return decayNotch;
-            case StageMask.Sustain: return sustainNotch;
-            case StageMask.Release: return releaseNotch;
-            default:                return 0;
-        }
-    }
-
-    public void SetNotch(StageMask stage, int value) {
-        value = Mathf.Clamp(value, 0, MaxNotch);
-        switch (stage) {
-            case StageMask.Attack:  attackNotch = value; break;
-            case StageMask.Decay:   decayNotch = value; break;
-            case StageMask.Sustain: sustainNotch = value; break;
-            case StageMask.Release: releaseNotch = value; break;
-        }
-    }
 
     public SynthPatch Clone() {
         var copy = (SynthPatch)MemberwiseClone();
-        copy.chain = (SignalModule[])(chain ?? new SignalModule[ChainSlots]).Clone();
+        copy.synth = (synth ?? new SynthDevice()).Clone();
+        copy.rack = (rack ?? new Rack()).Clone();
         return copy;
+    }
+
+    // Starting gear / tests: tunes a synth knob to a value, centring its window there
+    public SynthPatch With(string knobId, float value) {
+        synth.Request(knobId, value);
+        return this;
+    }
+
+    public SynthPatch WithModules(params ModuleInstance[] modules) {
+        foreach (var module in modules)
+            rack.Insert(module, rack.DeviceCount);
+        return this;
     }
 }

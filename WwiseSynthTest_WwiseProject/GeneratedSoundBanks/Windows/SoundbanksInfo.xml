@@ -9,7 +9,7 @@
 	</RootPaths>
 	<DialogueEvents/>
 	<SoundBanks>
-		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{CCEC33F7-C5B7-D223-4FA0-EC54A43BAAC1}">
+		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{ACC75D4E-512E-394A-4E85-DB2AD981296C}">
 			<ShortName>Init</ShortName>
 			<Path>Init.bnk</Path>
 			<Plugins>
@@ -19,6 +19,9 @@
 				</AudioDevices>
 			</Plugins>
 			<Busses>
+				<Bus Id="1025527428" Name="FX_Slot2"/>
+				<Bus Id="1025527429" Name="FX_Slot3"/>
+				<Bus Id="1025527431" Name="FX_Slot1"/>
 				<Bus Id="3803692087" Name="Master Audio Bus"/>
 			</Busses>
 			<GameParameters>
@@ -27,6 +30,9 @@
 				<GameParameter Id="92254725" Name="Synth_FreqRTCP"/>
 				<GameParameter Id="659943026" Name="Projectile_FreqRTCP"/>
 				<GameParameter Id="728272604" Name="Projectile_Osc2_Waveform"/>
+				<GameParameter Id="992311532" Name="FX_S2_K1"/>
+				<GameParameter Id="992311534" Name="FX_S2_K3"/>
+				<GameParameter Id="992311535" Name="FX_S2_K2"/>
 				<GameParameter Id="1217328403" Name="Synth_Flute_Volume"/>
 				<GameParameter Id="1393166583" Name="Synth_Osc1_PWM"/>
 				<GameParameter Id="1644379044" Name="Projectile_Osc1_PWM"/>
@@ -43,9 +49,15 @@
 				<GameParameter Id="2704455487" Name="Impact_FreqRTCP"/>
 				<GameParameter Id="2728301215" Name="Impact_Osc1_Fine"/>
 				<GameParameter Id="3193395114" Name="Projectile_Osc1_Volume"/>
+				<GameParameter Id="3226185345" Name="FX_S1_K1"/>
+				<GameParameter Id="3226185346" Name="FX_S1_K2"/>
+				<GameParameter Id="3226185347" Name="FX_S1_K3"/>
 				<GameParameter Id="3269130557" Name="Synth_Osc2_Waveform"/>
 				<GameParameter Id="3277935002" Name="Projectile_VolumeRTCP"/>
 				<GameParameter Id="3376360879" Name="Projectile_FreqModMix"/>
+				<GameParameter Id="3466410400" Name="FX_S3_K2"/>
+				<GameParameter Id="3466410401" Name="FX_S3_K3"/>
+				<GameParameter Id="3466410403" Name="FX_S3_K1"/>
 				<GameParameter Id="3499661123" Name="Impact_Osc2_Waveform"/>
 				<GameParameter Id="3500552750" Name="Impact_FreqModMix"/>
 				<GameParameter Id="3594034916" Name="Synth_Osc2_Fine"/>
@@ -59,7 +71,7 @@
 				<GameParameter Id="4272525823" Name="Projectile_Osc2_Volume"/>
 			</GameParameters>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{6EFAD28D-4A37-B798-0E27-30A966F493E4}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{2688DF80-A3B5-79C9-82F9-C9767ECED84F}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -74,6 +86,32 @@
 					<Plugin Id="762323302" Name="Synth One" LibName="Wwise Synth One" LibId="9699330"/>
 					<Plugin Id="819496213" Name="Synth One" LibName="Wwise Synth One" LibId="9699330"/>
 				</Custom>
+				<ShareSets>
+					<Plugin Id="1017324113" Name="FX_Reverb_S1" LibName="Wwise RoomVerb" LibId="7733251"/>
+					<Plugin Id="1017324114" Name="FX_Reverb_S2" LibName="Wwise RoomVerb" LibId="7733251"/>
+					<Plugin Id="1017324115" Name="FX_Reverb_S3" LibName="Wwise RoomVerb" LibId="7733251"/>
+					<Plugin Id="1088391484" Name="FX_Filter_S2" LibName="Wwise Parametric EQ" LibId="6881283"/>
+					<Plugin Id="1088391485" Name="FX_Filter_S3" LibName="Wwise Parametric EQ" LibId="6881283"/>
+					<Plugin Id="1088391487" Name="FX_Filter_S1" LibName="Wwise Parametric EQ" LibId="6881283"/>
+					<Plugin Id="1248725108" Name="FX_DelayMid_S3" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="1248725109" Name="FX_DelayMid_S2" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="1248725110" Name="FX_DelayMid_S1" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="1308837788" Name="FX_Chorus_S2" LibName="Wwise Flanger" LibId="8192003"/>
+					<Plugin Id="1308837789" Name="FX_Chorus_S3" LibName="Wwise Flanger" LibId="8192003"/>
+					<Plugin Id="1308837791" Name="FX_Chorus_S1" LibName="Wwise Flanger" LibId="8192003"/>
+					<Plugin Id="1485402820" Name="FX_DelayShort_S3" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="1485402821" Name="FX_DelayShort_S2" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="1485402822" Name="FX_DelayShort_S1" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="2244792040" Name="FX_Compressor_S1" LibName="Wwise Compressor" LibId="7077891"/>
+					<Plugin Id="2244792042" Name="FX_Compressor_S3" LibName="Wwise Compressor" LibId="7077891"/>
+					<Plugin Id="2244792043" Name="FX_Compressor_S2" LibName="Wwise Compressor" LibId="7077891"/>
+					<Plugin Id="3469479908" Name="FX_Distortion_S3" LibName="Wwise Guitar Distortion" LibId="8257539"/>
+					<Plugin Id="3469479909" Name="FX_Distortion_S2" LibName="Wwise Guitar Distortion" LibId="8257539"/>
+					<Plugin Id="3469479910" Name="FX_Distortion_S1" LibName="Wwise Guitar Distortion" LibId="8257539"/>
+					<Plugin Id="3525054788" Name="FX_DelayLong_S1" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="3525054790" Name="FX_DelayLong_S3" LibName="Wwise Delay" LibId="6946819"/>
+					<Plugin Id="3525054791" Name="FX_DelayLong_S2" LibName="Wwise Delay" LibId="6946819"/>
+				</ShareSets>
 			</Plugins>
 			<Events>
 				<Event Id="3290172784" Name="FXSynth_Play" MaxAttenuation="0" DurationType="OneShot" DurationMin="0" DurationMax="0"/>
@@ -113,6 +151,9 @@
 				<GameParameter Id="92254725" Name="Synth_FreqRTCP"/>
 				<GameParameter Id="659943026" Name="Projectile_FreqRTCP"/>
 				<GameParameter Id="728272604" Name="Projectile_Osc2_Waveform"/>
+				<GameParameter Id="992311532" Name="FX_S2_K1"/>
+				<GameParameter Id="992311534" Name="FX_S2_K3"/>
+				<GameParameter Id="992311535" Name="FX_S2_K2"/>
 				<GameParameter Id="1393166583" Name="Synth_Osc1_PWM"/>
 				<GameParameter Id="1644379044" Name="Projectile_Osc1_PWM"/>
 				<GameParameter Id="1653705068" Name="Synth_Osc1_Waveform"/>
@@ -127,9 +168,15 @@
 				<GameParameter Id="2704455487" Name="Impact_FreqRTCP"/>
 				<GameParameter Id="2728301215" Name="Impact_Osc1_Fine"/>
 				<GameParameter Id="3193395114" Name="Projectile_Osc1_Volume"/>
+				<GameParameter Id="3226185345" Name="FX_S1_K1"/>
+				<GameParameter Id="3226185346" Name="FX_S1_K2"/>
+				<GameParameter Id="3226185347" Name="FX_S1_K3"/>
 				<GameParameter Id="3269130557" Name="Synth_Osc2_Waveform"/>
 				<GameParameter Id="3277935002" Name="Projectile_VolumeRTCP"/>
 				<GameParameter Id="3376360879" Name="Projectile_FreqModMix"/>
+				<GameParameter Id="3466410400" Name="FX_S3_K2"/>
+				<GameParameter Id="3466410401" Name="FX_S3_K3"/>
+				<GameParameter Id="3466410403" Name="FX_S3_K1"/>
 				<GameParameter Id="3499661123" Name="Impact_Osc2_Waveform"/>
 				<GameParameter Id="3500552750" Name="Impact_FreqModMix"/>
 				<GameParameter Id="3594034916" Name="Synth_Osc2_Fine"/>
@@ -144,5 +191,5 @@
 			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{B38997B2-EF5C-A28C-D8D4-BB0497065B2D}</FileHash>
+	<FileHash>{46509DCA-F077-2722-A083-F0C2CE5E77DA}</FileHash>
 </SoundBanksInfo>

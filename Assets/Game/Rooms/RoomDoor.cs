@@ -6,7 +6,7 @@ using UnityEngine;
 public class RoomDoor : MonoBehaviour
 {
     [SerializeField] Collider2D blocker;
-    [SerializeField] SpriteRenderer visual;
+    [SerializeField] Renderer visual;
     [SerializeField] TextMeshPro label;
     [SerializeField] Color lockedColor = new Color(0.55f, 0.18f, 0.22f);
     [SerializeField] Color openColor = new Color(0.3f, 0.95f, 0.6f);
@@ -18,6 +18,16 @@ public class RoomDoor : MonoBehaviour
 
     void Awake() {
         SetOpen(false);
+    }
+
+    // For doors assembled at runtime (VoxelRoom)
+    public void Setup(Collider2D doorBlocker, Renderer doorVisual, TextMeshPro doorLabel, string textWhenOpen = null) {
+        blocker = doorBlocker;
+        visual = doorVisual;
+        label = doorLabel;
+        if (!string.IsNullOrEmpty(textWhenOpen))
+            openText = textWhenOpen;
+        SetOpen(IsOpen);
     }
 
     public void Open() {
@@ -41,9 +51,11 @@ public class RoomDoor : MonoBehaviour
         if (visual == null)
             return;
         Color color = IsOpen ? openColor : lockedColor;
+        // Pulse brightness (the door is an opaque block, so alpha would do nothing)
         if (IsOpen)
-            color.a = 0.65f + 0.35f * Mathf.Sin(Time.time * 4f);
-        visual.color = color;
+            color *= 0.75f + 0.25f * Mathf.Sin(Time.time * 4f);
+        color.a = 1f;
+        RuntimeArt.SetColor(visual, color);
     }
 
     void OnTriggerEnter2D(Collider2D other) => CheckEnter(other);

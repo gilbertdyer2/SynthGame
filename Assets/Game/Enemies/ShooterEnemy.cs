@@ -1,10 +1,12 @@
 using UnityEngine;
 
-// Small ranged enemy. Keeps a medium distance, stands still to aim (line telegraph) and
-// fires a short burst, then strafes sideways while its gun cools down, and repeats.
+// E-4 bassoon shooter (the old "shooter"). Keeps a medium distance on springy hops, stands
+// still to inhale (the tone holes above its mouth light one by one as a charge meter and a
+// line shows the shot), fires one air burst, is knocked back a hop by the recoil, then
+// strafes while it gets its breath back. Backs off when the player comes close.
 public class ShooterEnemy : Enemy
 {
-    enum State { Reposition, Aim, Shoot, Strafe }
+    enum State { Reposition, Aim, Recoil, Strafe }
 
     [Header("Spacing")]
     [SerializeField] float minDistance = 5f;
@@ -12,27 +14,32 @@ public class ShooterEnemy : Enemy
     [SerializeField] float repositionTimeout = 1.6f;
 
     [Header("Shooting")]
-    [SerializeField] float aimTime = 0.55f;
-    [SerializeField] int burstCount = 3;
-    [SerializeField] float burstInterval = 0.14f;
-    [SerializeField] float bulletSpeed = 8f;
-    [SerializeField] float bulletDamage = 6f;
-    [SerializeField] float bulletRadius = 0.15f;
-    [SerializeField] Color bulletColor = new Color(1f, 0.55f, 0.2f);
+    [Tooltip("The inhale: 13 frames at 12 fps")]
+    [SerializeField] float aimTime = 1.05f;
+    [SerializeField] float bulletSpeed = 9f;
+    [SerializeField] float bulletDamage = 12f;
+    [SerializeField] float bulletRadius = 0.2f;
+    [SerializeField] Color bulletColor = new Color(0.89f, 0.31f, 0.3f);
+    [SerializeField] float recoilSpeed = 2.2f;
+    [SerializeField] float recoilTime = 0.35f;
 
     [Header("Strafe (cooldown)")]
     [SerializeField] float strafeTime = 1.1f;
     [SerializeField] float strafeSpeed = 3f;
 
-    [Tooltip("Rotated to point at the player")]
-    [SerializeField] Transform eye;
+    // The rig's shoot timeline fires at 1.1 s
+    const float RigFireTime = 1.1f;
 
     State state;
     Vector2 aim = Vector2.right;
     float strafeSide = 1f;
-    int shotsFired;
-    float nextShot;
     Telegraph aimLine;
+    BassoonRig bassoon;
+
+    protected override void Awake() {
+        base.Awake();
+        bassoon = rig as BassoonRig;
+    }
 
     void Start() {
         stateTime = Random.Range(0f, 0.8f);
@@ -41,9 +48,10 @@ public class ShooterEnemy : Enemy
     protected override void Think(float dt) {
         Vector2 toPlayer = ToPlayer;
         float distance = toPlayer.magnitude;
-        bool lineOfSight = HasClearPathTo(Player.transform.position);
-        if (state != State.Shoot)
+        bool lineOfSight = HasLineOfFire(Player.transform.position);
+        if (state != State.Recoil)
             aim = toPlayer.normalized;
+        FaceTowards(aim);
 
         switch (state) {
             case State.Reposition:
@@ -55,6 +63,7 @@ public class ShooterEnemy : Enemy
                     Move(PathToPlayer() * moveSpeed);
                 else
                     BeginAim();
+                Show(BassoonRig.Mode.Move);
 
                 if (state == State.Reposition && stateTime >= repositionTimeout && lineOfSight)
                     BeginAim();
@@ -65,29 +74,26 @@ public class ShooterEnemy : Enemy
                 Vector2 muzzle = Muzzle;
                 aimLine.SetLine(muzzle, muzzle + aim * Mathf.Min(distance, 9f));
                 aimLine.SetProgress(stateTime / aimTime);
+                Show(BassoonRig.Mode.Shoot, stateTime / aimTime * RigFireTime);
                 if (!lineOfSight) {
                     Untrack(aimLine);
                     SetState(ref state, State.Reposition);
                 }
                 else if (stateTime >= aimTime) {
                     Untrack(aimLine);
-                    shotsFired = 0;
-                    nextShot = 0f;
-                    SetState(ref state, State.Shoot);
+                    EnemyProjectile.Fire(Muzzle, aim * bulletSpeed, bulletDamage, bulletRadius, bulletColor, gameObject, BassoonRig.MouthHeight);
+                    Fx.Burst(Muzzle, new Color(0.89f, 0.89f, 0.93f, 0.7f), 3, 1.5f, 0.16f, 0.2f);
+                    // The recoil hop
+                    Launch(-aim * recoilSpeed);
+                    SetState(ref state, State.Recoil);
                 }
                 break;
             }
 
-            case State.Shoot:
-                Stop();
-                if (stateTime >= nextShot) {
-                    // Each shot re-aims, so a burst follows a player who stands still
-                    aim = toPlayer.normalized;
-                    EnemyProjectile.Fire(Muzzle, aim * bulletSpeed, bulletDamage, bulletRadius, bulletColor, gameObject);
-                    shotsFired++;
-                    nextShot += burstInterval;
-                }
-                if (shotsFired >= burstCount) {
+            case State.Recoil:
+                Move(-aim * recoilSpeed * Mathf.Clamp01(1f - stateTime / recoilTime));
+                Show(BassoonRig.Mode.Shoot, RigFireTime + stateTime);
+                if (stateTime >= recoilTime + 0.25f) {
                     strafeSide = Random.value < 0.5f ? -1f : 1f;
                     SetState(ref state, State.Strafe);
                 }
@@ -102,25 +108,25 @@ public class ShooterEnemy : Enemy
                 // Drift back toward the preferred band while strafing
                 Vector2 band = distance < minDistance ? -aim * 0.5f : distance > maxDistance ? aim * 0.5f : Vector2.zero;
                 Move((side + band).normalized * strafeSpeed);
+                Show(BassoonRig.Mode.Move);
                 if (stateTime >= strafeTime)
                     SetState(ref state, State.Reposition);
                 break;
             }
         }
-
-        if (eye != null)
-            eye.localPosition = (Vector3)(aim * 0.14f);
-        if (body != null && Mathf.Abs(aim.x) > 0.1f)
-            body.flipX = aim.x < 0f;
     }
 
-    Vector2 Muzzle => Position + aim * (radius + 0.15f);
+    Vector2 Muzzle => Position + aim * (radius + 0.3f);
 
     void BeginAim() {
-        aimLine = Track(Telegraph.Line(Muzzle, Muzzle + aim * 3f, new Color(telegraphColor.r, telegraphColor.g, telegraphColor.b, 0.6f), 0.05f));
+        aimLine = Track(Telegraph.Line(Muzzle, Muzzle + aim * 3f, new Color(telegraphColor.r, telegraphColor.g, telegraphColor.b, 0.7f), 0.07f));
         SetState(ref state, State.Aim);
     }
 
-    protected override Color TintedBodyColor() =>
-        state == State.Aim ? Color.Lerp(BaseBodyColor, bulletColor, stateTime / aimTime * 0.6f) : BaseBodyColor;
+    void Show(BassoonRig.Mode mode, float time = 0f) {
+        if (bassoon == null)
+            return;
+        bassoon.mode = mode;
+        bassoon.modeTime = time;
+    }
 }

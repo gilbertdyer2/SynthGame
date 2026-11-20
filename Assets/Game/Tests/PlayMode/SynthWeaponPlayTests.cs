@@ -33,6 +33,8 @@ public class SynthWeaponPlayTests
         spawned.Clear();
         foreach (var note in Object.FindObjectsOfType<NoteProjectile>())
             Object.Destroy(note.gameObject);
+        foreach (var pool in Object.FindObjectsOfType<DamagePool>())
+            Object.Destroy(pool.gameObject);
         if (DamageNumbers.Instance != null)
             Object.Destroy(DamageNumbers.Instance.gameObject);
         SynthAudio.Muted = false;
@@ -90,7 +92,7 @@ public class SynthWeaponPlayTests
     public IEnumerator HarshNotesFallShortWherePureNotesReach() {
         var dummy = Dummy(new Vector2(8f, 0f));
 
-        Equip(new SynthPatch { waveform = Waveform.Saw, detune = DetuneNotch.Clash });
+        Equip(new SynthPatch { waveform = Waveform.Saw }.With(KnobIds.Detune, 90f));
         Assert.That(weapon.Stats.Range + weapon.MuzzleOffset, Is.LessThan(7f), "test assumes harsh range stops short of the dummy");
         yield return Hold(0.6f);
         yield return new WaitForSeconds(0.8f);
@@ -122,16 +124,66 @@ public class SynthWeaponPlayTests
         Assert.That(back.ComboHits, Is.EqualTo(0));
     }
 
+    ModuleInstance Module(ModuleKind kind) {
+        return ModuleInstance.Create(weapon.Tuning.GetModule(kind));
+    }
+
     [UnityTest]
     public IEnumerator DelayModuleFiresEchoesAfterEachNote() {
-        Equip(new SynthPatch { chain = new[] { SignalModule.Delay, SignalModule.None } });
+        Equip(new SynthPatch().WithModules(Module(ModuleKind.Delay)));
+
+        // Ask the model how many echoes one full-level note makes with this delay
+        var expected = new List<HitSpec> { new HitSpec { damageAtFullLevel = 1f, level = 1f } };
+        SignalChain.Process(expected, weapon.Layout, weapon.Tuning);
+        int repeats = expected.Count - 1;
+        Assert.That(repeats, Is.GreaterThan(0));
 
         yield return Hold(0.05f);
-        yield return new WaitForSeconds(0.6f);
+        yield return new WaitForSeconds(0.9f);
 
-        int repeats = weapon.Tuning.delayRepeats;
         Assert.That(notesFired, Is.EqualTo(1 + repeats));
         Assert.That(echoesFired, Is.EqualTo(repeats));
+    }
+
+    [UnityTest]
+    public IEnumerator ChorusFansEachNoteAcrossTheAim() {
+        Equip(new SynthPatch().WithModules(Module(ModuleKind.Chorus)));
+        var directions = new List<Vector2>();
+        weapon.Fired += (hit, note) => directions.Add(note.transform.position - weapon.transform.position);
+
+        yield return Hold(0.05f);
+        yield return null;
+
+        Assert.That(directions.Count, Is.EqualTo(2), "default chorus has 2 voices");
+        Assert.That(Vector2.Angle(directions[0], directions[1]), Is.GreaterThan(5f));
+    }
+
+    [UnityTest]
+    public IEnumerator LfoInTheRackMakesSuccessiveNotesDiffer() {
+        // Pad stream through LFO -> Filter: the cutoff sweeps, so harshness and range sweep too
+        var patch = new SynthPatch { shape = EnvelopeShapeKind.Pad, waveform = Waveform.Saw }
+            .WithModules(Module(ModuleKind.Lfo), Module(ModuleKind.Filter));
+        Equip(patch);
+        var ranges = new HashSet<float>();
+        weapon.Fired += (hit, note) => ranges.Add(Mathf.Round(note.Config.range * 100f));
+
+        yield return Hold(1.2f);
+
+        Assert.That(ranges.Count, Is.GreaterThan(3));
+    }
+
+    [UnityTest]
+    public IEnumerator ReverbLeavesAPoolThatKeepsDamaging() {
+        var dummy = Dummy(new Vector2(3f, 0f));
+        Equip(new SynthPatch().WithModules(Module(ModuleKind.Reverb)));
+
+        yield return Hold(0.05f);
+        yield return new WaitForSeconds(0.3f);
+        Assert.That(DamagePool.Active.Count, Is.EqualTo(1));
+        float afterHit = dummy.ComboDamage;
+
+        yield return new WaitForSeconds(0.6f);
+        Assert.That(dummy.ComboDamage, Is.GreaterThan(afterHit));
     }
 
     [UnityTest]

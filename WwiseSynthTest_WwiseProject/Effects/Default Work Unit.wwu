@@ -1,6 +1,2104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WwiseDocument Type="WorkUnit" ID="{430F42E0-3A28-4141-8965-EA3FD0019F32}" SchemaVersion="119">
 	<Effects>
-		<WorkUnit Name="Default Work Unit" ID="{430F42E0-3A28-4141-8965-EA3FD0019F32}" PersistMode="Standalone"/>
+		<WorkUnit Name="Default Work Unit" ID="{430F42E0-3A28-4141-8965-EA3FD0019F32}" PersistMode="Standalone">
+			<ChildrenList>
+				<Folder Name="Rack" ID="{9AC4F452-EC34-4F04-A68D-DC6112952FBD}" ShortID="945874811">
+					<ChildrenList>
+						<Effect Name="FX_Distortion_S1" ID="{26D6BD7A-F82C-4FFD-A264-2429BCE3C5DF}" PluginName="Wwise Guitar Distortion" CompanyID="0" PluginID="126" PluginType="3">
+							<PropertyList>
+								<Property Name="DistortionDrive" Type="Real32" Value="10"/>
+								<Property Name="DistortionType" Type="int32" Value="1"/>
+								<Property Name="OutputLevel" Type="Real32" Value="-6"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{5D77815C-7E03-4248-9F1A-005854BDB0FA}" ShortID="1066829336">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DistortionDrive"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{87F09D02-5A3F-40E9-88B1-06263BDBEE7F}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{69C8377C-DF9F-45DC-9AF0-D45A252DCA6C}" ShortID="737726120">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{035A6DD3-3F6D-4AE2-850D-90C68B8B652E}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Filter_S1" ID="{CB1DF2D7-DB63-4A7F-9C61-6758EBA629B2}" PluginName="Wwise Parametric EQ" CompanyID="0" PluginID="105" PluginType="3">
+							<PropertyList>
+								<Property Name="FilterTypeBand1" Type="int32" Value="0"/>
+								<Property Name="OnOffBand2" Type="bool" Value="False"/>
+								<Property Name="OnOffBand3" Type="bool" Value="False"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{EA2360DD-F2DB-4780-83F4-AAC09B5BA7D1}" ShortID="40505740">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="FrequencyBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{6AB958A1-7B70-4530-9D31-069D3FE38C90}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>250</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>25</XPos>
+																		<YPos>700</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>50</XPos>
+																		<YPos>2000</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>75</XPos>
+																		<YPos>5600</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>16000</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{4D8987E0-A57A-47A9-9463-FB112E7B4180}" ShortID="373174455">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="QFactorBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{BE5E1403-7055-4CF3-B402-6C607766E06E}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.7</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>8</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Chorus_S1" ID="{57888E0A-75A0-4F09-9CB8-8C50C23B7128}" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="12"/>
+								<Property Name="ModDepth" Type="Real32" Value="20"/>
+								<Property Name="ModWaveform" Type="int32" Value="1"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{39BEF7C8-640B-4392-B8D1-1CC33D9F0B2A}" ShortID="965985169">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModFrequency"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{0F06759B-3F18-4721-9D0B-D0C6A8B2F6CE}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.3</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>1.2</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{E4DDE5CB-3E53-419A-8C39-8E575BFFF4F1}" ShortID="848371527">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{C93F4981-B83A-4876-AD6E-61228DD6B249}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>70</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{4B415E1A-7BDA-4D2F-9C1C-55AE3A42539A}" ShortID="48273319">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K3" ID="{06382053-DAC4-4B4A-AFE3-B011A60094CF}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{4616B494-96CA-42EC-A9FD-044D1B79D3B4}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>40</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Compressor_S1" ID="{0AF9075F-C049-495C-B0D7-F5CF5CD432FA}" PluginName="Wwise Compressor" CompanyID="0" PluginID="108" PluginType="3">
+							<PropertyList>
+								<Property Name="AttackTime" Type="Real32" Value="0.01"/>
+								<Property Name="OutputGain" Type="Real32" Value="4"/>
+								<Property Name="ReleaseTime" Type="Real32" Value="0.15"/>
+								<Property Name="Threshold" Type="Real32" Value="-24"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{1BEE347C-EF7C-4AEA-B8DE-70852E732615}" ShortID="840566680">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Threshold"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{8A060DC4-6C0A-4E14-A5C1-59341E496821}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>22</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{C2C47A88-BE45-43A9-84E5-36AE2DA668A8}" ShortID="171086162">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Ratio"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{73D90DD7-4530-4DD1-9CF2-0D3479951821}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>1.5</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>10</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Reverb_S1" ID="{9461B809-B70A-47E8-8ACE-04C8365FDB8F}" PluginName="Wwise RoomVerb" CompanyID="0" PluginID="118" PluginType="3">
+							<PropertyList>
+								<Property Name="DryLevel" Type="Real32" Value="0"/>
+								<Property Name="ReverbLevel" Type="Real32" Value="-30"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{F322EE64-837C-4403-B618-1C1EBEEFF411}" ShortID="932263695">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DecayTime"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{8461CB4B-458A-4F37-9D77-9D6E8A20353D}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.6</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>3.5</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{97FD52FE-1049-4EAB-B375-5783EA555F7B}" ShortID="413423475">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ReverbLevel"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{BE18BEAC-7B89-4BDE-8FA2-6745C8C75B20}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>26</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayShort_S1" ID="{83489418-A53A-4A1D-B07F-99C0725C82D2}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.12"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{38E0136F-95B6-46CA-999F-85DACD863DEC}" ShortID="194044612">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{CA1B9998-23B7-4286-A2BF-6029F559AFBD}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{EC928631-D575-49DE-8CBD-490172EB869C}" ShortID="614800320">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K3" ID="{06382053-DAC4-4B4A-AFE3-B011A60094CF}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{DA6EE9CC-B427-4EA6-875E-AD3C10DA3020}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayMid_S1" ID="{41BCA862-B35A-413F-A376-45D65ACB30E5}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.22"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{E5D0FDA2-E74A-4CFF-836A-0C3FAE26F2F0}" ShortID="298262832">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{2E371B93-FBAC-4928-BF52-F730C9CBC1FE}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{EDA2D92D-007F-44E8-86AC-3A1D815B0B14}" ShortID="75178944">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K3" ID="{06382053-DAC4-4B4A-AFE3-B011A60094CF}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{611A7990-51A1-46CD-9BF2-92C34B3A9BCC}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayLong_S1" ID="{F1642B0F-4381-4183-A94F-5A46C8ACCD6D}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.38"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{9DD31A34-F45C-4F1D-A825-7CA6C80FD918}" ShortID="334415091">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{9AEF4FA6-D344-42D1-89DD-3A2FA4DAEE10}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{257329DC-3D1E-4CF9-887D-E1400A936326}" ShortID="755530555">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S1_K3" ID="{06382053-DAC4-4B4A-AFE3-B011A60094CF}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{C49C5967-0DB1-4384-A7FE-8FA5359E4B15}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Distortion_S2" ID="{DAE75429-A519-425C-8920-22B95ED419FC}" PluginName="Wwise Guitar Distortion" CompanyID="0" PluginID="126" PluginType="3">
+							<PropertyList>
+								<Property Name="DistortionDrive" Type="Real32" Value="10"/>
+								<Property Name="DistortionType" Type="int32" Value="1"/>
+								<Property Name="OutputLevel" Type="Real32" Value="-6"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{189477C0-0C17-47D4-8DEB-9923330929FA}" ShortID="508882919">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DistortionDrive"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{6695E92B-8A58-4515-B2C0-BA7C00903F1F}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{3FD95E1A-10FF-4961-988F-B5E785029BDF}" ShortID="1034416891">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{59171D65-9A00-4F22-A227-3CD11719E3B2}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Filter_S2" ID="{74FD9F01-9178-4188-9DB4-FAB05C1314C5}" PluginName="Wwise Parametric EQ" CompanyID="0" PluginID="105" PluginType="3">
+							<PropertyList>
+								<Property Name="FilterTypeBand1" Type="int32" Value="0"/>
+								<Property Name="OnOffBand2" Type="bool" Value="False"/>
+								<Property Name="OnOffBand3" Type="bool" Value="False"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{F7E5144F-86C4-491C-B531-8E48BEBF3250}" ShortID="68591021">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="FrequencyBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{3CCD10D0-6106-46E9-A700-7587286B17AF}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>250</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>25</XPos>
+																		<YPos>700</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>50</XPos>
+																		<YPos>2000</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>75</XPos>
+																		<YPos>5600</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>16000</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{A115299F-DBE2-4840-8DF3-1CA420FD16F3}" ShortID="790015969">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="QFactorBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{9BD715B9-558E-4C92-AC4B-1BFD2415B74A}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.7</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>8</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Chorus_S2" ID="{DDAEB93E-3B5A-4BDF-B6FB-A4E01932A4E4}" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="12"/>
+								<Property Name="ModDepth" Type="Real32" Value="20"/>
+								<Property Name="ModWaveform" Type="int32" Value="1"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{ACCBA788-97FC-42E7-B715-7F5D8A7AFFBA}" ShortID="198280927">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModFrequency"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{96C8E8A0-3B6C-4B41-8588-AE667DC5BB26}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.3</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>1.2</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{1D737010-D399-42BD-B79F-543ECC975246}" ShortID="334543913">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{61DBF418-8897-4653-A1C2-972D90E24437}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>70</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{8914E372-24D7-44D3-9E1E-8EC74763FDB5}" ShortID="7920303">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K3" ID="{DCDA7485-D351-4DB9-B362-E07501A8FDF6}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{01A19892-C72C-4D38-9F2D-8A9D7B38857C}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>40</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Compressor_S2" ID="{1592EC12-A100-436F-9E72-8A2C81F8491A}" PluginName="Wwise Compressor" CompanyID="0" PluginID="108" PluginType="3">
+							<PropertyList>
+								<Property Name="AttackTime" Type="Real32" Value="0.01"/>
+								<Property Name="OutputGain" Type="Real32" Value="4"/>
+								<Property Name="ReleaseTime" Type="Real32" Value="0.15"/>
+								<Property Name="Threshold" Type="Real32" Value="-24"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{67BA1D05-C1CA-45D5-91CE-81B637D60BC3}" ShortID="316344126">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Threshold"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{ABED4B82-A110-48F5-8506-323BECB73B7A}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>22</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{EC770822-9EB4-4189-A3FF-F65732656FB0}" ShortID="848136299">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Ratio"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{1E119E86-3560-4C9B-A504-14161D0F9A16}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>1.5</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>10</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Reverb_S2" ID="{51748B8E-1CF3-4E76-B0F1-B885B603DF92}" PluginName="Wwise RoomVerb" CompanyID="0" PluginID="118" PluginType="3">
+							<PropertyList>
+								<Property Name="DryLevel" Type="Real32" Value="0"/>
+								<Property Name="ReverbLevel" Type="Real32" Value="-30"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{2E3A8ED7-A102-4C99-853D-6AFF121F71A1}" ShortID="935903810">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DecayTime"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{3ADBAF55-4986-4638-A138-171E923BCF21}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.6</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>3.5</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{2C32864A-6A5C-423A-BADB-126D1A4E5CC5}" ShortID="389725902">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ReverbLevel"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{B50713A8-E459-4E8F-BF2A-62C374594A82}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>26</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayShort_S2" ID="{43E18C11-316B-4BD7-AC19-5367D761D9F4}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.12"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{382A1F4D-C767-4B14-A6C7-BF28E647BE34}" ShortID="357873250">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{669A436C-16FE-4627-9B8B-AD60B7CEBB60}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{1CA6D2FD-833A-4E29-8223-15F8A7AFFD6D}" ShortID="412874430">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K3" ID="{DCDA7485-D351-4DB9-B362-E07501A8FDF6}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{A9475AB7-D974-4E0B-A4ED-0538E5D7EA83}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayMid_S2" ID="{CB56B914-1946-48E0-9C69-9D5E7B73526A}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.22"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{B32F09C8-4FC9-4AE8-B0ED-76F0C60364EF}" ShortID="209259924">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{0C3CF0F2-8470-4009-8826-668D0C042177}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{FF11A1F5-C623-46CC-9A9A-4ACEBEBE7254}" ShortID="795445048">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K3" ID="{DCDA7485-D351-4DB9-B362-E07501A8FDF6}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{76AB21AD-DF0B-4B99-9574-AF9D3CB7944F}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayLong_S2" ID="{28611A3A-3007-4071-9772-ECDC2405FDEA}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.38"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{4C34EB20-7C23-4028-B57F-8430AF8EAC5C}" ShortID="900305599">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{A99E359E-FE1A-4D26-A9F3-84EE35E4E88C}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{66D7B6A4-0471-4165-8FBF-F614EBF0A197}" ShortID="1032123404">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S2_K3" ID="{DCDA7485-D351-4DB9-B362-E07501A8FDF6}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{C204F5A2-D251-4678-A571-8C46B91D2E94}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Distortion_S3" ID="{5A8010F5-0EF0-43F3-82DD-56BABF7CCE49}" PluginName="Wwise Guitar Distortion" CompanyID="0" PluginID="126" PluginType="3">
+							<PropertyList>
+								<Property Name="DistortionDrive" Type="Real32" Value="10"/>
+								<Property Name="DistortionType" Type="int32" Value="1"/>
+								<Property Name="OutputLevel" Type="Real32" Value="-6"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{744C6F8A-2F88-44AB-8F2F-A7E8DC4FF9D3}" ShortID="377616728">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DistortionDrive"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{8CCED817-BA13-41AA-93CF-C98E96B02CBB}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{6F10F02C-66D6-458A-AAAD-404CF9BA7104}" ShortID="1068284401">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{6DB4707B-A820-4DBF-95A3-31420BB52E8D}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>80</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Filter_S3" ID="{04F600E9-FB3E-492B-B0FF-C910B0DE2BBD}" PluginName="Wwise Parametric EQ" CompanyID="0" PluginID="105" PluginType="3">
+							<PropertyList>
+								<Property Name="FilterTypeBand1" Type="int32" Value="0"/>
+								<Property Name="OnOffBand2" Type="bool" Value="False"/>
+								<Property Name="OnOffBand3" Type="bool" Value="False"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{B6BDCF9D-5623-4E3F-AEAC-E9FC5FD70ED8}" ShortID="98110886">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="FrequencyBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{4ADA95DB-6E85-4B1E-BFF7-F4E5A65CBA37}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>250</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>25</XPos>
+																		<YPos>700</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>50</XPos>
+																		<YPos>2000</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>75</XPos>
+																		<YPos>5600</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>16000</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{AFAF45F7-5513-4C08-902C-74C6C8259C79}" ShortID="1068804084">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="QFactorBand1"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{AF305EB2-C072-4EAD-B779-C42F06EF4386}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.7</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>8</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Chorus_S3" ID="{4611134F-80F6-4223-BCE4-981D16CCF266}" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="12"/>
+								<Property Name="ModDepth" Type="Real32" Value="20"/>
+								<Property Name="ModWaveform" Type="int32" Value="1"/>
+								<Property Name="WetDryMix" Type="Real32" Value="20"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{65081C00-6D07-4DFF-A93D-061A581D4B67}" ShortID="583790077">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModFrequency"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{82EC7E35-2B5B-4846-A38F-1DDED87FA5B3}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="5"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.3</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>1.2</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{042B19EB-4864-4CD5-A265-6159D29EDBCB}" ShortID="172331148">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{B38FD2EB-6C46-4352-B0AE-59479DB3C9A8}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>70</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{14289119-3360-4F44-BA7A-B57D65060A61}" ShortID="615786742">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K3" ID="{56801437-E6CC-4ABB-BB84-2FCD67E21367}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{4461EEC8-7333-40C3-8763-FEA91A7FE9D8}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>40</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Compressor_S3" ID="{7AFC147B-1631-43E3-90F4-545D5B64BFB7}" PluginName="Wwise Compressor" CompanyID="0" PluginID="108" PluginType="3">
+							<PropertyList>
+								<Property Name="AttackTime" Type="Real32" Value="0.01"/>
+								<Property Name="OutputGain" Type="Real32" Value="4"/>
+								<Property Name="ReleaseTime" Type="Real32" Value="0.15"/>
+								<Property Name="Threshold" Type="Real32" Value="-24"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{E2A7EDF1-171E-438C-AC3D-3BD0F456341D}" ShortID="378267776">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Threshold"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{FE66E13B-CB08-47AF-BE37-EEE145BADA76}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>22</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{F030CC0C-92CF-41D3-AC2F-D22FDC5B6BD8}" ShortID="1057037473">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Ratio"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{000428CA-5F4C-44BA-B2E2-E147EBB129AB}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>1.5</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>10</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_Reverb_S3" ID="{6406BC34-1523-46F0-BFBD-D76692935DD3}" PluginName="Wwise RoomVerb" CompanyID="0" PluginID="118" PluginType="3">
+							<PropertyList>
+								<Property Name="DryLevel" Type="Real32" Value="0"/>
+								<Property Name="ReverbLevel" Type="Real32" Value="-30"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{A3817395-3B5C-4C4A-8A36-EEB82952DD46}" ShortID="297469106">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="DecayTime"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{5DEA1619-0467-4530-8BC5-01BADAF408A3}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0.6</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>3.5</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{4D3CCA97-DFB8-4249-9511-E06AA7D88424}" ShortID="686181683">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="ReverbLevel"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{813764FD-C33A-4B59-AA86-B82B654803E1}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>26</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayShort_S3" ID="{8E16EAF9-C611-4F9B-BD98-5EB44616627A}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.12"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{D8E4F8F3-4A99-434B-8110-B20910E97F26}" ShortID="197828576">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{33573FC9-173F-46D9-A69A-1F8F934F0DC1}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{A7FA2A3D-23CB-48E3-9411-C176B7B7468F}" ShortID="672096752">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K3" ID="{56801437-E6CC-4ABB-BB84-2FCD67E21367}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{E0F4B066-9210-4D0D-BDF5-1F5AAFE8151F}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayMid_S3" ID="{6C427BDE-21C6-4F45-8122-54AB83697A61}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.22"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{04B40E81-33D8-467D-96E2-9A17E2C1BE1C}" ShortID="1002314931">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{9D6AF7C1-7E49-41BB-AAC4-2B21A896209C}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{6DB898E9-53F9-48B9-88C0-4EC9993806D6}" ShortID="268393906">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K3" ID="{56801437-E6CC-4ABB-BB84-2FCD67E21367}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{8DE04BF9-B6F5-4473-8777-F296EC6B7565}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+						<Effect Name="FX_DelayLong_S3" ID="{3FEB488B-ADCF-4264-8F6B-12E7490D3319}" PluginName="Wwise Delay" CompanyID="0" PluginID="106" PluginType="3">
+							<PropertyList>
+								<Property Name="DelayTime" Type="Real32" Value="0.38"/>
+								<Property Name="WetDryMix" Type="Real32" Value="15"/>
+							</PropertyList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{316E05DF-62C8-454D-8030-3BD52CC8EF93}" ShortID="165895885">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Feedback"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{8743F890-762B-4822-8C05-0FB1B91AEED8}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>65</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+									<Reference>
+										<Local>
+											<RTPC Name="" ID="{F21AE587-9B85-4A92-951E-8078F933A0F7}" ShortID="1023679677">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="FX_S3_K3" ID="{56801437-E6CC-4ABB-BB84-2FCD67E21367}" WorkUnitID="{5C90F521-EC9C-4554-92FC-1DE59BCF967E}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{04CA5856-EEDD-4862-83CD-5498FC9F9532}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="1"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>45</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</Local>
+									</Reference>
+								</ObjectList>
+							</ObjectLists>
+						</Effect>
+					</ChildrenList>
+				</Folder>
+			</ChildrenList>
+		</WorkUnit>
 	</Effects>
 </WwiseDocument>

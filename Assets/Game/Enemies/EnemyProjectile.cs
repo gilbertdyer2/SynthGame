@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Simple enemy bullet. Sweeps a circle cast each frame (no rigidbody): hurts the player,
-// stops at walls and cover, ignores other enemies. Passes through a dashing player.
+// An enemy shot: the bassoon's air burst. Sweeps a circle cast each frame (no rigidbody):
+// hurts the player, stops at walls and cover, ignores other enemies, passes through a dashing
+// player. Drawn as an actor model so it is obvious and clearly outlined: a pale core in a red
+// collar (flat colours, plus the actors' dark outline).
 public class EnemyProjectile : MonoBehaviour
 {
     public static readonly List<EnemyProjectile> Active = new List<EnemyProjectile>();
@@ -16,18 +18,55 @@ public class EnemyProjectile : MonoBehaviour
     float radius;
     float lifetime = 4f;
     GameObject owner;
+    Color popColor;
+    float height;
+    float travelled;
 
-    public static EnemyProjectile Fire(Vector2 position, Vector2 velocity, float damage, float radius, Color color, GameObject owner) {
-        var sprite = RuntimeArt.CreateSprite("Enemy Bullet", RuntimeArt.Circle, color, Vector2.one * radius * 2.6f, 20);
-        sprite.transform.position = position;
-        var core = RuntimeArt.CreateSprite("Core", RuntimeArt.Circle, new Color(1f, 0.95f, 0.85f), Vector2.one * 0.45f, 21, sprite.transform);
-        core.transform.localPosition = Vector3.zero;
+    // The height shots settle at (presentation only), and how far they take to sink to it
+    const float CruiseHeight = 0.9f;
+    const float SinkDistance = 4.5f;
+    // The model is built for this collision radius and scaled to others
+    const float ModelRadius = 0.15f;
 
-        var projectile = sprite.gameObject.AddComponent<EnemyProjectile>();
+    static Mesh mesh;
+
+    static Mesh Mesh {
+        get {
+            if (mesh == null) {
+                var draw = new ActorDraw(true);
+                draw.Begin();
+                if (draw.Part("Enemy Shot")) {
+                    draw.Ball(0.13f, ActorMat.Shot);
+                    // The collar faces along the flight
+                    draw.RX(-Mathf.PI / 2f);
+                    draw.Ring(0.2f, 0.05f, ActorMat.ShotRing);
+                }
+                mesh = draw.Parts[0].ToMesh();
+                mesh.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return mesh;
+        }
+    }
+
+    // `startHeight` is where the shot leaves the muzzle; it sinks to its cruising height
+    public static EnemyProjectile Fire(Vector2 position, Vector2 velocity, float damage, float radius, Color color, GameObject owner, float startHeight = CruiseHeight) {
+        CityLighting.ApplyFallback();
+        var go = new GameObject("Enemy Shot");
+        go.transform.position = View.Lift(position, startHeight);
+        go.transform.rotation = View.ModelRotation * Quaternion.Euler(0f, Mathf.Atan2(velocity.x, velocity.y) * Mathf.Rad2Deg, 0f);
+        go.transform.localScale = Vector3.one * (radius / ModelRadius);
+        go.AddComponent<MeshFilter>().sharedMesh = Mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = ActorRig.SharedMaterial;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+
+        var projectile = go.AddComponent<EnemyProjectile>();
         projectile.velocity = velocity;
         projectile.damage = damage;
         projectile.radius = radius;
         projectile.owner = owner;
+        projectile.popColor = color;
+        projectile.height = startHeight;
         return projectile;
     }
 
@@ -71,16 +110,17 @@ public class EnemyProjectile : MonoBehaviour
                 }
                 continue;
             }
-            if (Obstacles.IsObstacle(other)) {
+            if (Obstacles.BlocksShots(other)) {
                 Pop(castBuffer[i].point);
                 return;
             }
         }
-        transform.position = from + step;
+        travelled += distance;
+        transform.position = View.Lift(from + step, Mathf.Lerp(height, CruiseHeight, Mathf.Clamp01(travelled / SinkDistance)));
     }
 
     void Pop(Vector2 point) {
-        Fx.Burst(point, new Color(1f, 0.6f, 0.3f, 0.9f), 5, 2.5f, 0.12f, 0.2f);
+        Fx.Burst(point, new Color(popColor.r, popColor.g, popColor.b, 0.9f), 5, 2.5f, 0.12f, 0.2f);
         Destroy(gameObject);
     }
 }

@@ -1,11 +1,13 @@
 using UnityEngine;
 
-// Weak, fast flyer. Weaves toward the player with the odd quick side-lunge, and attacks
-// by winding up (pulling back, glowing, with a line telegraph) then dashing through the
-// player's position. It only deals damage during the dash.
+// E-2 nyatiti flyer (the old "flyer"). Weak and fast; weaves toward the player with the odd
+// quick side-lunge and attacks with a curved swoop that is hard to predict: it stops and
+// rears (the cue, with dots on the ground showing the curve), dives along the curve through
+// where the player stood, brakes and is briefly still, then turns back. It only deals damage
+// during the dive; the cue and the brake are the moments to hit it.
 public class FlyerEnemy : Enemy
 {
-    enum State { Chase, Lunge, Windup, Dash, Recover }
+    enum State { Chase, Lunge, Cue, Dive, Brake, Turn }
 
     [Header("Chase")]
     [SerializeField] float weaveAmplitude = 0.6f;
@@ -15,26 +17,40 @@ public class FlyerEnemy : Enemy
     [SerializeField] float lungeSpeed = 9f;
     [SerializeField] float lungeTime = 0.2f;
 
-    [Header("Dash attack")]
-    [SerializeField] float attackRange = 4f;
+    [Header("Swoop")]
+    [SerializeField] float attackRange = 4.5f;
     [SerializeField] float attackCooldownMin = 1.2f;
     [SerializeField] float attackCooldownMax = 2f;
-    [SerializeField] float windupTime = 0.45f;
-    [SerializeField] float dashSpeed = 13f;
-    [SerializeField] float dashTime = 0.32f;
+    [Tooltip("11 frames at 12 fps: stops, rears, wings snap up, claws unfold")]
+    [SerializeField] float cueTime = 0.9f;
+    [Tooltip("8 frames along the curve")]
+    [SerializeField] float diveTime = 0.65f;
+    [SerializeField] float brakeTime = 0.75f;
+    [SerializeField] float turnTime = 0.6f;
     [SerializeField] float damage = 8f;
-    [SerializeField] float recoverTime = 0.55f;
+    [Tooltip("How far past the player the swoop ends, at least")]
+    [SerializeField] float swoopThrough = 2.4f;
+    [Tooltip("How far to the side of the straight line the swoop ends: the bend of the curve")]
+    [SerializeField] float swoopBend = 2.2f;
 
-    [SerializeField] Transform[] wings;
+    const int DotCount = 12;
 
     State state;
     float lungeTimer;
     float cooldown;
     float weavePhase;
     Vector2 lungeDirection;
-    Vector2 dashDirection;
-    bool dashHit;
-    Telegraph line;
+    Vector2 from, through, to, control;
+    float bendSide = 1f;
+    bool diveHit;
+    Telegraph dots;
+    readonly Vector2[] dotPoints = new Vector2[DotCount];
+    NyatitiRig nyatiti;
+
+    protected override void Awake() {
+        base.Awake();
+        nyatiti = rig as NyatitiRig;
+    }
 
     void Start() {
         lungeTimer = Random.Range(lungeIntervalMin, lungeIntervalMax);
@@ -53,12 +69,14 @@ public class FlyerEnemy : Enemy
                 lungeTimer -= dt;
                 Vector2 weave = Perpendicular(forward) * Mathf.Sin((Time.time + weavePhase) * weaveFrequency * Mathf.PI * 2f) * weaveAmplitude;
                 Vector2 direction = (PathToPlayer() + weave).normalized;
-                // Hover at the edge of dash range rather than flying into the player
-                float speed = distance < attackRange * 0.6f ? moveSpeed * 0.4f : moveSpeed;
-                Move(direction * speed);
+                // Hover at the edge of swoop range rather than flying into the player
+                bool near = distance < attackRange * 0.6f;
+                Move(direction * (near ? moveSpeed * 0.4f : moveSpeed));
+                FaceTowards(near ? forward : direction);
+                Show(near ? NyatitiRig.Mode.Hover : NyatitiRig.Mode.Move);
 
                 if (cooldown <= 0f && distance <= attackRange && HasClearPathTo(Player.transform.position))
-                    BeginWindup();
+                    BeginCue();
                 else if (lungeTimer <= 0f) {
                     lungeDirection = Steer(Perpendicular(forward) * (Random.value < 0.5f ? -1f : 1f));
                     if (lungeDirection.sqrMagnitude > 0f) {
@@ -72,74 +90,102 @@ public class FlyerEnemy : Enemy
 
             case State.Lunge:
                 Move(lungeDirection * lungeSpeed);
+                Show(NyatitiRig.Mode.Move);
                 if (stateTime >= lungeTime)
                     SetState(ref state, State.Chase);
                 break;
 
-            case State.Windup: {
-                // Pull back slightly; aim locks at the end of the windup
-                Move(-forward * 1.5f);
-                float t = stateTime / windupTime;
-                dashDirection = forward;
-                line.SetLine(Position, Position + forward * dashSpeed * dashTime);
-                line.SetProgress(t);
-                if (stateTime >= windupTime) {
-                    Untrack(line);
-                    dashHit = false;
-                    Launch(dashDirection * dashSpeed);
-                    SetState(ref state, State.Dash);
+            case State.Cue:
+                Stop();
+                // The curve follows the player for most of the cue, then is set
+                if (stateTime < cueTime * 0.65f)
+                    PlanSwoop();
+                dots.SetDots(dotPoints);
+                dots.SetProgress(Mathf.Clamp01((stateTime - 0.1f) / (cueTime - 0.15f)));
+                FaceTowards(Tangent(0f));
+                Show(NyatitiRig.Mode.Cue, stateTime);
+                if (stateTime >= cueTime) {
+                    Untrack(dots);
+                    diveHit = false;
+                    SetState(ref state, State.Dive);
+                }
+                break;
+
+            case State.Dive: {
+                float x = Mathf.Clamp01(stateTime / diveTime), s = Anim.Sm(x);
+                // Ride the curve: its own speed plus a pull back onto it (walls can knock it off)
+                Vector2 along = Derivative(s) * (6f * x * (1f - x) / diveTime);
+                Launch(along + (Point(s) - Position) * 8f);
+                FaceTowards(Tangent(s));
+                Show(NyatitiRig.Mode.Dive, stateTime, s);
+                if (!diveHit && PlayerWithin(Position, radius + 0.1f))
+                    diveHit = HitPlayer(damage, Position);
+                if (stateTime >= diveTime) {
+                    Move(Tangent(1f) * 2f);
+                    SetState(ref state, State.Brake);
                 }
                 break;
             }
 
-            case State.Dash:
-                Move(dashDirection * dashSpeed);
-                if (!dashHit && PlayerWithin(Position, radius + 0.1f))
-                    dashHit = HitPlayer(damage, Position);
-                if (stateTime >= dashTime) {
-                    Move(dashDirection * 2f);
-                    SetState(ref state, State.Recover);
-                }
+            case State.Brake:
+                Move(Vector2.MoveTowards(rb.velocity, Vector2.zero, dt * 10f));
+                Show(NyatitiRig.Mode.Brake, stateTime);
+                if (stateTime >= brakeTime)
+                    SetState(ref state, State.Turn);
                 break;
 
-            case State.Recover:
-                Move(Vector2.MoveTowards(rb.velocity, Vector2.zero, dt * 10f));
-                if (stateTime >= recoverTime) {
+            case State.Turn: {
+                Stop();
+                // Round to face the player again in three jerks
+                float turn = Anim.Stepped(Mathf.Clamp01(stateTime / (turnTime * 0.85f)), 3);
+                Vector2 was = Tangent(1f);
+                FaceTowards(Rotate(was, Vector2.SignedAngle(was, forward) * turn));
+                Show(NyatitiRig.Mode.Hover);
+                if (stateTime >= turnTime) {
                     cooldown = Random.Range(attackCooldownMin, attackCooldownMax);
                     SetState(ref state, State.Chase);
                 }
                 break;
+            }
         }
-
-        if (body != null && Mathf.Abs(rb.velocity.x) > 0.2f)
-            body.flipX = rb.velocity.x < 0f;
-        FlapWings();
     }
 
-    void BeginWindup() {
-        line = Track(Telegraph.Line(Position, Position + ToPlayer.normalized * dashSpeed * dashTime, telegraphColor, 0.14f));
-        SetState(ref state, State.Windup);
+    void BeginCue() {
+        bendSide = Random.value < 0.5f ? -1f : 1f;
+        PlanSwoop();
+        dots = Track(Telegraph.Dots(DotCount, 0.13f, telegraphColor));
+        dots.SetDots(dotPoints);
+        SetState(ref state, State.Cue);
     }
 
-    void FlapWings() {
-        if (wings == null)
+    // A quadratic curve from here through the player to a point beyond and to one side
+    void PlanSwoop() {
+        from = Position;
+        through = Player.transform.position;
+        Vector2 line = through - from;
+        float length = line.magnitude;
+        Vector2 direction = length > 0.01f ? line / length : Vector2.right;
+        Vector2 beyond = direction * Mathf.Max(length, swoopThrough) + Perpendicular(direction) * bendSide * swoopBend;
+        // Stop short of walls
+        float clear = Obstacles.CircleCast(through, radius * 0.9f, beyond.normalized, beyond.magnitude);
+        to = through + beyond.normalized * Mathf.Max(0.5f, clear - 0.1f);
+        control = 2f * through - (from + to) * 0.5f;
+        for (int k = 0; k < DotCount; k++)
+            dotPoints[k] = Point((k + 1) / (DotCount + 0.5f));
+    }
+
+    Vector2 Point(float s) => (1f - s) * (1f - s) * from + 2f * s * (1f - s) * control + s * s * to;
+    Vector2 Derivative(float s) => 2f * (1f - s) * (control - from) + 2f * s * (to - control);
+    Vector2 Tangent(float s) {
+        Vector2 d = Derivative(s);
+        return d.sqrMagnitude > 1e-6f ? d.normalized : Vector2.right;
+    }
+
+    void Show(NyatitiRig.Mode mode, float time = 0f, float progress = 0f) {
+        if (nyatiti == null)
             return;
-        float rate = state == State.Windup ? 30f : 18f;
-        float flap = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * rate));
-        foreach (var wing in wings) {
-            if (wing != null)
-                wing.localScale = new Vector3(wing.localScale.x, Mathf.Abs(wing.localScale.x) * flap * 0.6f, 1f);
-        }
+        nyatiti.mode = mode;
+        nyatiti.modeTime = time;
+        nyatiti.progress = progress;
     }
-
-    protected override Vector3 VisualScale() {
-        // Bob, and jitter while winding up
-        Vector3 scale = visualBaseScale;
-        if (state == State.Windup)
-            scale *= 1f + 0.12f * Mathf.Sin(stateTime * 60f);
-        return scale;
-    }
-
-    protected override Color TintedBodyColor() =>
-        state == State.Windup || state == State.Dash ? Color.Lerp(BaseBodyColor, telegraphColor, 0.6f) : BaseBodyColor;
 }

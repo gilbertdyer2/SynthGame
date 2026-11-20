@@ -49,7 +49,7 @@ public static class SymphonyCI
         if (s.result != BuildResult.Succeeded) Fail("build failed");
     }
 
-    /// tools/unity.sh screenshot <scene> <out.png> [WxH]
+    /// tools/unity.sh screenshot <scene> <out.png> [WxH] [-symphonyRoom N] [-symphonyOffset x,y] [-symphonyZoom 1] [-symphonyEnemies list]
     public static void CaptureScene()
     {
         var scenePath = Arg("-symphonyScene");
@@ -67,21 +67,81 @@ public static class SymphonyCI
         var cam = Camera.main ?? cameras.FirstOrDefault();
         if (cam == null) { Fail($"no camera in {scenePath}"); return; }
 
-        var rt = new RenderTexture(w, h, 24);
-        var prev = cam.targetTexture;
-        cam.targetTexture = rt;
-        cam.Render();
-        RenderTexture.active = rt;
-        var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-        tex.Apply();
-        cam.targetTexture = prev;
-        RenderTexture.active = null;
+        // Sorting groups are normally refreshed by the player loop; do it before rendering
+        UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
+
+        // -symphonyRoom N frames the Nth city room instead of the scene's start
+        var roomIndex = int.Parse(Arg("-symphonyRoom", "-1"));
+        var rooms = UnityEngine.Object.FindObjectsOfType<VoxelRoom>().OrderBy(r => r.transform.position.x).ToArray();
+        if (roomIndex >= 0 && roomIndex < rooms.Length)
+        {
+            var room = rooms[roomIndex];
+            room.Activate();
+            var focus = (Vector2)room.transform.position + room.Layout.playerStart;
+            var shift = Arg("-symphonyOffset");
+            if (shift != null) { var o = shift.Split(','); focus += new Vector2(float.Parse(o[0]), float.Parse(o[1])); }
+            cam.transform.position = (Vector3)focus - View.CameraForward * 60f;
+        }
+
+        // -symphonyEnemies "Grunt:-5:0,Stomper:2:0:20:2,Player:-2:0" stands enemy prefabs (and
+        // optionally the scene's player) round the framed point for a look at the models:
+        // name : metres right on screen : metres up on screen [: degrees turned [: damage stage]]
+        var lineup = Arg("-symphonyEnemies");
+        if (lineup != null)
+        {
+            CityLighting.ApplyFallback();
+            Vector2 centre = View.GroundPoint(new Ray(cam.transform.position, cam.transform.forward));
+            foreach (var entry in lineup.Split(','))
+            {
+                var f = entry.Split(':');
+                Vector2 at = centre + View.ScreenRight2D * float.Parse(f[1]) + View.ScreenUp2D * float.Parse(f[2]);
+                // Facing the camera and a little to screen-right, as on the concept sheet
+                float turn = f.Length > 3 ? float.Parse(f[3]) : 0f;
+                Vector2 facing = Quaternion.Euler(0f, 0f, turn) * (View.ScreenRight2D * 0.39f - View.ScreenUp2D * 0.92f);
+                if (f[0] == "Player")
+                {
+                    var player = GameObject.Find("Player");
+                    if (player != null) player.transform.position = at;
+                    var playerRig = player != null ? player.GetComponent<ActorRig>() : null;
+                    if (playerRig != null) playerRig.PoseInEditor(facing, 0);
+                    continue;
+                }
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnemyPrefabBuilder.PrefabFolder}/{f[0]}.prefab");
+                if (prefab == null) { Fail($"no enemy prefab {f[0]}"); return; }
+                var enemy = UnityEngine.Object.Instantiate(prefab, at, Quaternion.identity);
+                enemy.GetComponent<ActorRig>().PoseInEditor(facing, f.Length > 4 ? int.Parse(f[4]) : 0);
+            }
+        }
+
+        Texture2D tex;
+        var pixelView = cam.GetComponent<PixelView>();
+        if (pixelView != null && pixelView.isActiveAndEnabled)
+        {
+            // The pixel view composes its own frame (low-res world, upscale, overlay)
+            if (Arg("-symphonyZoom") != null) pixelView.Zoomed = true;
+            tex = pixelView.Capture(w, h);
+        }
+        else
+        {
+            var rt = new RenderTexture(w, h, 24);
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt;
+            // URP's first frame after opening a scene renders before lights and material data
+            // are uploaded (flat ambient, no albedo); render once to warm up, then capture
+            cam.Render();
+            cam.Render();
+            RenderTexture.active = rt;
+            tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            cam.targetTexture = prev;
+            RenderTexture.active = null;
+            rt.Release();
+        }
 
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         File.WriteAllBytes(outPath, tex.EncodeToPNG());
         UnityEngine.Object.DestroyImmediate(tex);
-        rt.Release();
         Log($"captured {scenePath} -> {outPath} ({w}x{h})");
     }
 

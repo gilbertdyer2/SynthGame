@@ -3,14 +3,33 @@ using UnityEngine;
 // Fire-and-forget placeholder effects: particle bursts, expanding rings, afterimages
 public static class Fx
 {
+    // Burst particles pop at about chest height, standing up to face the camera
+    const float BurstHeight = 0.5f;
+
     public static void Burst(Vector2 position, Color color, int count, float speed, float size, float lifetime) {
         for (int i = 0; i < count; i++) {
             float angle = (i + Random.value * 0.6f) / count * Mathf.PI * 2f;
             Vector2 velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed * Random.Range(0.6f, 1.2f);
             var sprite = RuntimeArt.CreateSprite("Fx Particle", RuntimeArt.Circle, color, Vector2.one * size * Random.Range(0.7f, 1.3f), 40);
-            sprite.transform.position = position;
+            sprite.transform.position = View.Lift(position, BurstHeight);
+            View.Stand(sprite.transform);
             var fade = sprite.gameObject.AddComponent<FxFade>();
             fade.Init(lifetime * Random.Range(0.8f, 1.2f), velocity, 0.2f, shrink: true);
+        }
+    }
+
+    // A blast of air: pale puffs thrown down a cone
+    public static void Gust(Vector2 origin, Vector2 direction, float range, float halfAngleDegrees, Color color, float speed = 11f) {
+        const int count = 22;
+        for (int i = 0; i < count; i++) {
+            float angle = Random.Range(-halfAngleDegrees, halfAngleDegrees) * Mathf.Deg2Rad;
+            float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+            Vector2 heading = new Vector2(direction.x * c - direction.y * s, direction.x * s + direction.y * c);
+            float pace = speed * Random.Range(0.55f, 1.05f);
+            var sprite = RuntimeArt.CreateSprite("Fx Puff", RuntimeArt.Circle, color, Vector2.one * Random.Range(0.3f, 0.6f), 40);
+            sprite.transform.position = View.Lift(origin + heading * Random.Range(0f, 0.8f), Random.Range(0.8f, 1.4f));
+            View.Stand(sprite.transform);
+            sprite.gameObject.AddComponent<FxFade>().Init(range / speed * Random.Range(0.7f, 1f), heading * pace, 1f, shrink: true);
         }
     }
 

@@ -1,0 +1,330 @@
+<title>Enemy Rework Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a model sheet. One band per enemy: turnable model on the left, the attack at game resolution on the right, notes underneath. */
+/* Single dusk theme on purpose: the art only reads against the game's own twilight ramp. */
+:root {
+  color-scheme: dark;
+  --bg: #120e1c; --panel: #1e1830; --panel-2: #2d2442; --line: #433457;
+  --text: #c7b3bd; --muted: #a08aa0; --head: #fbe0c0;
+  --brass: #d6b26a; --rose: #c4708f; --jade: #6aa79b;
+  --display: "Silkscreen", "Courier New", monospace;
+  --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", Menlo, Consolas, monospace;
+}
+body { background: var(--bg); color: var(--text); font: 400 15.5px/1.58 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 36px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { color: var(--head); margin: 0; text-wrap: balance; }
+h1 { font: 400 clamp(22px, 3.4vw, 32px)/1.2 var(--display); }
+h2 { font: 400 20px/1.25 var(--display); }
+h3 { font: 600 12px/1.3 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--brass); }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--brass); }
+code { font: 400 .9em var(--mono); color: var(--head); }
+.eyebrow { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 12px; }
+.lede { font-size: 17px; color: var(--text); }
+.scroller { overflow-x: auto; }
+canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--panel); }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figcaption { font: 400 12.5px/1.4 var(--mono); color: var(--muted); }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-block: 1px solid var(--line); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ctl > span { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+button.chip { font: 500 13px/1 var(--body); color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 7px 10px; cursor: pointer; border-radius: 2px; }
+button.chip:hover { border-color: var(--muted); }
+button.chip[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); color: var(--bg); }
+button.chip:focus-visible, canvas:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; }
+.points > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.points p { font-size: 14.5px; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.note { font-size: 14px; color: var(--muted); }
+
+.enemy { border-top: 1px solid var(--line); padding-top: 28px; gap: 20px; }
+.enemy > .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.tag { font: 500 13px/1 var(--mono); color: var(--bg); background: var(--rose); padding: 4px 7px; position: relative; top: -2px; margin-right: 4px; }
+.meta { font: 400 12.5px/1.4 var(--mono); color: var(--muted); }
+.stages { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
+.stages .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.notes { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, .8fr); gap: 28px; }
+.notes > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.notes p, .notes li { font-size: 14.5px; }
+ul, ol { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 6px; }
+ol.beats { list-style: none; padding: 0; gap: 0; }
+ol.beats li { display: grid; grid-template-columns: 3.6em minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--panel-2); }
+ol.beats li:first-child { border-top: 0; }
+ol.beats .f { font: 500 12.5px/1.6 var(--mono); color: var(--brass); font-variant-numeric: tabular-nums; }
+ol.beats b, .notes b { color: var(--head); font-weight: 600; }
+.beat-title { font: 600 14px/1.3 var(--body); color: var(--head); margin-top: 6px; }
+.sketch { display: flex; flex-wrap: wrap; gap: 8px; }
+.sketch img { width: 150px; max-width: 100%; height: auto; display: block; filter: grayscale(1) contrast(1.05); border: 1px solid var(--line); }
+.ask { border-left: 2px solid var(--rose); padding-left: 12px; color: var(--text); }
+.decide ol, .decide ul { gap: 10px; max-width: 74ch; }
+.decide h2 + ul { margin-bottom: 14px; }
+.decide li::marker { color: var(--brass); font-family: var(--mono); }
+@media (max-width: 880px) { .stages { grid-template-columns: minmax(0, 1fr); } .notes { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">SynthGame · Mountain City, Overgrown</div>
+  <h1>Enemy rework: sprite and animation concepts</h1>
+  <p class="lede">A first visual read of your five enemy drafts. Each one is built as a small 3D model from instrument parts, then drawn on the game's pixel grid with the Mountain City palette lighting, so it sits in a room the way the voxel blocks do.</p>
+  <figure>
+    <div class="scroller"><canvas id="lineup" width="300" height="104" aria-label="All five enemies and a player stand-in at game resolution"></canvas></div>
+    <figcaption>Everything at the wide view's real resolution (22.63 px per metre). Left to right: three E-3 cornets, E-4 bassoon, a player stand-in for scale, E-2 nyatiti, E-1 sousaphone, MB-1 trombone mech.</figcaption>
+  </figure>
+</header>
+
+<div class="bar" role="group" aria-label="Display options for every picture on this page">
+  <div class="ctl" data-ctl="tier"><span>Room light</span></div>
+  <div class="ctl" data-ctl="motion"><span>Motion</span></div>
+  <div class="ctl" data-ctl="outline"><span>Outline</span></div>
+  <div class="ctl" data-ctl="view"><span>Attack view</span></div>
+  <div class="ctl" data-ctl="play"></div>
+</div>
+
+<section>
+  <h2>The proposal in short</h2>
+  <div class="points">
+    <div><h3>Models, not drawn sprites</h3><p>Each enemy is a set of rigid parts: tubes, bells, valves, rings. The world camera draws it into the same low-resolution target as the rooms, so it gets the same pixels, palette steps, dither and cast shadow for free. It can face any direction, which hand-drawn sprites would need eight sets of frames for.</p></div>
+    <div><h3>Animated by moving parts</h3><p>Your notes ask for stiff, jerky, mechanical motion. That is what rigid parts give: slides telescope, hinges swing, a turret snaps round. Poses update twelve times a second ("on twos") so it reads like pixel animation. Switch Motion to Smooth to compare.</p></div>
+    <div><h3>Colour from the existing ramps</h3><p>Brass ramp for brass, Rust for wood, Twilight for ebony, Concrete for steel. Rose neon is kept for enemy eyes; jade stays the player's. Attack warnings use one added red, because rose blended into the Line 2 and Fog Crown floors. It is the only colour outside the 50.</p></div>
+    <div><h3>Damage means losing parts</h3><p>Each damage stage removes decorative parts (a hand bell, a flange, strings). The parts that warn of an attack never come off, so the tells stay readable to the end.</p></div>
+  </div>
+  <p class="note">These pictures come from a small renderer inside this page that copies the lookbook's lighting formula and palette. Nothing here is in Unity yet, and the shapes are simple primitives: enough to agree on silhouette, proportion and motion before any real modelling.</p>
+</section>
+
+<section class="enemy" id="e-1">
+  <div class="head"><h2><span class="tag">E-1</span> Sousaphone stomper</h2><span class="meta">about 2.1 m tall, 1.7 m wide · behaves like today's StomperEnemy</span></div>
+  <div class="stages"><div data-study="e1"></div><div data-action="e1"></div></div>
+  <div class="notes">
+    <div><h3>How I read your sketch</h3>
+      <p>The bell is the head: tilted up and forward, its dark inside is the blank face. The body is a belly wrapped in the sousaphone's big coil, worn diagonally, with two more pipe loops and four chest valves. Legs are short telescoping slides ending in upturned bells for feet. Arms are hanging pipes with small bells for hands.</p>
+      <p>A second, smaller bell sits on its back, leaning away from the head so the two no longer touch. That is the air blast horn.</p>
+      <p>Added in this pass: small patches of green patina, steel ferrules and rivets to break up the smooth brass, and a slight sag in the top of the head bell's rim, lower on one side, as a faint brow.</p>
+      <div class="sketch"><img src="sketch/e-1.jpg" alt="Your pen sketch of E-1" loading="lazy"></div></div>
+    <div><h3>Animation beats (frames at 12 fps)</h3>
+      <div class="beat-title">Stomp walk and stomp attack</div>
+      <ol class="beats">
+        <li><span class="f">10 f</span><span><b>Step.</b> Foot lifts slowly for 7 frames and drops in 3. The body rolls away from the lifted foot and squashes on landing, with a small dust ring.</span></li>
+        <li><span class="f">9 f</span><span><b>Rear up.</b> Rises on its slides, leans back, arms go overhead. The warning disc fills.</span></li>
+        <li><span class="f">4 f</span><span><b>Hop and slam.</b> Both feet leave the ground, then land together. Shock ring.</span></li>
+        <li><span class="f">6 f</span><span><b>Recover.</b> Deep squash, head nods forward.</span></li>
+      </ol>
+      <div class="beat-title">Air blast</div>
+      <ol class="beats">
+        <li><span class="f">9 f</span><span><b>Takes a bow.</b> The torso pitches forward in two jerks until the back bell is level with the player.</span></li>
+        <li><span class="f">16 f</span><span><b>Charge.</b> The back bell throbs and glows rose, chest valves chatter, and a long, narrow wedge warning fills: 8.5 m, up from 5.6 m, with the same width at the far end.</span></li>
+        <li><span class="f">3 f</span><span><b>Fire.</b> A train of air puffs. The kick shoves it back 0.35 m.</span></li>
+        <li><span class="f">12 f</span><span><b>Stand up.</b> Slow, and open to attack.</span></li>
+      </ol></div>
+    <div><h3>Damage stages</h3>
+      <ul><li><b>Stage 1.</b> The left hand bell and one chest valve drop off.</li><li><b>Stage 2.</b> The big coil snaps open and the head bell is knocked askew.</li><li>Both feet and both bells stay on.</li></ul>
+      <p class="ask">Confirmed: it bows forward to aim the back horn. Is this amount of patina right, or should it be heavier?</p></div>
+  </div>
+</section>
+
+<section class="enemy" id="e-2">
+  <div class="head"><h2><span class="tag">E-2</span> Nyatiti flyer</h2><span class="meta">1.7 m span, hovers at about 1.15 m · behaves like today's FlyerEnemy</span></div>
+  <div class="stages"><div data-study="e2"></div><div data-action="e2"></div></div>
+  <div class="notes">
+    <div><h3>How I read your sketch</h3>
+      <p>A bowl body with a skin face and two sound-hole eyes with rose pupils. The eyes sit below the bridge so the strings never cross them. Two lyre arms rise to the arched yoke; each fan of strings between them is a wing. The claws are violin-bow parts: the frog is the upper arm, the stick with its hair is the forearm, with a hooked tip.</p>
+      <p>The yoke is split at a centre hinge so the two halves can flap. Your sketch shows it in one piece.</p>
+      <div class="sketch"><img src="sketch/e-2.jpg" alt="Your pen sketch of E-2" loading="lazy"></div></div>
+    <div><h3>Animation beats (frames at 12 fps)</h3>
+      <div class="beat-title">Hover</div>
+      <ol class="beats"><li><span class="f">2 f</span><span><b>Buzz.</b> The wings flick between two angles every frame and the strings alternate bright and dim. Now and then it twitches to a new heading or flexes a claw.</span></li></ol>
+      <div class="beat-title">Swoop</div>
+      <ol class="beats">
+        <li><span class="f">11 f</span><span><b>Cue.</b> It stops, rears back, snaps the wings up into a tight V and unfolds its claws, shaking. Dots on the ground show the curve.</span></li>
+        <li><span class="f">8 f</span><span><b>Dive.</b> Pitches face down, wings swept back, drops to waist height along the curve. Claws thrust at the midpoint.</span></li>
+        <li><span class="f">9 f</span><span><b>Brake.</b> Flares back with three big slow wing beats. Briefly still.</span></li>
+        <li><span class="f">7 f</span><span><b>Turn.</b> Comes about in three jerks.</span></li>
+      </ol></div>
+    <div><h3>Damage stages</h3>
+      <ul><li><b>Stage 1.</b> Three strings snap on one wing and dangle.</li><li><b>Stage 2.</b> That wing's yoke breaks off short and one claw is gone.</li></ul>
+      <p class="ask">It is a flat creature, so edge-on to the camera it nearly disappears. I lean it back and sweep the wings so some fan always shows. Turn the model to see the worst angle.</p></div>
+  </div>
+</section>
+
+<section class="enemy" id="e-3">
+  <div class="head"><h2><span class="tag">E-3</span> Cornet swarmer</h2><span class="meta">0.65 m tall, about 13 px in the wide view · behaves like today's GruntEnemy</span></div>
+  <div class="stages"><div data-study="e3"></div><div data-action="e3"></div></div>
+  <div class="notes">
+    <div><h3>How I read your sketch</h3>
+      <p>An upside-down U: two slim bells mouth-down for feet, joined by a steel hinge at the top. The legs scissor about that hinge, which is the whole walk. The valve block hangs between them as the face, with two spit-valve eyes (a steel ball with a rose pupil).</p>
+      <p>The leadpipe and mouthpiece curl up behind as a tail.</p>
+      <div class="sketch"><img src="sketch/e-3.jpg" alt="Your pen sketch of E-3" loading="lazy"></div></div>
+    <div><h3>Animation beats (frames at 12 fps)</h3>
+      <div class="beat-title">Scurry</div>
+      <ol class="beats"><li><span class="f">4 f</span><span><b>Stride.</b> About three strides a second. The valve block swings against the legs.</span></li></ol>
+      <div class="beat-title">Jab</div>
+      <ol class="beats">
+        <li><span class="f">3 f</span><span><b>Rear.</b> Tips back on one leg and cocks the other bell behind it.</span></li>
+        <li><span class="f">1 f</span><span><b>Bell kick.</b> The cocked bell snaps forward with a short lunge and a puff of air.</span></li>
+        <li><span class="f">4 f</span><span><b>Land.</b> Then it backs off before the next run.</span></li>
+      </ol></div>
+    <div><h3>Damage stages</h3>
+      <ul><li>None: it dies in a hit or two.</li><li><b>Death.</b> It splits at the hinge, and two bells and the valve block tumble apart.</li></ul>
+      <p class="ask">At this size the read is two bright bells and a pair of rose dots. Check it in the attack view with Close selected, too.</p></div>
+  </div>
+</section>
+
+<section class="enemy" id="e-4">
+  <div class="head"><h2><span class="tag">E-4</span> Bassoon shooter</h2><span class="meta">2.2 m tall, 0.2 m wide · behaves like today's ShooterEnemy</span></div>
+  <div class="stages"><div data-study="e4"></div><div data-action="e4"></div></div>
+  <div class="notes">
+    <div><h3>How I read your sketch</h3>
+      <p>A bassoon body in the Rust ramp with steel bands and an ivory ring on the bell. That ring is the brightest spot, so it marks the top even at 22 px per metre. The mouth tube points forward at chest height with the bocal curling under it like a whisker. Four tone holes sit in a line above the mouth on a steel key plate.</p>
+      <p>The legs are two clarinets in dark ebony: reed end up at the hip, a knee at the middle joint, bells for feet.</p>
+      <div class="sketch"><img src="sketch/e-4.jpg" alt="Your pen sketch of E-4" loading="lazy"></div></div>
+    <div><h3>Animation beats (frames at 12 fps)</h3>
+      <div class="beat-title">Move</div>
+      <ol class="beats"><li><span class="f">4 f</span><span><b>Spring step.</b> Crouch, pop, land on the other leg. The body stays stiff and the knees do the bouncing.</span></li></ol>
+      <div class="beat-title">Shoot</div>
+      <ol class="beats">
+        <li><span class="f">13 f</span><span><b>Inhale.</b> Crouches and leans back. The four tone holes light rose from the bottom up, like a charge meter, and the line warning fills.</span></li>
+        <li><span class="f">1 f</span><span><b>Fire.</b> Snaps forward and an air burst leaves the mouth tube: a pale core in a red collar, with a dark outline and its own shadow so it reads on any floor.</span></li>
+        <li><span class="f">4 f</span><span><b>Recoil.</b> Hops back 0.45 m.</span></li>
+        <li><span class="f">14 f</span><span><b>Reset.</b> Two spring steps back into position.</span></li>
+      </ol></div>
+    <div><h3>Damage stages</h3>
+      <ul><li><b>Stage 1.</b> The bell joint and its ivory ring are knocked off.</li><li><b>Stage 2.</b> The wing joint, bocal and keywork are gone.</li><li>The tone holes and mouth tube stay on.</li></ul>
+      <p class="ask">Keeping its distance and dodging notes are not shown here. Both would reuse the spring step.</p></div>
+  </div>
+</section>
+
+<section class="enemy" id="mb-1">
+  <div class="head"><h2><span class="tag">MB-1</span> Trombone mech</h2><span class="meta">about 3.8 m to the valve caps, 2.5 m across the arms · new miniboss behaviour</span></div>
+  <div class="stages"><div data-study="mb1"></div><div data-action="mb1"></div></div>
+  <div class="notes">
+    <div><h3>How I read your sketch</h3>
+      <p>Reworked to read as instrument parts. Each leg is a pair of slide tubes with a rotary-valve knee, standing on a copper-toned bell. A tube hip carries the turret of three coil rings. The torso is no longer a barrel: eight parallel tubes wrap a dark core and join end to end with crooks, like one long horn folded up, strapped with two steel bands and ending in a flared bell at each shoulder.</p>
+      <p>Three large piston valves with wide flat caps stand on top as the head, sized after your drawing, each with its slide looping out the back. The whole body is 15% larger than before.</p>
+      <p>Each arm hangs from a bolted rotary cap inside the shoulder bell, on a pinned yoke with a stop lever. It has a pair of thinner outer slide tubes, an inner pair that telescopes, a third thin tube with a tuning loop, and a block fist with three valve knuckles on a chain. Legs and torso are separate parts, so the torso can spin all the way round while the feet stay planted.</p>
+      <div class="sketch"><img src="sketch/mb-1.jpg" alt="Your pen sketch of MB-1" loading="lazy"><img src="sketch/mb-1-chainattack.jpg" alt="Your pen sketch of the MB-1 chain attack" loading="lazy"></div></div>
+    <div><h3>Animation beats (frames at 12 fps)</h3>
+      <div class="beat-title">Chain punch</div>
+      <ol class="beats">
+        <li><span class="f">5 f</span><span><b>Lock on.</b> The turret snaps to the target in two jerks and all three valves slam down.</span></li>
+        <li><span class="f">10 f</span><span><b>Wind up.</b> The arm ratchets up in three steps and the slide draws back. Disc and line warnings fill.</span></li>
+        <li><span class="f">2 f</span><span><b>Fire.</b> The fist is at the target almost at once. Shock ring on impact.</span></li>
+        <li><span class="f">14 f</span><span><b>Reel in.</b> The chain shortens slowly while the valves pop back up one at a time. This is the opening to attack.</span></li>
+      </ol>
+      <div class="beat-title">Spin, phase 2 variant</div>
+      <ol class="beats">
+        <li><span class="f">14 f</span><span><b>Warning.</b> The danger disc fills as both arms swing out and pay out chain until the fists touch the ground.</span></li>
+        <li><span class="f">29 f</span><span><b>Spin.</b> About two and a half turns, stuttering and slowing, fists throwing sparks. It takes three slow strides toward the player as it spins, at about half its walking speed, and the danger disc moves with it.</span></li>
+        <li><span class="f">19 f</span><span><b>Wind down.</b> Sways to a stop, valves bobbing in turn as if dizzy.</span></li>
+      </ol></div>
+    <div><h3>Damage stages</h3>
+      <ul><li><b>Stage 1.</b> Two torso tubes and one shoulder bell drop off, showing the dark core.</li><li><b>Stage 2.</b> Two more tubes, the other bell and a steel band go, one head valve is sheared to a stump and the head plate tilts.</li><li>Both arms stay on.</li></ul>
+      <p class="ask">Idle, it snaps its turret to a new angle every second or so, pumps its slides and presses a valve. Select Idle on the model to see it.</p></div>
+  </div>
+</section>
+
+<section class="decide">
+  <h2>Agreed</h2>
+  <ul>
+    <li><b>Real-time models.</b> Each enemy is a 3D model drawn by the game camera, not a drawn sprite.</li>
+    <li><b>Motion.</b> On twos (12 fps).</li>
+    <li><b>Outline.</b> The one-pixel dark outline stays.</li>
+    <li><b>Sizes.</b> Good as shown, including MB-1 at about 3.8 m to the valve caps.</li>
+    <li><b>E-1 air blast.</b> It bows forward to aim the back horn. The blast is long and narrow.</li>
+    <li><b>E-1 texture.</b> The patina and detail are good for now.</li>
+    <li><b>E-2 yoke.</b> The split, flapping yoke stays.</li>
+    <li><b>Attack warnings.</b> Red, not rose.</li>
+  </ul>
+  <p class="note">The implementation brief and these sources are in the repository under <code>docs/enemy-rework/</code>.</p>
+</section>
+</div>
+
+<script>
+/*ENGINE*/
+/*MODELS*/
+(function () {
+'use strict';
+const { Stage, TIERS } = window.ENG, EN = window.EN;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G = { tier: 'hotpot', stepped: true, outline: true, close: false, playing: !reduce };
+const CARDS = {
+  e1: { dens: 56, oy: .86, stages: ['Intact', 'Stage 1', 'Stage 2'] },
+  e2: { dens: 78, oy: .9, stages: ['Intact', 'Stage 1', 'Stage 2'] },
+  e3: { dens: 150, oy: .8, stages: ['Intact'], pad: 1.2 },
+  e4: { dens: 72, oy: .88, stages: ['Intact', 'Stage 1', 'Stage 2'] },
+  mb1: { dens: 46, oy: .86, stages: ['Intact', 'Stage 1', 'Stage 2'] } };
+const views = [];
+function chip(label, on, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', fn); return b; }
+function group(host, opts, get, set) { const bs = opts.map(o => chip(o[1], get() === o[0], () => { set(o[0]); bs.forEach((b, i) => b.setAttribute('aria-pressed', get() === opts[i][0] ? 'true' : 'false')); dirtyAll(); })); bs.forEach(b => host.appendChild(b)); return bs; }
+function dirtyAll() { views.forEach(v => { v.dirty = true; }); }
+function mkView(host, cap, o) {
+  const fig = document.createElement('figure'), chips = document.createElement('div'), box = document.createElement('div'), cv = document.createElement('canvas'), fc = document.createElement('figcaption');
+  chips.className = 'chips'; fig.appendChild(chips); box.appendChild(cv); fig.appendChild(box); fig.appendChild(fc); host.appendChild(fig);
+  const v = Object.assign({ fig, cv, ctx: cv.getContext('2d'), chips, cap: fc, capText: cap, visible: true, dirty: true, last: -1, stage: null, img: null, sig: '' }, o); views.push(v); return v;
+}
+function fit(v) {
+  let lw, lh, z, dens, oy, pad;
+  if (v.kind === 'study') { const avail = v.fig.parentNode.parentNode.clientWidth || 360; lw = 180; lh = 200; z = avail >= 360 ? 2 : 1; v.fig.style.width = lw * z + 'px'; dens = v.card.dens; oy = v.card.oy; pad = v.card.pad; }
+  else if (v.kind === 'action') { const avail = v.cv.parentNode.clientWidth || 480; z = avail >= 700 ? 3 : 2; lw = Math.max(120, Math.min(300, Math.floor(avail / z))); lh = Math.round(lw * .5625); dens = G.close ? 33.94 : 22.63; oy = .6; }
+  else { const avail = v.cv.parentNode.clientWidth || 900; lw = 300; lh = 104; z = Math.max(2, Math.min(4, Math.floor(avail / lw))); dens = 22.63; oy = .78; }
+  const sig = [lw, lh, z, dens].join(','); if (sig === v.sig) return; v.sig = sig;
+  v.cv.width = lw; v.cv.height = lh; v.cv.style.width = lw * z + 'px'; v.cv.style.height = lh * z + 'px';
+  v.stage = new Stage(lw, lh, dens, oy, pad); v.img = new ImageData(v.stage.rgba, lw, lh); v.dirty = true;
+  if (v.kind === 'action') v.cap.textContent = 'In play, ' + (G.close ? 'close view (33.9' : 'wide view (22.63') + ' px per metre), shown ×' + z + '. Red marks are the attack warnings.';
+  else if (v.kind === 'study') v.cap.textContent = 'Model study at ' + (dens / 22.63).toFixed(1) + '× game resolution. Drag or use the arrow keys to turn it.';
+}
+// lineup
+views.push({ kind: 'lineup', cv: document.getElementById('lineup'), ctx: document.getElementById('lineup').getContext('2d'), visible: true, dirty: true, last: -1, sig: '', draw(t) { EN.lineup(this.stage, t); } });
+// per-enemy canvases
+document.querySelectorAll('[data-study]').forEach(host => { const key = host.getAttribute('data-study'), card = CARDS[key];
+  const v = mkView(host, '', { kind: 'study', card, key, state: 'idle', dmg: 0, yaw: Math.PI + .5, turn: !reduce, t0: 0,
+    draw(t, dt) { if (this.turn && G.playing) this.yaw += dt * .45; EN.study(this.stage, key, this.state, this.dmg, t, this.yaw); } });
+  group(v.chips, [['idle', 'Idle'], ['move', 'Move']], () => v.state, s => { v.state = s; });
+  if (card.stages.length > 1) group(v.chips, card.stages.map((s, i) => [i, s]), () => v.dmg, s => { v.dmg = s; });
+  const tb = chip('Turn', v.turn, () => { v.turn = !v.turn; tb.setAttribute('aria-pressed', v.turn ? 'true' : 'false'); }); v.chips.appendChild(tb);
+  const cv = v.cv; cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Turnable model of ' + key.toUpperCase()); cv.style.touchAction = 'pan-y'; cv.style.cursor = 'grab';
+  let px = null; const stop = () => { v.turn = false; tb.setAttribute('aria-pressed', 'false'); };
+  cv.addEventListener('pointerdown', e => { px = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (_) {} stop(); });
+  cv.addEventListener('pointermove', e => { if (px == null) return; v.yaw += (e.clientX - px) * .014; px = e.clientX; v.dirty = true; });
+  const up = () => { px = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { v.yaw += e.key === 'ArrowLeft' ? -.26 : .26; v.dirty = true; stop(); e.preventDefault(); } });
+});
+document.querySelectorAll('[data-action]').forEach(host => { const key = host.getAttribute('data-action'), names = Object.keys(EN.ACT[key]);
+  const v = mkView(host, '', { kind: 'action', key, act: names[0], draw(t) { EN.action(this.stage, key, this.act, t); } });
+  v.cv.setAttribute('role', 'img'); v.cv.setAttribute('aria-label', 'Attack animation of ' + key.toUpperCase() + ' at game resolution');
+  group(v.chips, names.map(n => [n, EN.ACT[key][n].name]), () => v.act, s => { v.act = s; });
+});
+// global controls
+const ctl = n => document.querySelector('[data-ctl="' + n + '"]');
+group(ctl('tier'), Object.keys(TIERS).map(k => [k, TIERS[k].name]), () => G.tier, s => { G.tier = s; });
+group(ctl('motion'), [[true, 'On twos'], [false, 'Smooth']], () => G.stepped, s => { G.stepped = s; });
+group(ctl('outline'), [[true, 'On'], [false, 'Off']], () => G.outline, s => { G.outline = s; });
+group(ctl('view'), [[false, 'Wide'], [true, 'Close']], () => G.close, s => { G.close = s; views.forEach(fit); });
+const pb = chip(G.playing ? 'Pause' : 'Play', false, () => { G.playing = !G.playing; pb.textContent = G.playing ? 'Pause' : 'Play'; }); ctl('play').appendChild(pb);
+
+if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { const v = views.find(x => x.cv === e.target); if (v) { v.visible = e.isIntersecting; if (v.visible) v.dirty = true; } }), { rootMargin: '120px' }); views.forEach(v => io.observe(v.cv)); }
+let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => views.forEach(fit), 120); });
+views.forEach(fit);
+let clock = reduce ? .3 : 0, prev = performance.now(), lastSmooth = 0;
+function tick(now) {
+  const dt = Math.min(.1, (now - prev) / 1000); prev = now; if (G.playing) clock += dt;
+  const f = Math.floor(clock * 12), smoothDue = now - lastSmooth > 30;
+  for (const v of views) { if (!v.visible || !v.stage) continue;
+    let t, go = v.dirty;
+    if (G.stepped) { t = f / 12; if (f !== v.last) go = true; } else { t = clock; if (smoothDue && G.playing) go = true; }
+    if (!go) continue;
+    const step = G.stepped ? (v.last < 0 ? 0 : (f - v.last) / 12) : (now - (v.lastNow || now)) / 1000; v.last = f; v.lastNow = now; v.dirty = false;
+    v.draw(t, Math.max(0, Math.min(.2, step))); v.stage.end(G.tier, { outline: G.outline }); v.ctx.putImageData(v.img, 0, 0); }
+  if (smoothDue) lastSmooth = now;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>

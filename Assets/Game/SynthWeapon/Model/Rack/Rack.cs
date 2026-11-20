@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+
+// The device chain in signal order: [LFOs…] -> SYNTH -> modules… Up to MaxModules modules;
+// only LFOs may sit in front of the synth (there's no audio there to process).
+// Devices are addressed by position in the chain (the synth is one of them); insert
+// positions ("gaps") run from 0 (before the first device) to DeviceCount (after the last).
+[Serializable]
+public class Rack
+{
+    public const int MaxModules = 3;
+
+    public List<ModuleInstance> modules = new List<ModuleInstance>();
+    // How many modules sit in front of the synth
+    public int synthIndex;
+
+    public int DeviceCount => modules.Count + 1;
+    public bool IsFull => modules.Count >= MaxModules;
+
+    public bool IsSynth(int device) => device == synthIndex;
+
+    public ModuleInstance ModuleAt(int device) {
+        if (device == synthIndex || device < 0 || device >= DeviceCount)
+            return null;
+        return modules[device < synthIndex ? device : device - 1];
+    }
+
+    public int DeviceOf(ModuleInstance module) {
+        int index = modules.IndexOf(module);
+        if (index < 0)
+            return -1;
+        return index < synthIndex ? index : index + 1;
+    }
+
+    public bool CanInsert(ModuleInstance module, int gap) {
+        if (module == null || IsFull || gap < 0 || gap > DeviceCount)
+            return false;
+        return gap > synthIndex || module.IsLfo;
+    }
+
+    public bool Insert(ModuleInstance module, int gap) {
+        if (!CanInsert(module, gap))
+            return false;
+        if (gap <= synthIndex) {
+            modules.Insert(gap, module);
+            synthIndex++;
+        }
+        else {
+            modules.Insert(gap - 1, module);
+        }
+        return true;
+    }
+
+    public ModuleInstance RemoveAt(int device) {
+        ModuleInstance module = ModuleAt(device);
+        if (module == null)
+            return null;
+        if (device < synthIndex) {
+            modules.RemoveAt(device);
+            synthIndex--;
+        }
+        else {
+            modules.RemoveAt(device - 1);
+        }
+        return module;
+    }
+
+    // Moves a module to an insert position (as seen before the move). False leaves the rack unchanged.
+    public bool Move(int fromDevice, int toGap) {
+        ModuleInstance module = ModuleAt(fromDevice);
+        if (module == null)
+            return false;
+        if (toGap == fromDevice || toGap == fromDevice + 1)
+            return true;
+
+        RemoveAt(fromDevice);
+        int gap = toGap > fromDevice ? toGap - 1 : toGap;
+        if (Insert(module, gap))
+            return true;
+        // Put it back where it was
+        Insert(module, fromDevice);
+        return false;
+    }
+
+    // Puts `incoming` where the module at `device` is and returns the one taken out
+    public bool Replace(int device, ModuleInstance incoming, out ModuleInstance removed) {
+        removed = null;
+        if (incoming == null || ModuleAt(device) == null || (device < synthIndex && !incoming.IsLfo))
+            return false;
+        int index = device < synthIndex ? device : device - 1;
+        removed = modules[index];
+        modules[index] = incoming;
+        return true;
+    }
+
+    public Rack Clone() {
+        var copy = new Rack { synthIndex = synthIndex, modules = new List<ModuleInstance>(modules.Count) };
+        foreach (var module in modules)
+            copy.modules.Add(module.Clone());
+        return copy;
+    }
+
+    // Repairs invalid serialized states (e.g. an effect in front of the synth)
+    public void Validate() {
+        modules.RemoveAll(m => m == null);
+        if (modules.Count > MaxModules)
+            modules.RemoveRange(MaxModules, modules.Count - MaxModules);
+        synthIndex = Math.Max(0, Math.Min(synthIndex, modules.Count));
+        for (int i = 0; i < synthIndex; i++) {
+            if (!modules[i].IsLfo) {
+                synthIndex = i;
+                break;
+            }
+        }
+    }
+}

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 public struct HitSpec
@@ -10,58 +9,43 @@ public struct HitSpec
     // Seconds to wait before firing (echoes)
     public float delay;
     public bool isEcho;
+    // Extra voice split off by a Chorus (no flying voice of its own)
+    public bool isSplit;
+    // Degrees off the aim direction
+    public float angle;
+    // Share of the damage that goes into a lingering pool where the note lands (Reverb)
+    public float zoneShare;
+    public float zoneRadius;
 
     public float Damage => damageAtFullLevel * level;
 }
 
-// Runs hits through the patch's effect chain in slot order. Because Distortion lifts
-// quiet hits toward full level, Delay -> Distortion gives near-full-strength echoes
-// while Distortion -> Delay gives decaying ones: the same as in a real signal chain.
+// Tone as it flows down the chain: starts from the oscillators, effects reshape it in order
+public struct ToneState
+{
+    public float harshness;
+    public float critBonus;
+}
+
+// Runs hits and tone through the rack's devices after the synth, in order
 public static class SignalChain
 {
-    public static void Process(List<HitSpec> hits, SignalModule[] chain, SynthTuning tuning) {
-        if (chain == null)
+    public static void Process(List<HitSpec> hits, RackLayout layout, SynthTuning tuning) {
+        if (layout == null)
             return;
-
-        foreach (var module in chain) {
-            switch (module) {
-                case SignalModule.Delay:
-                    ApplyDelay(hits, tuning);
-                    break;
-                case SignalModule.Distortion:
-                    ApplyDistortion(hits, tuning);
-                    break;
-            }
+        foreach (var slot in layout.PostSynth()) {
+            if (slot.IsEffect)
+                RackEffects.ProcessHits(hits, slot, tuning);
         }
     }
 
-    public static float SoftClip(float level, float drive) {
-        if (drive <= 0f)
-            return level;
-        return (float)(Math.Tanh(drive * level) / Math.Tanh(drive));
-    }
-
-    static void ApplyDelay(List<HitSpec> hits, SynthTuning tuning) {
-        int dryCount = hits.Count;
-        for (int i = 0; i < dryCount; i++) {
-            HitSpec dry = hits[i];
-            float level = dry.level;
-            for (int repeat = 1; repeat <= tuning.delayRepeats; repeat++) {
-                level *= tuning.delayFeedback;
-                HitSpec echo = dry;
-                echo.level = level;
-                echo.delay = dry.delay + tuning.delayTime * repeat;
-                echo.isEcho = true;
-                hits.Add(echo);
-            }
+    public static ToneState ProcessTone(ToneState tone, RackLayout layout, SynthTuning tuning) {
+        if (layout == null)
+            return tone;
+        foreach (var slot in layout.PostSynth()) {
+            if (slot.IsEffect)
+                RackEffects.ProcessTone(ref tone, slot, tuning);
         }
-    }
-
-    static void ApplyDistortion(List<HitSpec> hits, SynthTuning tuning) {
-        for (int i = 0; i < hits.Count; i++) {
-            HitSpec hit = hits[i];
-            hit.level = SoftClip(hit.level, tuning.distortionDrive);
-            hits[i] = hit;
-        }
+        return tone;
     }
 }

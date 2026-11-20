@@ -5,7 +5,10 @@
 #   tools/unity.sh test editmode [filter]      run EditMode tests; prints a pass/fail summary
 #   tools/unity.sh test playmode [filter]      run PlayMode tests
 #   tools/unity.sh build [target]              SymphonyCI.Build (default target: StandaloneOSX)
-#   tools/unity.sh screenshot <scene> <out.png> [WxH]   render a scene's main camera to PNG
+#   tools/unity.sh screenshot <scene> <out.png> [WxH] [-symphonyRoom N] [-symphonyOffset x,y] [-symphonyZoom 1]
+#                             [-symphonyEnemies "Grunt:-3:0,Stomper:2:0"]
+#                                              render a scene's main camera to PNG (N = city room index;
+#                                              -symphonyEnemies stands enemy prefabs round the framed point)
 #   tools/unity.sh method <Class.Method> [args...]      run any static editor method (-executeMethod)
 #   tools/unity.sh log                         print the path of the most recent full log
 #
@@ -24,7 +27,7 @@
 set -euo pipefail
 
 cmd="${1:-}"
-[[ -n "$cmd" ]] || { sed -n '2,13p' "$0"; exit 2; }
+[[ -n "$cmd" ]] || { sed -n '2,16p' "$0"; exit 2; }
 shift || true
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -189,9 +192,10 @@ case "$cmd" in
 
   screenshot)
     scene="${1:?scene path, e.g. Assets/Scenes/Main.unity}"; png="${2:?output png}"; size="${3:-1280x720}"
+    shift; shift; shift || true   # anything after the size goes to SymphonyCI.CaptureScene (e.g. -symphonyRoom 3)
     [[ "$png" = /* ]] || png="$PWD/$png"
     # Rendering needs graphics, so no -nographics here.
-    rc=0; run_unity -quit -executeMethod SymphonyCI.CaptureScene -symphonyScene "$scene" -symphonyOut "$png" -symphonySize "$size" || rc=$?
+    rc=0; run_unity -quit -executeMethod SymphonyCI.CaptureScene -symphonyScene "$scene" -symphonyOut "$png" -symphonySize "$size" "$@" || rc=$?
     if [[ $rc -ne 0 || ! -f "$png" ]]; then echo "SCREENSHOT FAILED (exit $rc)"; summarize_failure; echo "log: $log"; exit 1; fi
     echo "screenshot: $png"; echo "log: $log" ;;
 
@@ -202,6 +206,6 @@ case "$cmd" in
     grep -E 'SymphonyCI:' "$log" | tail -20 || true
     echo "method OK: $m"; echo "log: $log" ;;
 
-  *) echo "unknown command: $cmd" >&2; sed -n '2,13p' "$0"; exit 2 ;;
+  *) echo "unknown command: $cmd" >&2; sed -n '2,16p' "$0"; exit 2 ;;
 esac
 exit 0

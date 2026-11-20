@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 5d0c1a7e3b9f4c21a8e6d4f2b1c30a12
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 5d0c1a7e3b9f4c21a8e6d4f2b1c30a07, type: 3}
+  bpm: 130
+  track: -1
+  channel: -1
+  lengthBars: 0
+  loops: 1
+  chordWindowMs: 20

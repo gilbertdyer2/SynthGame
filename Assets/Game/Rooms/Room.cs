@@ -25,6 +25,8 @@ public class Room : MonoBehaviour
     [SerializeField] string displayName = "Room";
     [Tooltip("Interior size, centred on this transform")]
     [SerializeField] Vector2 size = new Vector2(24f, 16f);
+    [Tooltip("Centre of the interior relative to this transform (voxel rooms aren't centred on it)")]
+    [SerializeField] Vector2 boundsOffset;
     [SerializeField] Transform entryPoint;
     [SerializeField] RoomDoor exitDoor;
     [SerializeField] List<Wave> waves = new List<Wave>();
@@ -56,15 +58,28 @@ public class Room : MonoBehaviour
     public int WaveCount => waves.Count;
     public int AliveCount => alive.Count;
     public RoomNavGrid Nav { get; private set; }
-    public Rect Bounds => new Rect((Vector2)transform.position - size * 0.5f, size);
+    public Rect Bounds => new Rect((Vector2)transform.position + boundsOffset - size * 0.5f, size);
 
     public event Action<Room> Cleared;
+    public event Action<Room> Entered;
+
+    // Rooms built at runtime (VoxelRoom) describe themselves here instead of in the scene
+    public void Configure(string name, Rect localBounds, Transform entry, RoomDoor door, List<Wave> roomWaves) {
+        displayName = name;
+        size = localBounds.size;
+        boundsOffset = localBounds.center;
+        entryPoint = entry;
+        exitDoor = door;
+        waves = roomWaves;
+        Nav = null;
+    }
 
     public void Enter() {
         BuildNav();
         State = Phase.Starting;
         timer = startDelay;
         WaveIndex = -1;
+        Entered?.Invoke(this);
         if (waves.Count == 0)
             Clear();
     }
@@ -158,7 +173,7 @@ public class Room : MonoBehaviour
         Vector2 world = (Vector2)transform.position + local;
         var player = PlayerController.Instance;
         if (player != null && Vector2.Distance(world, player.transform.position) < spawnKeepAway) {
-            Vector2 mirrored = (Vector2)transform.position - local;
+            Vector2 mirrored = (Vector2)transform.position + boundsOffset * 2f - local;
             if (!Obstacles.OverlapCircle(mirrored, 0.6f) && Vector2.Distance(mirrored, player.transform.position) >= spawnKeepAway)
                 return mirrored;
         }
@@ -202,7 +217,7 @@ public class Room : MonoBehaviour
 
     void OnDrawGizmos() {
         Gizmos.color = new Color(1f, 1f, 1f, 0.25f);
-        Gizmos.DrawWireCube(transform.position, size);
+        Gizmos.DrawWireCube(Bounds.center, size);
         if (entryPoint != null) {
             Gizmos.color = Color.green;
             Gizmos.DrawWireSphere(entryPoint.position, 0.5f);

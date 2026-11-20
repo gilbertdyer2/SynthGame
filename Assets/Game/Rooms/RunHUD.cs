@@ -75,10 +75,11 @@ public class RunHUD : MonoBehaviour
         if (room == null)
             return;
         string text;
-        if (run.RoomIndex == 0)
+        bool safe = room.WaveCount == 0;
+        if (safe)
             text = room.DisplayName;
         else
-            text = "Room " + run.RoomIndex + " / " + run.CombatRoomCount + "  ·  " + room.DisplayName;
+            text = "Room " + run.CombatIndex + " / " + run.CombatRoomCount + "  ·  " + room.DisplayName;
 
         string status = "";
         switch (room.State) {
@@ -87,7 +88,7 @@ public class RunHUD : MonoBehaviour
                 status = "Wave " + (room.WaveIndex + 1) + " / " + room.WaveCount + "   ·   " + room.AliveCount + " left";
                 break;
             case Room.Phase.Cleared:
-                status = run.RoomIndex == 0 ? "Exit is open  →" : run.RoomIndex >= run.CombatRoomCount ? "Cleared! Take the exit to finish  →" : "Room cleared  ·  exit is open  →";
+                status = safe ? "Exit is open  →" : run.IsLastRoom ? "Cleared! Take the exit to finish  →" : "Room cleared  ·  exit is open  →";
                 break;
         }
         GUI.Label(new Rect(width * 0.5f - 300, 54, 600, 22), text, title);
@@ -98,7 +99,7 @@ public class RunHUD : MonoBehaviour
         string heading = null, detail = null;
         if (run.State == RunManager.Phase.Dead) {
             heading = "YOU DIED";
-            detail = "Reached room " + run.RoomIndex + " / " + run.CombatRoomCount + " in " + FormatTime(run.RunTime) +
+            detail = "Reached room " + run.CombatIndex + " / " + run.CombatRoomCount + " in " + FormatTime(run.RunTime) +
                      "\nPress " + run.RestartKey + " to restart";
         }
         else if (run.State == RunManager.Phase.Complete) {

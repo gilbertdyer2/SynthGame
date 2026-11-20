@@ -1,9 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Static scenery (walls, pillars, cover, locked doors): solid colliders without a rigidbody
+// Static scenery (walls, pillars, cover, locked doors): solid colliders without a rigidbody.
+// "Low" obstacles (water channels, drops off a ledge; see LowObstacle) stop anything that walks
+// but let shots and lines of fire pass over them.
 public static class Obstacles
 {
+    static readonly HashSet<Collider2D> low = new HashSet<Collider2D>();
+
+    public static void RegisterLow(Collider2D collider) => low.Add(collider);
+    public static void UnregisterLow(Collider2D collider) => low.Remove(collider);
+    public static bool IsLow(Collider2D collider) => low.Contains(collider);
+
+    // Stops notes and enemy bullets (everything solid that isn't low)
+    public static bool BlocksShots(Collider2D collider) => IsObstacle(collider) && !low.Contains(collider);
+
     static readonly Collider2D[] overlapBuffer = new Collider2D[16];
     static readonly RaycastHit2D[] castBuffer = new RaycastHit2D[16];
 
@@ -28,23 +39,25 @@ public static class Obstacles
         return false;
     }
 
-    // Distance along direction to the first obstacle, or maxDistance if clear
-    public static float CircleCast(Vector2 origin, float radius, Vector2 direction, float maxDistance) {
+    // Distance along direction to the first obstacle, or maxDistance if clear.
+    // shots = true ignores low obstacles (a line of fire rather than a walking path).
+    public static float CircleCast(Vector2 origin, float radius, Vector2 direction, float maxDistance, bool shots = false) {
         int count = Physics2D.CircleCastNonAlloc(origin, radius, direction, castBuffer, maxDistance);
         float nearest = maxDistance;
         for (int i = 0; i < count; i++) {
-            if (IsObstacle(castBuffer[i].collider) && castBuffer[i].distance < nearest)
+            Collider2D hit = castBuffer[i].collider;
+            if ((shots ? BlocksShots(hit) : IsObstacle(hit)) && castBuffer[i].distance < nearest)
                 nearest = castBuffer[i].distance;
         }
         return nearest;
     }
 
-    public static bool Clear(Vector2 from, Vector2 to, float radius) {
+    public static bool Clear(Vector2 from, Vector2 to, float radius, bool shots = false) {
         Vector2 delta = to - from;
         float distance = delta.magnitude;
         if (distance < 0.001f)
             return true;
-        return CircleCast(from, radius, delta / distance, distance) >= distance;
+        return CircleCast(from, radius, delta / distance, distance, shots) >= distance;
     }
 }
 

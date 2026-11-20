@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// Harshness is computed analytically from notched patch params (no DSP at runtime):
+// Harshness is computed analytically from the patch (no DSP at runtime):
 //  - Brightness: RMS share of the waveform above the fundamental, relative to a saw
 //  - Roughness: Plomp-Levelt sensory dissonance between the two oscillators,
 //    using Sethares' parameterization summed over every pair of partials
@@ -32,10 +32,10 @@ public static class ToneModel
     }
 
     // Raw harshness before module contributions, 0..1
-    public static float Harshness(Waveform primary, Waveform layer, DetuneNotch detune,
+    public static float Harshness(Waveform primary, Waveform layer, float detuneCents,
                                   float brightnessWeight, float roughnessWeight) {
         float brightness = (Brightness(primary) + Brightness(layer)) * 0.5f;
-        float roughness = Roughness(primary, layer, DetuneInfo.ToCents(detune));
+        float roughness = Roughness(primary, layer, detuneCents);
         return Mathf.Clamp01(brightness * brightnessWeight + roughness * roughnessWeight);
     }
 

@@ -1,34 +1,35 @@
 using UnityEngine;
 
-// "Normal" melee enemy. Paths toward the player and loosely holds a short distance;
-// when its attack is ready it walks in, winds up (wedge telegraph), swings, then backs
-// off a little. It never runs from a player who walks up to it: being close just makes
-// it attack sooner.
+// E-3 cornet swarmer (the old "grunt"). Small, weak and fast, and it comes in packs. Scurries
+// toward the player and loosely holds a short distance; when its attack is ready it runs in,
+// rears back on one leg (small wedge telegraph), jabs with a bell kick and a short lunge, then
+// backs off. It never runs from a player who walks up to it: being close just makes it
+// attack sooner.
 public class GruntEnemy : Enemy
 {
     enum State { Approach, Hold, Close, Windup, Swing, Recover, BackOff }
 
     [Header("Spacing")]
-    [SerializeField] float holdMin = 2.5f;
-    [SerializeField] float holdMax = 4.5f;
-    [SerializeField] float orbitSpeed = 1.1f;
+    [SerializeField] float holdMin = 2f;
+    [SerializeField] float holdMax = 3.6f;
+    [SerializeField] float orbitSpeed = 1.6f;
 
-    [Header("Attack")]
-    [SerializeField] float attackCooldownMin = 1.3f;
-    [SerializeField] float attackCooldownMax = 2.3f;
-    [SerializeField] float closeSpeed = 4.6f;
-    [SerializeField] float attackRange = 1.3f;
-    [SerializeField] float windupTime = 0.45f;
-    [SerializeField] float swingRadius = 1.75f;
-    [SerializeField] float swingAngle = 110f;
-    [SerializeField] float damage = 12f;
-    [SerializeField] float lungeSpeed = 4f;
-    [SerializeField] float recoverTime = 0.4f;
+    [Header("Jab")]
+    [SerializeField] float attackCooldownMin = 1f;
+    [SerializeField] float attackCooldownMax = 1.9f;
+    [SerializeField] float closeSpeed = 5.6f;
+    [SerializeField] float attackRange = 1.15f;
+    [Tooltip("Rear-up before the kick: 3 frames at 12 fps, plus one to read it")]
+    [SerializeField] float windupTime = 0.3f;
+    [SerializeField] float swingRadius = 0.9f;
+    [SerializeField] float swingAngle = 70f;
+    [SerializeField] float damage = 5f;
+    [SerializeField] float lungeSpeed = 3.5f;
+    [SerializeField] float recoverTime = 0.35f;
     [SerializeField] float backOffTime = 0.6f;
-    [SerializeField] float backOffSpeed = 2.6f;
+    [SerializeField] float backOffSpeed = 3.2f;
 
-    [Tooltip("Pivot of the club sprite, rotated to show the swing")]
-    [SerializeField] Transform weaponPivot;
+    const float SwingTime = 0.1f;
 
     State state;
     float cooldown;
@@ -36,6 +37,12 @@ public class GruntEnemy : Enemy
     Vector2 aim = Vector2.right;
     Telegraph wedge;
     bool swung;
+    CornetRig cornet;
+
+    protected override void Awake() {
+        base.Awake();
+        cornet = rig as CornetRig;
+    }
 
     void Start() {
         cooldown = Random.Range(0.6f, attackCooldownMax);
@@ -51,6 +58,7 @@ public class GruntEnemy : Enemy
             case State.Approach:
                 Face(ToPlayer);
                 Move(PathToPlayer() * moveSpeed);
+                Show(CornetRig.Mode.Move);
                 if (distance <= holdMax && HasClearPathTo(Player.transform.position))
                     SetState(ref state, State.Hold);
                 else if (cooldown <= 0f && distance < holdMax + 2f)
@@ -61,6 +69,7 @@ public class GruntEnemy : Enemy
                 Face(ToPlayer);
                 // Drift sideways a little so it doesn't stand like a post
                 Move(Steer(Perpendicular(ToPlayer.normalized) * orbitSide) * orbitSpeed);
+                Show(CornetRig.Mode.Move);
                 if (stateTime > 1.5f) {
                     orbitSide = -orbitSide;
                     stateTime = 0f;
@@ -74,6 +83,7 @@ public class GruntEnemy : Enemy
             case State.Close:
                 Face(ToPlayer);
                 Move(PathToPlayer() * closeSpeed);
+                Show(CornetRig.Mode.Move);
                 if (distance <= attackRange)
                     BeginWindup();
                 else if (stateTime > 1.8f) {
@@ -84,13 +94,13 @@ public class GruntEnemy : Enemy
 
             case State.Windup: {
                 Stop();
-                // Track for most of the windup, then commit so the swing can be dodged
+                // Track for most of the windup, then commit so the jab can be dodged
                 if (stateTime < windupTime * 0.6f)
                     aim = ToPlayer.normalized;
-                float t = stateTime / windupTime;
+                FaceTowards(aim);
                 wedge.SetWedge(Position, aim, swingAngle);
-                wedge.SetProgress(t);
-                PoseWeapon(-70f * EaseOut(t));
+                wedge.SetProgress(stateTime / windupTime);
+                Show(CornetRig.Mode.Kick, stateTime / windupTime * 0.3f);
                 if (stateTime >= windupTime) {
                     Untrack(wedge);
                     swung = false;
@@ -99,24 +109,22 @@ public class GruntEnemy : Enemy
                 break;
             }
 
-            case State.Swing: {
+            case State.Swing:
                 if (!swung) {
                     swung = true;
                     Launch(aim * lungeSpeed);
                     if (PlayerInSwing())
                         HitPlayer(damage, Position + aim * swingRadius * 0.6f);
-                    Fx.Ring(Position + aim * 0.8f, 0.5f, new Color(1f, 0.9f, 0.7f, 0.6f), 0.15f, 0.06f);
+                    Fx.Burst(Position + aim * 0.55f, new Color(0.89f, 0.89f, 0.93f, 0.8f), 3, 1.2f, 0.14f, 0.2f);
                 }
-                float t = Mathf.Clamp01(stateTime / 0.1f);
-                PoseWeapon(Mathf.Lerp(-70f, 80f, t));
-                if (stateTime >= 0.12f)
+                Show(CornetRig.Mode.Kick, 0.3f + stateTime);
+                if (stateTime >= SwingTime)
                     SetState(ref state, State.Recover);
                 break;
-            }
 
             case State.Recover:
                 Stop();
-                PoseWeapon(Mathf.Lerp(80f, 0f, stateTime / recoverTime));
+                Show(CornetRig.Mode.Kick, 0.3f + SwingTime + stateTime);
                 if (stateTime >= recoverTime)
                     SetState(ref state, State.BackOff);
                 break;
@@ -124,6 +132,7 @@ public class GruntEnemy : Enemy
             case State.BackOff:
                 Face(ToPlayer);
                 Move(Steer(-ToPlayer.normalized) * backOffSpeed);
+                Show(CornetRig.Mode.Retreat);
                 if (stateTime >= backOffTime) {
                     cooldown = Random.Range(attackCooldownMin, attackCooldownMax);
                     SetState(ref state, State.Hold);
@@ -146,23 +155,15 @@ public class GruntEnemy : Enemy
     }
 
     void Face(Vector2 direction) {
-        if (direction.sqrMagnitude > 0.0001f && state != State.Windup && state != State.Swing && state != State.Recover)
+        if (direction.sqrMagnitude > 0.0001f)
             aim = direction.normalized;
-        if (state == State.Approach || state == State.Hold || state == State.Close || state == State.BackOff)
-            PoseWeapon(0f);
-        if (body != null && Mathf.Abs(aim.x) > 0.1f)
-            body.flipX = aim.x < 0f;
+        FaceTowards(aim);
     }
 
-    void PoseWeapon(float swingDegrees) {
-        if (weaponPivot == null)
+    void Show(CornetRig.Mode mode, float time = 0f) {
+        if (cornet == null)
             return;
-        float baseAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
-        weaponPivot.localRotation = Quaternion.Euler(0f, 0f, baseAngle + swingDegrees);
+        cornet.mode = mode;
+        cornet.modeTime = time;
     }
-
-    protected override Color TintedBodyColor() =>
-        state == State.Windup ? Color.Lerp(BaseBodyColor, telegraphColor, 0.5f * stateTime / windupTime) : BaseBodyColor;
-
-    static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
 }

@@ -1,4 +1,7 @@
 Audio Bus	ID	Name			Wwise Object Path	Notes
+	1025527428	FX_Slot2			\Default Work Unit\Master Audio Bus\FX_Slot3\FX_Slot2	
+	1025527429	FX_Slot3			\Default Work Unit\Master Audio Bus\FX_Slot3	
+	1025527431	FX_Slot1			\Default Work Unit\Master Audio Bus\FX_Slot3\FX_Slot2\FX_Slot1	
 	3803692087	Master Audio Bus			\Default Work Unit\Master Audio Bus	
 
 Audio Devices	ID	Name	Type				Notes

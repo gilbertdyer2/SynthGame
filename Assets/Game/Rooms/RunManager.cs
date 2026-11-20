@@ -25,8 +25,20 @@ public class RunManager : MonoBehaviour
     public int RoomIndex { get; private set; }
     public Room CurrentRoom => RoomIndex >= 0 && RoomIndex < rooms.Count ? rooms[RoomIndex] : null;
     public IReadOnlyList<Room> Rooms => rooms;
-    // Combat rooms, not counting the lobby
-    public int CombatRoomCount => Mathf.Max(0, rooms.Count - 1);
+    // Rooms with waves (lobbies and safe zones don't count)
+    public int CombatRoomCount => CombatRoomsThrough(rooms.Count - 1);
+    // Which combat room the current one is, counting from 1
+    public int CombatIndex => CombatRoomsThrough(RoomIndex);
+    public bool IsLastRoom => RoomIndex >= rooms.Count - 1;
+
+    int CombatRoomsThrough(int last) {
+        int count = 0;
+        for (int i = 0; i <= last && i < rooms.Count; i++) {
+            if (rooms[i] != null && rooms[i].WaveCount > 0)
+                count++;
+        }
+        return count;
+    }
     public float RunTime { get; private set; }
     public float Fade { get; private set; }
     public float LastHeal { get; private set; }

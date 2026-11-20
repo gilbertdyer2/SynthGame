@@ -24,6 +24,8 @@ public class EnvelopeRunner
     public float StageTime { get; private set; }
     // Seconds since the current note started
     public float NoteTime { get; private set; }
+    // Notes started so far (press, retrigger or reload); changes exactly when a new note begins
+    public int NoteCount { get; private set; }
 
     bool gateWasHeld;
     bool retriggerQueued;
@@ -63,7 +65,7 @@ public class EnvelopeRunner
     }
 
     void OnPress() {
-        if (Stage == EnvelopeStage.Idle || Stage == EnvelopeStage.Release) {
+        if (Stage == EnvelopeStage.Idle || (Stage == EnvelopeStage.Release && !Params.releaseIsReload)) {
             StartNote();
         }
         else if (Params.retriggerWhileHeld) {
@@ -94,6 +96,7 @@ public class EnvelopeRunner
     }
 
     void StartNote() {
+        NoteCount++;
         SetStage(EnvelopeStage.Attack);
         Level = 0f;
         NoteTime = 0f;
@@ -169,8 +172,13 @@ public class EnvelopeRunner
                 float rate = releaseStartLevel / Mathf.Max(Params.release, MinStageTime);
                 bool silent = Ramp(ref step, 0f, rate);
                 Stream(step, events);
-                if (silent)
-                    FinishNote(false);
+                if (silent) {
+                    // A reload finishing with the key held starts the next note straight away
+                    if (Params.releaseIsReload && gateHeld)
+                        StartNote();
+                    else
+                        FinishNote(false);
+                }
                 break;
             }
         }

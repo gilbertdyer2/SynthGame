@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Shared enemy plumbing: spawn-in, hit flash + damage numbers + health bar, death,
-// velocity-based movement with separation, pathing via the room's flow field, and
-// helpers for hitting the player. Subclasses implement Think() as a small state machine.
+// Shared enemy plumbing: spawn-in, hit flash + damage numbers + health bar, damage stages,
+// death, velocity-based movement with separation, pathing via the room's flow field, and
+// helpers for hitting the player. Subclasses implement Think() as a small state machine and
+// tell their rig (ActorRig: the 3D model made of instrument parts) what to show.
 [RequireComponent(typeof(Rigidbody2D), typeof(Damageable))]
 public abstract class Enemy : MonoBehaviour
 {
@@ -15,14 +16,20 @@ public abstract class Enemy : MonoBehaviour
     [SerializeField] protected float acceleration = 30f;
     [Tooltip("Radius used for steering casts and separation")]
     [SerializeField] protected float radius = 0.45f;
-    [SerializeField] protected SpriteRenderer body;
-    [Tooltip("Moved / squashed for animation; the collider stays put")]
+    [Tooltip("The model: poses the parts, flashes on hits, sheds parts as health drops")]
+    [SerializeField] protected ActorRig rig;
+    [Tooltip("Squashed for hit feedback and scaled up on spawn (the model root); the collider stays put")]
     [SerializeField] protected Transform visual;
-    [SerializeField] protected Color hitFlashColor = Color.white;
+    [Tooltip("Colour of the burst when it dies")]
+    [SerializeField] protected Color burstColor = new Color(0.84f, 0.7f, 0.42f);
+    // Warnings are red, not the palette's rose neon, which blends into the upper tiers' floors
     [SerializeField] protected Color telegraphColor = new Color(1f, 0.25f, 0.2f, 0.9f);
     [SerializeField] float spawnTime = 0.4f;
     [SerializeField] float healthBarWidth = 1f;
+    [Tooltip("Metres above the ground (just over the model's head)")]
     [SerializeField] float healthBarHeight = 0.9f;
+    [Tooltip("Health fractions at which damage stages 1 and 2 begin (decorative parts fall off)")]
+    [SerializeField] float[] stageHealth = { 2f / 3f, 1f / 3f };
 
     protected Rigidbody2D rb;
     protected Health health;
@@ -32,7 +39,6 @@ public abstract class Enemy : MonoBehaviour
     protected Vector3 visualBasePosition;
     protected float stateTime;
 
-    Color bodyColor;
     float flashLeft;
     float spawnLeft;
     float hitSquash;
@@ -59,11 +65,10 @@ public abstract class Enemy : MonoBehaviour
         health = GetComponent<Health>();
         damageable = GetComponent<Damageable>();
         hitbox = GetComponent<Collider2D>();
-        if (body == null)
-            body = GetComponentInChildren<SpriteRenderer>();
+        if (rig == null)
+            rig = GetComponentInChildren<ActorRig>();
         if (visual == null)
-            visual = body != null ? body.transform : transform;
-        bodyColor = body != null ? body.color : Color.white;
+            visual = rig != null && rig.ModelRoot != null ? rig.ModelRoot : transform;
         visualBaseScale = visual.localScale;
         visualBasePosition = visual.localPosition;
         spawnLeft = spawnTime;
@@ -143,6 +148,9 @@ public abstract class Enemy : MonoBehaviour
 
     protected bool HasClearPathTo(Vector2 point) => Obstacles.Clear(Position, point, radius * 0.9f);
 
+    // A shot from here would reach the point: walls block it, water and drops don't
+    protected bool HasLineOfFire(Vector2 point) => Obstacles.Clear(Position, point, 0.15f, shots: true);
+
     // Bends a desired direction around nearby obstacles (for retreating / strafing,
     // where the flow field doesn't help)
     protected Vector2 Steer(Vector2 direction, float lookAhead = 1.2f) {
@@ -168,6 +176,12 @@ public abstract class Enemy : MonoBehaviour
     }
 
     protected static Vector2 Perpendicular(Vector2 v) => new Vector2(-v.y, v.x);
+
+    // Turns the model to look along a ground direction (it turns on the rig's next pose)
+    protected void FaceTowards(Vector2 direction) {
+        if (rig != null && direction.sqrMagnitude > 1e-4f)
+            rig.Facing = direction.normalized;
+    }
 
     // Gentle push away from other enemies so groups spread out instead of stacking
     Vector2 Separation() {
@@ -233,9 +247,27 @@ public abstract class Enemy : MonoBehaviour
         DamageNumbers.Show(info, transform);
         flashLeft = 0.08f;
         hitSquash = Mathf.Min(hitSquash + (info.isCrit ? 0.22f : 0.1f), 0.3f);
-        if (health.IsDead)
+        if (health.IsDead) {
             Die();
+            return;
+        }
+        int stage = 0;
+        float fraction = health.Current / health.Max;
+        while (stage < stageHealth.Length && fraction <= stageHealth[stage])
+            stage++;
+        if (stage > DamageStage) {
+            DamageStage = stage;
+            if (rig != null)
+                rig.SetStage(stage);
+            Fx.Burst(Position, burstColor, 5, 3.5f, 0.16f, 0.35f);
+            OnDamageStage(stage);
+        }
     }
+
+    // 0 = intact; 1 and 2 as health passes the stage thresholds
+    public int DamageStage { get; private set; }
+
+    protected virtual void OnDamageStage(int stage) { }
 
     // Instantly kills (debug / tests)
     public void Kill() {
@@ -248,8 +280,10 @@ public abstract class Enemy : MonoBehaviour
         ClearTelegraphs();
         hitbox.enabled = false;
         rb.velocity = Vector2.zero;
-        Fx.Burst(Position, bodyColor, 10, 4.5f, 0.22f, 0.45f);
-        Fx.Ring(Position, radius * 2.2f, new Color(bodyColor.r, bodyColor.g, bodyColor.b, 0.7f), 0.25f, 0.08f);
+        Fx.Burst(Position, burstColor, 10, 4.5f, 0.22f, 0.45f);
+        Fx.Ring(Position, radius * 2.2f, new Color(burstColor.r, burstColor.g, burstColor.b, 0.7f), 0.25f, 0.08f);
+        if (rig != null)
+            rig.Scatter();
         OnDied();
         Died?.Invoke(this);
         Destroy(gameObject);
@@ -260,16 +294,17 @@ public abstract class Enemy : MonoBehaviour
     // ---------------------------------------------------------------- visuals
 
     void UpdateFeedback(float dt) {
-        if (body != null) {
+        if (rig != null) {
+            bool flashing = flashLeft > 0f;
             flashLeft -= dt;
-            body.color = flashLeft > 0f ? hitFlashColor : TintedBodyColor();
+            if (flashing != flashLeft > 0f || flashing)
+                rig.SetFlash(flashLeft > 0f);
         }
 
+        // The model root is y-up: wider and shorter for a moment when hit
         hitSquash = Mathf.MoveTowards(hitSquash, 0f, dt * 2f);
-        if (!IsSpawning) {
-            Vector3 scale = VisualScale();
-            visual.localScale = new Vector3(scale.x * (1f + hitSquash), scale.y * (1f - hitSquash * 0.6f), scale.z);
-        }
+        if (!IsSpawning)
+            visual.localScale = new Vector3(visualBaseScale.x * (1f + hitSquash), visualBaseScale.y * (1f - hitSquash * 0.6f), visualBaseScale.z * (1f + hitSquash));
 
         if (healthBar != null) {
             float fraction = Mathf.Clamp01(health.Current / health.Max);
@@ -279,15 +314,12 @@ public abstract class Enemy : MonoBehaviour
         }
     }
 
-    // Subclasses can tint the body (e.g. glow during a windup) or animate scale
-    protected virtual Color TintedBodyColor() => bodyColor;
-    protected virtual Vector3 VisualScale() => visualBaseScale;
-    protected Color BaseBodyColor => bodyColor;
-
     void CreateHealthBar() {
+        // A flat bar facing the camera above the model's head, in its own upright frame
+        Transform frame = View.CreateUprightFrame(transform, 0f, "Health Bar Frame");
+        frame.localPosition = View.Up * healthBarHeight;
         healthBar = new GameObject("Health Bar").transform;
-        healthBar.SetParent(transform, false);
-        healthBar.localPosition = new Vector3(0f, healthBarHeight, 0f);
+        healthBar.SetParent(frame, false);
         RuntimeArt.CreateSprite("Back", RuntimeArt.Square, new Color(0f, 0f, 0f, 0.6f), new Vector2(healthBarWidth + 0.06f, 0.16f), 30, healthBar);
         healthFill = RuntimeArt.CreateSprite("Fill", RuntimeArt.Square, new Color(0.95f, 0.3f, 0.3f), new Vector2(healthBarWidth, 0.1f), 31, healthBar);
         healthBar.gameObject.SetActive(false);

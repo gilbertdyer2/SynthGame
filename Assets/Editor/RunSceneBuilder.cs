@@ -8,20 +8,21 @@ using UnityEngine;
 using static SceneBuildKit;
 using Object = UnityEngine.Object;
 
-// Builds the placeholder enemy prefabs and Assets/Scenes/Run_Demo.unity: a lobby with a
-// patch bay, then 7 linear combat rooms. Each room's exit unlocks once all its waves are
+// Builds the enemy prefabs (EnemyPrefabBuilder) and Assets/Scenes/Run_Demo.unity: a lobby with
+// a warm-up dummy, then 7 linear combat rooms. Each room's exit unlocks once all its waves are
 // defeated. Difficulty ramps through enemy variety, count, wave count and layout.
 // Room layouts and waves are defined in Rooms() below; spawns can also be edited on each
 // Room component afterwards (select a room to see its spawn points).
 public static class RunSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/Run_Demo.unity";
-    const string PrefabFolder = "Assets/Game/Enemies/Prefabs";
+    const string PrefabFolder = EnemyPrefabBuilder.PrefabFolder;
+    // Cornet swarmers come in packs: each G() below is this many of them round the point
+    public const int SwarmSize = 3;
+    static readonly Vector2[] SwarmOffsets = { Vector2.zero, new Vector2(0.9f, 0.6f), new Vector2(0.9f, -0.6f), new Vector2(-0.3f, 1.1f), new Vector2(-0.3f, -1.1f) };
     const float RoomSpacing = 70f;
     const float WallThickness = 1f;
     const float DoorWidth = 2.4f;
-
-    enum Kind { Flyer, Stomper, Grunt, Shooter }
 
     class RoomSpec
     {
@@ -30,10 +31,10 @@ public static class RunSceneBuilder
         public Color floor;
         // x, y = centre (room-local), width, height
         public Rect[] obstacles = new Rect[0];
-        public List<(Kind kind, Vector2 position)[]> waves = new List<(Kind, Vector2)[]>();
+        public List<(EnemyKind kind, Vector2 position)[]> waves = new List<(EnemyKind, Vector2)[]>();
     }
 
-    static readonly Dictionary<Kind, GameObject> prefabs = new Dictionary<Kind, GameObject>();
+    static readonly Dictionary<EnemyKind, GameObject> prefabs = new Dictionary<EnemyKind, GameObject>();
 
     [MenuItem("SynthGame/Build Run Demo Scene (7 rooms)")]
     public static void BuildFromMenu() {
@@ -61,6 +62,7 @@ public static class RunSceneBuilder
         BuildEnemyPrefabs();
 
         CreateWwiseGlobal();
+        CreateMusic();
         List<RoomSpec> specs = Rooms();
         var roomsRoot = new GameObject("Rooms").transform;
         var rooms = new List<Room>();
@@ -91,14 +93,18 @@ public static class RunSceneBuilder
 
     // ---------------------------------------------------------------- room data
 
-    static (Kind, Vector2) F(float x, float y) => (Kind.Flyer, new Vector2(x, y));
-    static (Kind, Vector2) St(float x, float y) => (Kind.Stomper, new Vector2(x, y));
-    static (Kind, Vector2) G(float x, float y) => (Kind.Grunt, new Vector2(x, y));
-    static (Kind, Vector2) Sh(float x, float y) => (Kind.Shooter, new Vector2(x, y));
+    // F = nyatiti flyer, St = sousaphone stomper, G = a pack of cornet swarmers,
+    // Sh = bassoon shooter, Mb = the trombone mech (miniboss)
+    static (EnemyKind, Vector2) F(float x, float y) => (EnemyKind.Flyer, new Vector2(x, y));
+    static (EnemyKind, Vector2) St(float x, float y) => (EnemyKind.Stomper, new Vector2(x, y));
+    static (EnemyKind, Vector2) G(float x, float y) => (EnemyKind.Grunt, new Vector2(x, y));
+    static (EnemyKind, Vector2) Sh(float x, float y) => (EnemyKind.Shooter, new Vector2(x, y));
+    static (EnemyKind, Vector2) Mb(float x, float y) => (EnemyKind.Mech, new Vector2(x, y));
     static Rect Block(float x, float y, float width, float height) => new Rect(x, y, width, height);
 
-    // Enemy HP: flyer 40, shooter 60, grunt 110, stomper 260 (weapons do ~45 DPS).
-    // Total HP per room: 440, 490, 590, 920, 1210, 1460, 2080.
+    // Enemy HP: flyer 40, shooter 60, cornet pack 3 x 34, stomper 260, mech 700 (weapons do
+    // ~45 DPS; the numbers are in EnemyPrefabBuilder).
+    // Total HP per room: 408, 466, 566, 904, 1170, 1428, 2574.
     static List<RoomSpec> Rooms() {
         return new List<RoomSpec> {
             new RoomSpec {
@@ -170,7 +176,7 @@ public static class RunSceneBuilder
                     new[] { G(7f, 0f), G(0f, 3f), G(0f, -3f), G(12f, 6f), F(12f, -6f), F(6f, 8f), F(6f, -8f) },
                     new[] { St(12f, 0f), St(0f, 8f), Sh(13f, 8f), Sh(13f, -8f), Sh(-2f, -8f) },
                     new[] {
-                        St(12f, 0f), G(7f, 6f), G(7f, -6f), G(0f, 0f),
+                        Mb(12f, 0f), G(7f, 6f), G(7f, -6f), G(0f, 0f),
                         Sh(13f, 9f), Sh(13f, -9f), Sh(-6f, 0f),
                         F(8f, 9f), F(8f, -9f), F(-3f, 9f), F(-3f, -9f),
                     },
@@ -191,7 +197,7 @@ public static class RunSceneBuilder
 
         var geometry = new GameObject("Geometry").transform;
         geometry.SetParent(root.transform, false);
-        CreateSprite("Floor", Square, origin, spec.size, spec.floor, -10, geometry);
+        CreateFloor("Floor", origin, spec.size, spec.floor, geometry);
 
         Color wallColor = new Color(0.22f, 0.22f, 0.3f);
         float t = WallThickness;
@@ -206,7 +212,7 @@ public static class RunSceneBuilder
         Color obstacleColor = new Color(0.26f, 0.25f, 0.34f);
         for (int i = 0; i < spec.obstacles.Length; i++) {
             Rect block = spec.obstacles[i];
-            CreateWall("Obstacle " + (i + 1), origin + block.position, block.size, obstacleColor, geometry);
+            CreateWall("Obstacle " + (i + 1), origin + block.position, block.size, obstacleColor, geometry, ObstacleHeight);
         }
 
         RoomDoor door = BuildDoor(origin + new Vector2(half.x + t * 0.5f, 0f), last, root.transform);
@@ -237,12 +243,16 @@ public static class RunSceneBuilder
         trigger.isTrigger = true;
         trigger.size = new Vector2(WallThickness * 0.8f, DoorWidth);
 
-        var visual = CreateSprite("Visual", Square, position, new Vector2(WallThickness, DoorWidth), Color.red, -8, go.transform);
-        TextMeshPro label = CreateLabel("Label", position + new Vector2(-1.2f, DoorWidth * 0.5f + 0.6f), "LOCKED", 2.4f, new Color(1f, 1f, 1f, 0.8f), go.transform);
+        // A slightly lower block than the walls, tinted by RoomDoor (locked / open)
+        var visual = CreateBlock("Visual", go.transform, Vector3.zero, new Vector3(WallThickness * 0.9f, DoorWidth, WallHeight * 0.8f), LitMaterial(Color.white));
+        // The sign stands above the door, facing the camera
+        TextMeshPro label = CreateLabel("Label", position, "LOCKED", 2.4f, new Color(1f, 1f, 1f, 0.8f), go.transform);
+        label.transform.position = View.Lift(position + new Vector2(-1.2f, 0f), 0f) + View.ScreenUp(WallHeight + 0.6f);
+        View.Stand(label.transform);
 
         var door = go.AddComponent<RoomDoor>();
         SetField(door, "blocker", blocker);
-        SetField(door, "visual", visual.GetComponent<SpriteRenderer>());
+        SetField(door, "visual", visual.GetComponent<MeshRenderer>());
         SetField(door, "label", label);
         if (finish)
             SetField(door, "openText", "FINISH");
@@ -255,9 +265,15 @@ public static class RunSceneBuilder
         waves.arraySize = spec.waves.Count;
         for (int w = 0; w < spec.waves.Count; w++) {
             var spawns = waves.GetArrayElementAtIndex(w).FindPropertyRelative("spawns");
-            var entries = spec.waves[w];
-            spawns.arraySize = entries.Length;
-            for (int i = 0; i < entries.Length; i++) {
+            // Swarmers are entered as one point and spawn as a pack round it
+            var entries = new List<(EnemyKind kind, Vector2 position)>();
+            foreach (var entry in spec.waves[w]) {
+                int count = entry.kind == EnemyKind.Grunt ? SwarmSize : 1;
+                for (int k = 0; k < count; k++)
+                    entries.Add((entry.kind, entry.position + SwarmOffsets[k % SwarmOffsets.Length]));
+            }
+            spawns.arraySize = entries.Count;
+            for (int i = 0; i < entries.Count; i++) {
                 var element = spawns.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("prefab").objectReferenceValue = prefabs[entries[i].kind];
                 element.FindPropertyRelative("position").vector2Value = entries[i].position;
@@ -268,96 +284,15 @@ public static class RunSceneBuilder
 
     static void DecorateLobby(Room lobby) {
         Vector2 origin = lobby.transform.position;
-        CreatePatchBay(origin + new Vector2(-2.5f, -3.4f), lobby.transform);
         CreateDummy("Warm-up Dummy", origin + new Vector2(4f, 2.2f), new Vector2(1f, 1.4f), "warm-up", lobby.transform);
         CreateLabel("Lobby hint", origin + new Vector2(0f, -0.4f),
-                    "Tune your patch at the patch bay, then take the exit  →", 2.4f, new Color(1f, 1f, 1f, 0.45f), lobby.transform);
+                    "Build your rack (Tab), then take the exit  →", 2.4f, new Color(1f, 1f, 1f, 0.45f), lobby.transform);
     }
 
     // ---------------------------------------------------------------- enemy prefabs
 
     static void BuildEnemyPrefabs() {
-        Directory.CreateDirectory(PrefabFolder);
-        prefabs[Kind.Flyer] = BuildPrefab<FlyerEnemy>("Flyer", hp: 40f, mass: 0.6f, radius: 0.32f, (visual, enemy) => {
-            visual.localPosition = new Vector3(0f, 0.3f, 0f);
-            var wingLeft = CreatePart("Wing L", Circle, visual, new Vector2(-0.33f, 0.08f), new Vector2(0.5f, 0.3f), new Color(0.95f, 1f, 0.85f, 0.75f), 5);
-            var wingRight = CreatePart("Wing R", Circle, visual, new Vector2(0.33f, 0.08f), new Vector2(0.5f, 0.3f), new Color(0.95f, 1f, 0.85f, 0.75f), 5);
-            var bodySprite = CreatePart("Body", Circle, visual, Vector2.zero, new Vector2(0.62f, 0.62f), new Color(0.8f, 0.95f, 0.3f), 6);
-            CreatePart("Eye", Circle, visual, new Vector2(0.08f, 0.06f), new Vector2(0.2f, 0.2f), new Color(0.15f, 0.1f, 0.1f), 7);
-            SetField(enemy, "body", bodySprite);
-            SetField(enemy, "wings", new Object[] { wingLeft.transform, wingRight.transform });
-            SetField(enemy, "moveSpeed", 5f);
-            SetField(enemy, "acceleration", 40f);
-            SetField(enemy, "healthBarWidth", 0.7f);
-            SetField(enemy, "healthBarHeight", 1.05f);
-        });
-
-        prefabs[Kind.Stomper] = BuildPrefab<StomperEnemy>("Stomper", hp: 260f, mass: 30f, radius: 0.7f, (visual, enemy) => {
-            Color feet = new Color(0.32f, 0.24f, 0.5f);
-            CreatePart("Foot L", Square, visual, new Vector2(-0.42f, -0.55f), new Vector2(0.45f, 0.28f), feet, 5);
-            CreatePart("Foot R", Square, visual, new Vector2(0.42f, -0.55f), new Vector2(0.45f, 0.28f), feet, 5);
-            var bodySprite = CreatePart("Body", Square, visual, new Vector2(0f, 0.1f), new Vector2(1.4f, 1.15f), new Color(0.55f, 0.42f, 0.85f), 6);
-            CreatePart("Eye L", Square, visual, new Vector2(-0.25f, 0.3f), new Vector2(0.16f, 0.16f), new Color(1f, 0.85f, 0.4f), 7);
-            CreatePart("Eye R", Square, visual, new Vector2(0.25f, 0.3f), new Vector2(0.16f, 0.16f), new Color(1f, 0.85f, 0.4f), 7);
-            SetField(enemy, "body", bodySprite);
-            SetField(enemy, "shadow", enemy.transform.Find("Shadow"));
-            SetField(enemy, "acceleration", 80f);
-            SetField(enemy, "healthBarWidth", 1.4f);
-            SetField(enemy, "healthBarHeight", 1.4f);
-        });
-
-        prefabs[Kind.Grunt] = BuildPrefab<GruntEnemy>("Grunt", hp: 110f, mass: 4f, radius: 0.45f, (visual, enemy) => {
-            var bodySprite = CreatePart("Body", Square, visual, new Vector2(0f, 0.05f), new Vector2(0.85f, 1f), new Color(0.9f, 0.42f, 0.3f), 6);
-            CreatePart("Brow", Square, visual, new Vector2(0f, 0.32f), new Vector2(0.6f, 0.12f), new Color(0.35f, 0.15f, 0.12f), 7);
-            var pivot = new GameObject("Weapon Pivot").transform;
-            pivot.SetParent(visual, false);
-            CreatePart("Club", Square, pivot, new Vector2(0.62f, 0f), new Vector2(0.75f, 0.16f), new Color(0.85f, 0.75f, 0.6f), 7);
-            SetField(enemy, "body", bodySprite);
-            SetField(enemy, "weaponPivot", pivot);
-            SetField(enemy, "moveSpeed", 3.2f);
-            SetField(enemy, "acceleration", 30f);
-            SetField(enemy, "healthBarWidth", 1f);
-            SetField(enemy, "healthBarHeight", 1f);
-        });
-
-        prefabs[Kind.Shooter] = BuildPrefab<ShooterEnemy>("Shooter", hp: 60f, mass: 1.5f, radius: 0.36f, (visual, enemy) => {
-            var bodySprite = CreatePart("Body", Circle, visual, Vector2.zero, new Vector2(0.75f, 0.75f), new Color(0.3f, 0.82f, 0.82f), 6);
-            var eye = CreatePart("Eye", Circle, visual, Vector2.zero, new Vector2(0.32f, 0.32f), new Color(0.95f, 1f, 1f), 7);
-            CreatePart("Pupil", Circle, eye.transform, Vector2.zero, new Vector2(0.5f, 0.5f), new Color(0.1f, 0.15f, 0.2f), 8);
-            SetField(enemy, "body", bodySprite);
-            SetField(enemy, "eye", eye.transform);
-            SetField(enemy, "moveSpeed", 3.4f);
-            SetField(enemy, "acceleration", 30f);
-            SetField(enemy, "healthBarWidth", 0.8f);
-            SetField(enemy, "healthBarHeight", 0.85f);
-        });
-    }
-
-    static GameObject BuildPrefab<T>(string name, float hp, float mass, float radius, Action<Transform, T> build) where T : Enemy {
-        var root = new GameObject(name);
-        var body = root.AddComponent<Rigidbody2D>();
-        body.gravityScale = 0f;
-        body.freezeRotation = true;
-        body.mass = mass;
-        body.interpolation = RigidbodyInterpolation2D.Interpolate;
-        var collider = root.AddComponent<CircleCollider2D>();
-        collider.radius = radius;
-        collider.sharedMaterial = NoFriction;
-        var health = root.AddComponent<Health>();
-        SetField(health, "maxHp", hp);
-        root.AddComponent<Damageable>();
-
-        CreatePart("Shadow", Circle, root.transform, new Vector2(0f, -radius * 0.85f), new Vector2(radius * 2.2f, radius * 0.8f), new Color(0f, 0f, 0f, 0.35f), 1);
-        var visual = new GameObject("Visual").transform;
-        visual.SetParent(root.transform, false);
-
-        var enemy = root.AddComponent<T>();
-        SetField(enemy, "visual", visual);
-        SetField(enemy, "radius", radius);
-        build(visual, enemy);
-
-        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/" + name + ".prefab");
-        Object.DestroyImmediate(root);
-        return prefab;
+        foreach (var pair in EnemyPrefabBuilder.BuildAll())
+            prefabs[pair.Key] = pair.Value;
     }
 }

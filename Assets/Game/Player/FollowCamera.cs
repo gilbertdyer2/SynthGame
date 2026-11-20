@@ -1,16 +1,21 @@
 using UnityEngine;
 
-// Smoothly follows the player, with screen shake for hits and stomps
+// Smoothly follows the player from the fixed 2.5D angle (View), with screen shake for hits and
+// stomps. With a PixelView on the same camera, the position computed here is the smooth one and
+// PixelView snaps the actual render to the pixel grid.
 public class FollowCamera : MonoBehaviour
 {
     [SerializeField] Transform target;
     [SerializeField] float smoothTime = 0.08f;
-    [SerializeField] float zOffset = -10f;
+    [SerializeField] float distance = 60f;
+    [Tooltip("Where the target sits on screen, as a fraction of the view from the centre (x right, y up)")]
+    [SerializeField] Vector2 framing = Vector2.zero;
 
     static FollowCamera instance;
 
     Vector3 velocity;
-    Vector3 lastShake;
+    Vector3 smooth;
+    bool hasSmooth;
     float shakeAmount;
     float shakeLeft;
     float shakeDuration;
@@ -20,8 +25,12 @@ public class FollowCamera : MonoBehaviour
         set => target = value;
     }
 
+    // The camera position before pixel snapping (follow + shake)
+    public Vector3 Position { get; private set; }
+
     void OnEnable() {
         instance = this;
+        Position = transform.position;
     }
 
     void OnDisable() {
@@ -44,27 +53,48 @@ public class FollowCamera : MonoBehaviour
         if (target == null)
             return;
         velocity = Vector3.zero;
-        transform.position = new Vector3(target.position.x, target.position.y, zOffset);
+        smooth = Goal();
+        hasSmooth = true;
+        Apply(smooth);
     }
 
     void LateUpdate() {
         if (target == null)
             return;
-        Vector3 goal = new Vector3(target.position.x, target.position.y, zOffset);
+        if (!hasSmooth) {
+            smooth = Goal();
+            hasSmooth = true;
+        }
         // Smooth the un-shaken position so shake never feeds back into the follow
-        Vector3 position = Vector3.SmoothDamp(transform.position - lastShake, goal, ref velocity, smoothTime);
-
+        smooth = Vector3.SmoothDamp(smooth, Goal(), ref velocity, smoothTime);
         shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
-        transform.position = position + NextShake();
+        Apply(smooth + NextShake());
+    }
+
+    void Apply(Vector3 position) {
+        Position = position;
+        transform.rotation = View.CameraRotation;
+        transform.position = position;
     }
 
     Vector3 NextShake() {
-        if (shakeLeft <= 0f) {
-            lastShake = Vector3.zero;
-            return lastShake;
-        }
+        if (shakeLeft <= 0f)
+            return Vector3.zero;
         float strength = shakeAmount * (shakeLeft / shakeDuration);
-        lastShake = (Vector3)(Random.insideUnitCircle * strength);
-        return lastShake;
+        Vector2 offset = Random.insideUnitCircle * strength;
+        // Shake in screen space so it reads the same at any camera angle
+        return View.CameraRotation * new Vector3(offset.x, offset.y, 0f);
+    }
+
+    // Camera position that frames the target's ground point
+    Vector3 Goal() {
+        Vector3 ground = new Vector3(target.position.x, target.position.y, 0f);
+        Quaternion rotation = View.CameraRotation;
+        Vector3 offset = Vector3.zero;
+        if (framing != Vector2.zero && TryGetComponent(out Camera camera) && camera.orthographic) {
+            float halfHeight = camera.orthographicSize, halfWidth = halfHeight * camera.aspect;
+            offset = rotation * new Vector3(-framing.x * halfWidth, -framing.y * halfHeight, 0f);
+        }
+        return ground + offset - rotation * Vector3.forward * distance;
     }
 }

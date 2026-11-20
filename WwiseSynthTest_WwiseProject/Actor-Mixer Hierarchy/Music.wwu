@@ -6,6 +6,7 @@
 				<Sound Name="Projectile_Synth" ID="{18EC27DE-095B-4E14-8575-8B592B51C58C}" ShortID="300819927">
 					<PropertyList>
 						<Property Name="3DSpatialization" Type="int16" Value="1"/>
+						<Property Name="OverrideOutput" Type="bool" Value="True"/>
 						<Property Name="Volume" Type="Real64">
 							<ValueList>
 								<Value>-6</Value>
@@ -105,7 +106,7 @@
 							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
 						</Reference>
 						<Reference Name="OutputBus">
-							<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+							<ObjectRef Name="FX_Slot1" ID="{E9542C1C-4894-4853-8BED-2E958EE6FDBC}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
 						</Reference>
 					</ReferenceList>
 					<ChildrenList>
@@ -593,6 +594,7 @@
 				<Sound Name="Impact_Synth" ID="{0BA1C69A-D62B-476C-AB67-BD5F49882552}" ShortID="39956586">
 					<PropertyList>
 						<Property Name="3DSpatialization" Type="int16" Value="1"/>
+						<Property Name="OverrideOutput" Type="bool" Value="True"/>
 						<Property Name="Volume" Type="Real64">
 							<ValueList>
 								<Value>-6</Value>
@@ -692,7 +694,7 @@
 							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
 						</Reference>
 						<Reference Name="OutputBus">
-							<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+							<ObjectRef Name="FX_Slot1" ID="{E9542C1C-4894-4853-8BED-2E958EE6FDBC}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
 						</Reference>
 					</ReferenceList>
 					<ChildrenList>
@@ -1189,6 +1191,7 @@
 						<Sound Name="Shoot_Synth" ID="{18B73A97-8789-4315-BD67-2562827B160B}" ShortID="388573724">
 							<PropertyList>
 								<Property Name="3DSpatialization" Type="int16" Value="1"/>
+								<Property Name="OverrideOutput" Type="bool" Value="True"/>
 								<Property Name="Volume" Type="Real64">
 									<ValueList>
 										<Value>-6</Value>
@@ -1288,7 +1291,7 @@
 									<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{BD9F5154-0822-42D5-AB81-A5B6EA4A7D7B}"/>
 								</Reference>
 								<Reference Name="OutputBus">
-									<ObjectRef Name="Master Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
+									<ObjectRef Name="FX_Slot1" ID="{E9542C1C-4894-4853-8BED-2E958EE6FDBC}" WorkUnitID="{1A48CF45-1E1B-4B41-8C49-292DD0A60D03}"/>
 								</Reference>
 							</ReferenceList>
 							<ChildrenList>

@@ -1,5 +1,6 @@
-// Gameplay-facing detune between the two oscillators, snapped to notches.
-// Values are chosen to walk up the Plomp-Levelt roughness curve (see ToneModel).
+// Named reference points for the synth's Detune knob (cents between the oscillators).
+// Values walk up the Plomp-Levelt roughness curve (see ToneModel); the top one is the
+// knob's maximum and ToneModel's roughness normaliser.
 public enum DetuneNotch { Clean, Chorus, Beating, Rough, Clash }
 
 public static class DetuneInfo

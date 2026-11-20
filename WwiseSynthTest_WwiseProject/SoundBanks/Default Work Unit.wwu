@@ -13,6 +13,7 @@
 						<ObjectRef Name="Icicle_Shoot" ID="{D77FB5C2-8CFF-492B-9E44-7E8F68C62E90}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Projectile_Stop" ID="{C881428F-BCE2-4E3B-9022-C80EAD83EE14}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Impact_Stop" ID="{4F70B263-F4A2-4EF4-856E-A1EE651F6102}" WorkUnitID="{FD1D5886-AD44-41FE-BEB4-1219E283EE46}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Rack" ID="{9AC4F452-EC34-4F04-A68D-DC6112952FBD}" WorkUnitID="{430F42E0-3A28-4141-8965-EA3FD0019F32}" Origin="Manual" Filter="2"/>
 					</ObjectInclusionList>
 					<ObjectExclusionList/>
 					<GameSyncExclusionList/>

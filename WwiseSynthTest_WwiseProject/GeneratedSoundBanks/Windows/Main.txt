@@ -14,6 +14,9 @@ Game Parameter	ID	Name			Wwise Object Path	Notes
 	92254725	Synth_FreqRTCP			\Default Work Unit\ShootSynth\Synth_FreqRTCP	
 	659943026	Projectile_FreqRTCP			\Default Work Unit\ProjectileSynth\Projectile_FreqRTCP	
 	728272604	Projectile_Osc2_Waveform			\Default Work Unit\ProjectileSynth\Projectile_Osc2_Waveform	
+	992311532	FX_S2_K1			\Default Work Unit\Rack\FX_S2_K1	
+	992311534	FX_S2_K3			\Default Work Unit\Rack\FX_S2_K3	
+	992311535	FX_S2_K2			\Default Work Unit\Rack\FX_S2_K2	
 	1393166583	Synth_Osc1_PWM			\Default Work Unit\ShootSynth\Synth_Osc1_PWM	
 	1644379044	Projectile_Osc1_PWM			\Default Work Unit\ProjectileSynth\Projectile_Osc1_PWM	
 	1653705068	Synth_Osc1_Waveform			\Default Work Unit\ShootSynth\Synth_Osc1_Waveform	
@@ -28,9 +31,15 @@ Game Parameter	ID	Name			Wwise Object Path	Notes
 	2704455487	Impact_FreqRTCP			\Default Work Unit\ImpactSynth\Impact_FreqRTCP	
 	2728301215	Impact_Osc1_Fine			\Default Work Unit\ImpactSynth\Impact_Osc1_Fine	
 	3193395114	Projectile_Osc1_Volume			\Default Work Unit\ProjectileSynth\Projectile_Osc1_Volume	
+	3226185345	FX_S1_K1			\Default Work Unit\Rack\FX_S1_K1	
+	3226185346	FX_S1_K2			\Default Work Unit\Rack\FX_S1_K2	
+	3226185347	FX_S1_K3			\Default Work Unit\Rack\FX_S1_K3	
 	3269130557	Synth_Osc2_Waveform			\Default Work Unit\ShootSynth\Synth_Osc2_Waveform	
 	3277935002	Projectile_VolumeRTCP			\Default Work Unit\ProjectileSynth\Projectile_VolumeRTCP	
 	3376360879	Projectile_FreqModMix			\Default Work Unit\ProjectileSynth\Projectile_FreqModMix	
+	3466410400	FX_S3_K2			\Default Work Unit\Rack\FX_S3_K2	
+	3466410401	FX_S3_K3			\Default Work Unit\Rack\FX_S3_K3	
+	3466410403	FX_S3_K1			\Default Work Unit\Rack\FX_S3_K1	
 	3499661123	Impact_Osc2_Waveform			\Default Work Unit\ImpactSynth\Impact_Osc2_Waveform	
 	3500552750	Impact_FreqModMix			\Default Work Unit\ImpactSynth\Impact_FreqModMix	
 	3594034916	Synth_Osc2_Fine			\Default Work Unit\ShootSynth\Synth_Osc2_Fine	
@@ -47,11 +56,37 @@ Modulator Envelope	ID	Name			Wwise Object Path	Notes
 	214691382	Modulator Envelope (Custom)				
 	1038559435	Modulator Envelope (Custom)				
 
+Effect plug-ins	ID	Name	Type				Notes
+	1017324113	FX_Reverb_S1	Wwise RoomVerb			
+	1017324114	FX_Reverb_S2	Wwise RoomVerb			
+	1017324115	FX_Reverb_S3	Wwise RoomVerb			
+	1088391484	FX_Filter_S2	Wwise Parametric EQ			
+	1088391485	FX_Filter_S3	Wwise Parametric EQ			
+	1088391487	FX_Filter_S1	Wwise Parametric EQ			
+	1248725108	FX_DelayMid_S3	Wwise Delay			
+	1248725109	FX_DelayMid_S2	Wwise Delay			
+	1248725110	FX_DelayMid_S1	Wwise Delay			
+	1308837788	FX_Chorus_S2	Wwise Flanger			
+	1308837789	FX_Chorus_S3	Wwise Flanger			
+	1308837791	FX_Chorus_S1	Wwise Flanger			
+	1485402820	FX_DelayShort_S3	Wwise Delay			
+	1485402821	FX_DelayShort_S2	Wwise Delay			
+	1485402822	FX_DelayShort_S1	Wwise Delay			
+	2244792040	FX_Compressor_S1	Wwise Compressor			
+	2244792042	FX_Compressor_S3	Wwise Compressor			
+	2244792043	FX_Compressor_S2	Wwise Compressor			
+	3469479908	FX_Distortion_S3	Wwise Guitar Distortion			
+	3469479909	FX_Distortion_S2	Wwise Guitar Distortion			
+	3469479910	FX_Distortion_S1	Wwise Guitar Distortion			
+	3525054788	FX_DelayLong_S1	Wwise Delay			
+	3525054790	FX_DelayLong_S3	Wwise Delay			
+	3525054791	FX_DelayLong_S2	Wwise Delay			
+
 Source plug-ins	ID	Name	Type		Wwise Object Path	Notes
 	292604095	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Impact_Synth\Synth One	
 	762323302	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Shoot_Blend\Shoot_Synth\Synth One	
 	819496213	Synth One	Wwise Synth One		\Actor-Mixer Hierarchy\Music\Projectile_Synth\Synth One	
 
 In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
-	931296266	Icicle	Y:\Documents\CS-Projects\SynthGame\WwiseSynthTest_WwiseProject\.cache\Windows\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
+	931296266	Icicle	Z:\private\tmp\claude-501\-Users-gilbertdyer-Documents-CS-Projects-SynthGame\b0b5cfc9-a75b-4a35-89d7-a1e01a616e82\scratchpad\proj\WwiseSynthTest_WwiseProject\.cache\Windows\SFX\icicleShoot1_818F3B66.wem		\Actor-Mixer Hierarchy\SoundFX\Icicle		180252
 

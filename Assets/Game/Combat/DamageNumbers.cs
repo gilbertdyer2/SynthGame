@@ -65,6 +65,9 @@ public class DamageNumbers : MonoBehaviour
     }
 
     void Awake() {
+        // Popups are children of this object, so they all stand up facing the camera
+        transform.rotation = View.UprightRotation;
+        transform.localScale = View.UprightScale;
         if (instance != null && instance != this) {
             Destroy(gameObject);
             return;
@@ -86,7 +89,8 @@ public class DamageNumbers : MonoBehaviour
         Popup popup = Take();
         popup.target = target;
         Vector3 basePosition = target != null ? target.position : (Vector3)info.point;
-        popup.anchor = basePosition + new Vector3(Random.Range(-0.3f, 0.3f), heightAboveTarget, 0f);
+        basePosition.z = 0f;
+        popup.anchor = basePosition + new Vector3(Random.Range(-0.3f, 0.3f), 0f, 0f) + View.ScreenUp(heightAboveTarget);
         popup.amount = info.amount;
         popup.crit = info.isCrit;
         popup.echo = info.isEcho;
@@ -117,6 +121,8 @@ public class DamageNumbers : MonoBehaviour
         }
 
         var go = new GameObject("DamageNumber");
+        // Drawn at full resolution over the pixel world (see PixelView)
+        go.layer = PixelView.OverlayLayer;
         go.transform.SetParent(transform, false);
         var text = go.AddComponent<TextMeshPro>();
         text.alignment = TextAlignmentOptions.Center;
@@ -146,7 +152,7 @@ public class DamageNumbers : MonoBehaviour
             }
 
             Transform tr = popup.text.transform;
-            tr.position = popup.anchor + Vector3.up * (riseSpeed * popup.age);
+            tr.position = popup.anchor + View.ScreenUp(riseSpeed * popup.age);
             tr.localScale = Vector3.Lerp(tr.localScale, Vector3.one, dt * 18f);
 
             Color color = popup.text.color;

@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   brightnessWeight: 0.55
   roughnessWeight: 0.45
-  distortionHarshness: 0.3
   harshDamageBonus: 0.3
   harshRangePenalty: 0.4
   pureCritChance: 0.15
@@ -22,21 +21,34 @@ MonoBehaviour:
   pierceBelowHarshness: 0.35
   baseRange: 9
   projectileSpeed: 16
-  attackTimePerNotch: 0.75
-  decayTimePerNotch: 0.8
-  sustainPerNotch: 0.1
-  releaseTimePerNotch: 1.4
-  delayTime: 0.18
-  delayFeedback: 0.4
-  delayRepeats: 2
-  distortionDrive: 2.5
+  thinPulseSpeedBonus: 0.5
+  thinPulseRadiusCut: 0.4
+  synthKnobStartWidth: 0.35
+  knobWidthPerLevel: 0.12
+  synthMaxLevel: 4
+  rarityWidth:
+  - 1
+  - 1.3
+  - 1.6
+  - 2
+  rarityMaxLevel: 02000000030000000400000005000000
+  distortionHarshness: 0.3
+  filterTaming: 0.8
+  filterResonanceCrit: 0.1
+  chorusHarshness: 0.1
+  chorusVoiceShare: 0.5
+  delayMaxRepeats: 5
+  delayMinLevel: 0.12
+  reverbPoolEfficiency: 1.25
+  reverbPoolSecondsPerMetre: 0.8
   vibratoAmplitude: 0.5
   vibratoFrequency: 4
   vibratoCents: 40
   shapes:
   - kind: 0
     displayName: Pluck
-    description: 'Tap or hold: every note is a sharp burst at the attack peak.'
+    description: 'Tap or hold: every note is a sharp burst at the attack peak. Attack
+      is wind-up, decay is cadence; longer notes hit harder.'
     attack: 0.01
     decay: 0.24
     sustain: 0
@@ -48,11 +60,20 @@ MonoBehaviour:
     releaseShotMinCharge: 0
     releaseShotExponent: 1
     retriggerWhileHeld: 1
-    upgradeable: 2
+    releaseIsReload: 0
+    damageFollowsLength: 0.85
+    projectileSpeedScale: 1
+    rangeScale: 1
+    projectileSizeScale: 1
+    knobs: 3
+    attackRange: {x: 0.01, y: 0.25}
+    decayRange: {x: 0.1, y: 0.6}
+    sustainRange: {x: 0, y: 1}
+    releaseRange: {x: 0.05, y: 1.5}
   - kind: 1
     displayName: Pad
-    description: Hold to channel a stream that swells in and rings out after you
-      let go.
+    description: 'Hold to channel a stream: attack spins it up, decay is the opening
+      surge, sustain the steady flow, release keeps it firing as it winds down.'
     attack: 0.3
     decay: 0.2
     sustain: 0.7
@@ -64,20 +85,262 @@ MonoBehaviour:
     releaseShotMinCharge: 0
     releaseShotExponent: 1
     retriggerWhileHeld: 0
-    upgradeable: 13
+    releaseIsReload: 0
+    damageFollowsLength: 0
+    projectileSpeedScale: 1
+    rangeScale: 1
+    projectileSizeScale: 1
+    knobs: 15
+    attackRange: {x: 0.05, y: 1}
+    decayRange: {x: 0.05, y: 0.6}
+    sustainRange: {x: 0.4, y: 1}
+    releaseRange: {x: 0.1, y: 1.5}
   - kind: 2
     displayName: Swell
-    description: Hold to charge, release to fire. Letting go early fires a weaker
-      shot.
+    description: Hold to charge, release to fire; letting go early fires a weaker
+      shot. Attack is charge time (longer hits harder), release is the reload.
     attack: 0.8
     decay: 0
     sustain: 1
-    release: 0.25
+    release: 0.2
     burstDamage: 0
     streamDamagePerSecond: 0
     streamRate: 0
-    releaseShotDamage: 41
+    releaseShotDamage: 51
     releaseShotMinCharge: 0.2
     releaseShotExponent: 1.5
     retriggerWhileHeld: 0
-    upgradeable: 1
+    releaseIsReload: 1
+    damageFollowsLength: 0.85
+    projectileSpeedScale: 1.4
+    rangeScale: 1.25
+    projectileSizeScale: 1
+    knobs: 9
+    attackRange: {x: 0.3, y: 2}
+    decayRange: {x: 0.05, y: 1}
+    sustainRange: {x: 0, y: 1}
+    releaseRange: {x: 0.08, y: 1}
+  modules:
+  - kind: 0
+    displayName: LFO
+    description: Sweeps a knob on the next device. Put it before the synth to move
+      a synth knob.
+    knobs:
+    - id: rate
+      label: Rate
+      min: 0.2
+      max: 6
+      defaultValue: 1.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' Hz'
+      names: []
+    - id: depth
+      label: Depth
+      min: 0
+      max: 1
+      defaultValue: 0.6
+      step: 0
+      startWidth: 0.5
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    - id: wave
+      label: Wave
+      min: 0
+      max: 3
+      defaultValue: 0
+      step: 1
+      startWidth: 0.34
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names:
+      - Sine
+      - Tri
+      - Square
+      - Saw
+  - kind: 1
+    displayName: Delay
+    description: Repeats every note as echoes, fired in the direction it was played.
+    knobs:
+    - id: time
+      label: Time
+      min: 0.08
+      max: 0.5
+      defaultValue: 0.18
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: ' s'
+      names: []
+    - id: feedback
+      label: Fdbk
+      min: 0.15
+      max: 0.8
+      defaultValue: 0.4
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    - id: mix
+      label: Mix
+      min: 0.2
+      max: 1
+      defaultValue: 0.6
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+  - kind: 2
+    displayName: Distortion
+    description: Lifts quiet hits toward full strength and makes the tone harsher.
+    knobs:
+    - id: drive
+      label: Drive
+      min: 1
+      max: 6
+      defaultValue: 2.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: 
+      names: []
+    - id: mix
+      label: Mix
+      min: 0.2
+      max: 1
+      defaultValue: 0.8
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+  - kind: 3
+    displayName: Filter
+    description: 'Low-pass: closing it tames harshness (more range, crit, pierce).
+      Resonance adds crit damage.'
+    knobs:
+    - id: cutoff
+      label: Cutoff
+      min: 0
+      max: 1
+      defaultValue: 0.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    - id: resonance
+      label: Reso
+      min: 0
+      max: 1
+      defaultValue: 0.3
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+  - kind: 4
+    displayName: Chorus
+    description: Splits every hit into a fan of quieter voices. Thickens the tone
+      slightly.
+    knobs:
+    - id: voices
+      label: Voices
+      min: 2
+      max: 4
+      defaultValue: 2
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: 
+      names: []
+    - id: spread
+      label: Spread
+      min: 4
+      max: 30
+      defaultValue: 12
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: "\xB0"
+      names: []
+    - id: mix
+      label: Mix
+      min: 0.3
+      max: 0.9
+      defaultValue: 0.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+  - kind: 5
+    displayName: Compressor
+    description: 'Evens out hit strength: quiet hits come up, nothing gets harsher.'
+    knobs:
+    - id: threshold
+      label: Thresh
+      min: 0.2
+      max: 0.9
+      defaultValue: 0.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    - id: ratio
+      label: Ratio
+      min: 1.5
+      max: 10
+      defaultValue: 4
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: :1
+      names: []
+  - kind: 6
+    displayName: Reverb
+    description: Moves part of each hit's damage into a lingering pool where the
+      note lands.
+    knobs:
+    - id: size
+      label: Size
+      min: 1
+      max: 3.5
+      defaultValue: 1.8
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' m'
+      names: []
+    - id: mix
+      label: Mix
+      min: 0.1
+      max: 0.6
+      defaultValue: 0.3
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []

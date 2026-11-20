@@ -103,6 +103,55 @@
 						<GameParameter Name="Impact_VolumeRTCP" ID="{9A20AD95-AD02-475B-B383-C1BCB2B740E3}"/>
 					</ChildrenList>
 				</Folder>
+				<Folder Name="Rack" ID="{039C0FD1-CFCD-4C18-904C-414F4EC0A97B}" ShortID="59542303">
+					<ChildrenList>
+						<GameParameter Name="FX_S1_K1" ID="{9B209FDF-CC63-49E5-BA42-31391E50F194}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S1_K2" ID="{248B3E38-03B1-4531-BAF0-30EDC750CC5B}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S1_K3" ID="{06382053-DAC4-4B4A-AFE3-B011A60094CF}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S2_K1" ID="{9FE457DD-ECF8-4BF1-B505-AF07E84A40DC}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S2_K2" ID="{35BD0CCF-666F-49AE-9EEE-277E6621BAD1}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S2_K3" ID="{DCDA7485-D351-4DB9-B362-E07501A8FDF6}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S3_K1" ID="{FE5A469C-A500-4E95-938C-4352721BA199}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S3_K2" ID="{E45C7F07-C09C-4C85-A709-FF65EF1B88A2}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+						<GameParameter Name="FX_S3_K3" ID="{56801437-E6CC-4ABB-BB84-2FCD67E21367}">
+							<PropertyList>
+								<Property Name="InitialValue" Type="Real64" Value="0"/>
+							</PropertyList>
+						</GameParameter>
+					</ChildrenList>
+				</Folder>
 			</ChildrenList>
 		</WorkUnit>
 	</GameParameters>

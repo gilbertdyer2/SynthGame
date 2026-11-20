@@ -5,7 +5,7 @@ using UnityEngine;
 using static SceneBuildKit;
 
 // Builds Assets/Scenes/ADSR_Demo.unity: a practice arena with training dummies at set
-// distances, a patch bay, and the envelope-driven synth weapon on the player.
+// distances and the envelope-driven synth weapon (with its rack HUD) on the player.
 // Re-run it any time to regenerate the scene from code.
 public static class ADSRDemoSceneBuilder
 {
@@ -37,10 +37,10 @@ public static class ADSRDemoSceneBuilder
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         CreateWwiseGlobal();
+        CreateMusic();
         CreateArena();
         GameObject player = CreatePlayer(Spawn, tuning, out EnvelopeWeapon weapon);
         CreateCamera(player.transform);
-        CreatePatchBay(new Vector2(-13f, -5.5f));
 
         CreateDummy("Dummy (4 m)", Spawn + Polar(4f, 0f), new Vector2(1f, 1.4f), "4 m");
         CreateDummy("Dummy (7 m)", Spawn + Polar(7f, 25f), new Vector2(1f, 1.4f), "7 m");
@@ -61,7 +61,7 @@ public static class ADSRDemoSceneBuilder
 
     static void CreateArena() {
         var arena = new GameObject("Arena").transform;
-        CreateSprite("Floor", Square, new Vector2(0f, 0f), new Vector2(34f, 20f), new Color(0.08f, 0.08f, 0.11f), -10, arena);
+        CreateFloor("Floor", Vector2.zero, new Vector2(34f, 20f), new Color(0.08f, 0.08f, 0.11f), arena);
 
         Color wallColor = new Color(0.22f, 0.22f, 0.3f);
         CreateWall("Wall N", new Vector2(0f, 10.5f), new Vector2(36f, 1f), wallColor, arena);
