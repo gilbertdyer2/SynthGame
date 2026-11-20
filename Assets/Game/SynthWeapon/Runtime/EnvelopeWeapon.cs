@@ -6,6 +6,9 @@ using UnityEngine;
 // envelope, the envelope's events become hits, the rack's effects reshape them, and the
 // patch's tone decides how hard and how far they land. LFOs in the rack move knobs every
 // frame, so stats are re-derived each frame while any LFO has a target.
+// With `signalStages` on, the rack is read by the Signal Stages rules instead (StageProgram,
+// run in the world by SignalStageRunner): up to stageSlots modules, and each played note
+// becomes a signal that spawns pools, echoes and notes in stages.
 [DisallowMultipleComponent]
 public class EnvelopeWeapon : MonoBehaviour
 {
@@ -22,6 +25,8 @@ public class EnvelopeWeapon : MonoBehaviour
     [SerializeField] bool projectileVoices = true;
     [Tooltip("Prototype: start with one Common copy of these modules in the inventory")]
     [SerializeField] ModuleKind[] starterModules = { ModuleKind.Lfo, ModuleKind.Delay, ModuleKind.Distortion, ModuleKind.Filter };
+    [Tooltip("Read the rack by the Signal Stages rules (Note / Hit / Split / Spawn / Modifier / Routing) instead of the classic effect chain")]
+    [SerializeField] bool signalStages;
 
     struct PendingHit
     {
@@ -74,6 +79,16 @@ public class EnvelopeWeapon : MonoBehaviour
     // The melody note being played (0 when no music is driving the pitch)
     public float MelodyHz => melodyHz;
     public bool ModActive => modSlotUnlocked && SpecialHeld && patch.modSlot != ModTarget.None;
+    public SignalStageRunner Stages { get; private set; }
+    public bool SignalStages {
+        get => signalStages;
+        set {
+            if (value == signalStages)
+                return;
+            signalStages = value;
+            Rebuild();
+        }
+    }
 
     // Raised when the rack's structure or the patch is replaced (not for knob turns)
     public event Action<PatchStats> PatchChanged;
@@ -119,9 +134,16 @@ public class EnvelopeWeapon : MonoBehaviour
     void Rebuild() {
         patch.synth = patch.synth ?? new SynthDevice();
         patch.rack = patch.rack ?? new Rack();
+        FitRack();
 
         Layout = RackLayout.Build(patch, Tuning);
+        Layout.StageRules = signalStages;
         Modulator = new RackModulator(Layout);
+        if (signalStages && Stages == null) {
+            Stages = GetComponent<SignalStageRunner>();
+            if (Stages == null)
+                Stages = gameObject.AddComponent<SignalStageRunner>();
+        }
         Stats = PatchStats.Compute(patch, Tuning, Layout);
         if (Runner == null) {
             Runner = new EnvelopeRunner(Stats.Envelope);
@@ -141,6 +163,19 @@ public class EnvelopeWeapon : MonoBehaviour
         PatchChanged?.Invoke(Stats);
     }
 
+    // The stage rules hold more modules; going back to the classic rack stashes the extras
+    void FitRack() {
+        Rack rack = patch.rack;
+        rack.capacity = signalStages ? Mathf.Max(Rack.MaxModules, Tuning.stageSlots) : Rack.MaxModules;
+        while (rack.modules.Count > rack.capacity) {
+            ModuleInstance extra = rack.RemoveAt(rack.DeviceCount - 1);
+            if (extra == null)
+                break;
+            if (!inventory.Add(extra))
+                Debug.LogWarning("EnvelopeWeapon: inventory full, dropped " + extra.kind + " leaving the stage rules");
+        }
+    }
+
     void Recompute() {
         Stats = PatchStats.Compute(patch, Tuning, Layout);
         Runner.Params = Stats.Envelope;
@@ -157,7 +192,11 @@ public class EnvelopeWeapon : MonoBehaviour
         FollowMelody();
         VoiceSettings sounding = CurrentVoice;
 
-        if (events.Count > 0) {
+        if (events.Count > 0 && signalStages && Stages != null) {
+            foreach (var e in events)
+                PlayStage(e, sounding);
+        }
+        else if (events.Count > 0) {
             hits.Clear();
             foreach (var e in events) {
                 hits.Add(new HitSpec { source = e.type, damageAtFullLevel = e.damageAtFullLevel, level = e.level });
@@ -262,6 +301,36 @@ public class EnvelopeWeapon : MonoBehaviour
         Vector2 from = muzzle != null ? (Vector2)muzzle.position : (Vector2)transform.position;
         var note = NoteProjectile.Spawn(from + direction * muzzleOffset, direction, settings);
         Fired?.Invoke(hit, note);
+    }
+
+    // Signal Stages: the played note becomes the root signal; the rack decides the rest
+    void PlayStage(EnvelopeEvent e, VoiceSettings sounding) {
+        ToneStats tone = Stats.Tone;
+        float damage = e.damageAtFullLevel * e.level * tone.damageMultiplier;
+        if (damage <= 0.01f)
+            return;
+        float sourceScale = e.type == EnvelopeEventType.Stream ? 0.7f
+                          : e.type == EnvelopeEventType.ReleaseShot ? 1.5f
+                          : 1f;
+        float radius = Mathf.Lerp(0.12f, 0.22f, tone.harshness) * sourceScale * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(e.level))
+                     * Stats.ProjectileRadiusScale;
+        Color color = WaveformInfo.DisplayColor(patch.waveform);
+        if (patch.layerHasOwnWaveform)
+            color = Color.Lerp(color, WaveformInfo.DisplayColor(patch.layerWaveform), 0.35f);
+
+        SignalSpec seed = StageProgram.Root(damage, tone.critChance, e.level, Stats.ProjectileSpeed, Stats.Range, radius, tone.pierce);
+        var look = new StageLook {
+            color = color,
+            trace = TraceStyle.From(Stats, sounding),
+            voice = sounding,
+            playVoice = projectileVoices && e.type != EnvelopeEventType.Stream,
+        };
+        Vector2 from = muzzle != null ? (Vector2)muzzle.position : (Vector2)transform.position;
+        var spec = new HitSpec { source = e.type, damageAtFullLevel = e.damageAtFullLevel, level = e.level };
+        foreach (var signal in Stages.Play(seed, from + aim * muzzleOffset, aim, look, Runner.Level)) {
+            if (signal is NoteProjectile note)
+                Fired?.Invoke(spec, note);
+        }
     }
 
     static Vector2 Rotate(Vector2 v, float degrees) {

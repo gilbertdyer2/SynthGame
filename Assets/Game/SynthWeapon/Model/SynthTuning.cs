@@ -59,6 +59,44 @@ public class SynthTuning : ScriptableObject
     [Tooltip("Seconds a Reverb pool lasts per metre of size")]
     public float reverbPoolSecondsPerMetre = 0.8f;
 
+    [Header("Signal Stages rules")]
+    [Tooltip("Rack slots after the synth under the stage rules")]
+    public int stageSlots = 5;
+    [Tooltip("Live signals (notes, pools, echoes); past this the oldest is cut, like synth voice stealing")]
+    public int stageVoices = 24;
+    [Tooltip("Deepest stage a Spawn can make (0 = the played note)")]
+    public int stageMaxDepth = 3;
+    [Tooltip("Rack gain before modules; modules add their gainDb and above 0 dB the rack clips")]
+    public float stageGainStart = -6f;
+    [Tooltip("A clipping rack hits this much harder...")]
+    public float clipDamage = 1.25f;
+    [Tooltip("...and its signals live / fly this share as long")]
+    public float clipLife = 0.7f;
+    [Tooltip("Seconds between a stage pool's hits (each one counts as a hit for its Spawns)")]
+    public float stagePoolTick = 0.4f;
+    [Tooltip("Distortion: flat damage per point of drive at full mix")]
+    public float distortionFlatDamage = 1.5f;
+    [Tooltip("Filter closed all the way: extra pierce, growth and slow-down")]
+    public int filterMaxPierce = 3;
+    public float filterGrow = 0.5f;
+    public float filterSlow = 0.4f;
+    [Tooltip("Pitch at +12 semitones: size lost, speed and range gained (mirrored going down)")]
+    public float pitchSizeCut = 0.4f;
+    public float pitchSpeedGain = 0.4f;
+    public float pitchRangeGain = 0.5f;
+    [Tooltip("Spatial at full pan: degrees per second a note turns")]
+    public float spatialMaxTurn = 240f;
+    [Tooltip("Spatial on a still signal: metres per second it drifts")]
+    public float stillDrift = 1.2f;
+    [Tooltip("Phaser on a pool: metres per second it creeps toward an enemy")]
+    public float phaserCreep = 1.4f;
+    [Tooltip("Phaser: furthest a note jumps in one snap (m)")]
+    public float phaserSnap = 0.8f;
+    public float echoRadius = 0.6f;
+    public float arpNoteSpeed = 14f;
+    [Tooltip("Beat for Clock / Arpeggiator when no melody is playing")]
+    public float beatFallbackBpm = 120f;
+
     [Header("Vibrato mod (Special)")]
     public float vibratoAmplitude = 0.5f;
     public float vibratoFrequency = 4f;

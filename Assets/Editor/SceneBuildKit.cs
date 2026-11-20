@@ -105,6 +105,7 @@ public static class SceneBuildKit
         player.AddComponent<SynthVoice>();
         weapon = player.AddComponent<EnvelopeWeapon>();
         SetField(weapon, "tuning", tuning);
+        UseSignalStages(weapon);
         player.AddComponent<SynthPlayerInput>();
         player.AddComponent<RackAudio>();
 
@@ -435,6 +436,23 @@ public static class SceneBuildKit
         if (property == null)
             Debug.LogError("Scene build: " + target.GetType().Name + " has no serialized field '" + field + "'");
         return property;
+    }
+
+    // The demo scenes play by the Signal Stages rules (F1 switches back to the classic rack);
+    // the starting bag has one module of each role to try them
+    public static readonly ModuleKind[] StageStarterModules = {
+        ModuleKind.Reverb, ModuleKind.Delay, ModuleKind.Chorus, ModuleKind.Filter,
+        ModuleKind.Arpeggiator, ModuleKind.Gate, ModuleKind.Clock, ModuleKind.Lfo,
+    };
+
+    static void UseSignalStages(EnvelopeWeapon weapon) {
+        var serialized = new SerializedObject(weapon);
+        serialized.FindProperty("signalStages").boolValue = true;
+        SerializedProperty starters = serialized.FindProperty("starterModules");
+        starters.arraySize = StageStarterModules.Length;
+        for (int i = 0; i < StageStarterModules.Length; i++)
+            starters.GetArrayElementAtIndex(i).enumValueIndex = (int)StageStarterModules[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     public static void SetField(Object target, string field, Object value) {

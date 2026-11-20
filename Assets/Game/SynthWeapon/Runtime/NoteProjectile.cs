@@ -6,7 +6,9 @@ using UnityEngine;
 // (no Rigidbody) so fast notes can't tunnel and piercing is exact. Leaves a damage pool
 // where it first lands if the rack gave it one (Reverb). Draws its waveform behind it as an
 // oscilloscope trace (NoteTrace) and rings the waveform out on impact (WaveRing).
-public class NoteProjectile : MonoBehaviour
+// Under the Signal Stages rules it is also a signal: it can turn (Spatial), phase-snap toward
+// enemies (Phaser) and tells its SignalStageRunner when it hits something and when it ends.
+public class NoteProjectile : MonoBehaviour, IStageSignal
 {
     public struct Settings
     {
@@ -34,6 +36,10 @@ public class NoteProjectile : MonoBehaviour
         public float poolSeconds;
         // Long-lived object that runs audio coroutines (the projectile may be gone first)
         public MonoBehaviour audioRunner;
+        // Signal Stages (null under the classic rack)
+        public SignalSpec stage;
+        public StageLook look;
+        public SignalStageRunner runner;
     }
 
     static Sprite circleSprite;
@@ -53,9 +59,52 @@ public class NoteProjectile : MonoBehaviour
     bool voicePlaying;
     bool despawned;
     bool poolPlaced;
+    bool cut;
+    float seekClock;
     readonly HashSet<Damageable> alreadyHit = new HashSet<Damageable>();
 
     public Settings Config => settings;
+
+    // IStageSignal
+    public SignalSpec Spec => settings.stage;
+    public StageLook Look => settings.look;
+    public float Age => age;
+    public Vector2 Position => lastPosition;
+    public Vector2 Heading => direction;
+    public bool Alive => this != null && !despawned;
+    public bool Ready => true;
+
+    public void Cut() {
+        cut = true;
+        Despawn();
+    }
+
+    // A note as a Signal Stages signal: its numbers come from the spec, its look from the parent
+    public static NoteProjectile SpawnStage(Vector2 position, Vector2 direction, SignalSpec spec, StageLook look, Color color, SignalStageRunner runner) {
+        bool child = spec.depth > 0;
+        var settings = new Settings {
+            damage = spec.damage,
+            critChance = spec.critChance,
+            critMultiplier = runner.Tuning.critMultiplier,
+            pierce = spec.pierce,
+            speed = spec.speed,
+            range = spec.range,
+            radius = spec.radius,
+            level = spec.level,
+            isEcho = child,
+            color = color,
+            trace = look.trace,
+            owner = runner.Owner,
+            voice = look.voice,
+            playVoice = look.playVoice && !child && !spec.isSplit,
+            impactSound = spec.depth <= 1 && !spec.isSplit,
+            audioRunner = runner,
+            stage = spec,
+            look = look,
+            runner = runner,
+        };
+        return Spawn(position, direction, settings);
+    }
 
     public static NoteProjectile Spawn(Vector2 position, Vector2 direction, Settings settings) {
         var go = new GameObject(settings.isEcho ? "Note (echo)" : "Note");
@@ -114,9 +163,16 @@ public class NoteProjectile : MonoBehaviour
     void Update() {
         float dt = Time.deltaTime;
         age += dt;
-        travelled = Mathf.Min(travelled + settings.speed * dt, settings.range);
-
-        Vector2 next = PositionAt(travelled, age);
+        Vector2 next;
+        if (Steered) {
+            next = SteerStep(dt);
+            if (despawned)
+                return;
+        }
+        else {
+            travelled = Mathf.Min(travelled + settings.speed * dt, settings.range);
+            next = PositionAt(travelled, age);
+        }
         Sweep(lastPosition, next);
         if (despawned)
             return;
@@ -129,6 +185,42 @@ public class NoteProjectile : MonoBehaviour
             PlacePool(next);
             Despawn();
         }
+    }
+
+    bool Steered => settings.stage != null && (settings.stage.turn != 0f || settings.stage.seekRadius > 0f);
+
+    // Stage notes that turn or seek move step by step instead of along a fixed line. Phaser
+    // snaps: a few times a second the note jumps part of the way toward the nearest enemy.
+    Vector2 SteerStep(float dt) {
+        SignalSpec stage = settings.stage;
+        Vector2 current = lastPosition;
+        if (stage.seekRadius > 0f) {
+            seekClock -= dt;
+            if (seekClock <= 0f) {
+                seekClock = 1f / Mathf.Max(0.5f, stage.seekRate);
+                Damageable target = settings.runner.NearestTarget(current, stage.seekRadius, alreadyHit);
+                if (target != null) {
+                    Vector2 to = (Vector2)target.transform.position - current;
+                    direction = to.normalized;
+                    float jump = Mathf.Min(settings.runner.Tuning.phaserSnap, Mathf.Max(0f, to.magnitude - settings.radius));
+                    Fx.Ring(current, settings.radius * 2.2f, settings.color, 0.2f, 0.04f);
+                    Vector2 snapped = current + direction * jump;
+                    travelled += jump;
+                    Sweep(current, snapped);
+                    if (despawned)
+                        return current;
+                    current = snapped;
+                    lastPosition = snapped;
+                    if (trace != null)
+                        trace.Feed(snapped);
+                }
+            }
+        }
+        if (stage.turn != 0f)
+            direction = SignalStageRunner.Rotate(direction, stage.turn * dt).normalized;
+        float step = Mathf.Min(settings.speed * dt, Mathf.Max(0f, settings.range - travelled));
+        travelled += step;
+        return current + direction * step;
     }
 
     Vector2 PositionAt(float distance, float time) {
@@ -177,8 +269,9 @@ public class NoteProjectile : MonoBehaviour
 
     void HitTarget(Damageable target, Vector2 point) {
         bool crit = UnityEngine.Random.value < settings.critChance;
+        float amount = settings.damage * (crit ? settings.critMultiplier : 1f);
         target.TakeHit(new DamageInfo {
-            amount = settings.damage * (crit ? settings.critMultiplier : 1f),
+            amount = amount,
             isCrit = crit,
             isEcho = settings.isEcho,
             point = point,
@@ -189,6 +282,8 @@ public class NoteProjectile : MonoBehaviour
         if (settings.impactSound)
             SynthAudio.PlayImpact(target.gameObject, settings.voice, settings.level, settings.audioRunner);
         WaveRing.Spawn(point, target, settings.trace, settings.color, settings.color.a, Mathf.Lerp(0.45f, 0.75f, Mathf.Clamp01(settings.level)));
+        if (settings.runner != null)
+            settings.runner.OnHit(this, target, point, amount);
     }
 
     void PlacePool(Vector2 point) {
@@ -210,6 +305,8 @@ public class NoteProjectile : MonoBehaviour
         if (despawned)
             return;
         despawned = true;
+        if (settings.runner != null && !cut)
+            settings.runner.OnEnd(this, lastPosition);
         if (trace != null) {
             trace.Feed(lastPosition);
             trace.Release();

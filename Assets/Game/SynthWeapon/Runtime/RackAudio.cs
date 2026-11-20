@@ -55,9 +55,12 @@ public class RackAudio : MonoBehaviour
 
         failedThisPass = false;
         int slot = 0;
+        // The first three devices that have a Wwise effect take the three slot busses, in order
         foreach (var device in weapon.Layout.PostSynth()) {
             if (slot >= Slots)
                 break;
+            if (!device.IsEffect || !StageRoles.HasShareSet(device.Kind))
+                continue;
             ApplySlot(slot, device);
             slot++;
         }
@@ -71,7 +74,7 @@ public class RackAudio : MonoBehaviour
     }
 
     void ApplySlot(int slot, DeviceSlot device) {
-        string shareSet = device != null && device.IsEffect ? ShareSetFor(device, slot + 1) : null;
+        string shareSet = device != null && device.IsEffect && StageRoles.HasShareSet(device.Kind) ? ShareSetFor(device, slot + 1) : null;
         if (dirty || shareSet != applied[slot]) {
             bool ok = SynthAudio.SetSlotEffect(slot + 1, shareSet);
             if (!ok)

@@ -10,7 +10,10 @@ using UnityEngine;
 //    drag from the inventory into a gap to equip, or onto a module to swap.
 //    Right-click stashes / equips; shift+right-click on the inventory discards
 //  - an LFO's target button cycles which knob of the next device it moves
-//  - F1 opens the dev panel: spawn modules, levels +/-, full knob ranges, pause while open
+//  - F1 opens the dev panel: spawn modules, levels +/-, full knob ranges, pause while open,
+//    and the Signal Stages rules switch
+//  - under the stage rules headers are coloured by role (Note / Hit / Split / Spawn / Modifier /
+//    Routing) and a readout above the inventory shows the rack as stages, its gain and voices
 public class RackHUD : MonoBehaviour
 {
     [SerializeField] EnvelopeWeapon weapon;
@@ -28,7 +31,7 @@ public class RackHUD : MonoBehaviour
     const float KnobCell = 60f, KnobRadius = 17f, KnobBlock = 72f;
     const float SynthWidth = 500f, PlaceholderWidth = 110f;
     const float InventorySlotWidth = 116f, InventorySlotHeight = 38f;
-    const float DevWidth = 300f, DevHeight = 520f;
+    const float DevWidth = 320f, DevHeight = 600f;
     // The demo HUD's "Show HUD" toggle lives in the bottom-right corner
     const float ReservedRight = 170f;
 
@@ -42,6 +45,16 @@ public class RackHUD : MonoBehaviour
     static readonly Color DropOk = new Color(0.4f, 1f, 0.6f, 0.9f);
     static readonly Color DropBad = new Color(1f, 0.35f, 0.35f, 0.7f);
     static readonly Color Dim = new Color(1f, 1f, 1f, 0.35f);
+    static readonly Color ClipColor = new Color(1f, 0.45f, 0.4f);
+    // Signal Stages role colours (lookbook palette: leaf, peach, sky, blossom, brass, twilight)
+    static readonly Color NoteRole = new Color(0.35f, 0.5f, 0.3f);
+    static readonly Color HitRole = new Color(0.6f, 0.4f, 0.32f);
+    static readonly Color SplitRole = new Color(0.36f, 0.42f, 0.6f);
+    static readonly Color SpawnRole = new Color(0.6f, 0.36f, 0.48f);
+    static readonly Color ModifierRole = new Color(0.45f, 0.3f, 0.65f);
+    static readonly Color RoutingRole = new Color(0.4f, 0.36f, 0.42f);
+    const float StageLineHeight = 17f;
+    const int MaxDevices = 8;
     static readonly string[] ShapeNames = Enum.GetNames(typeof(EnvelopeShapeKind));
     static readonly string[] WaveShort = { "Sin", "Tri", "Sqr", "Saw" };
 
@@ -54,8 +67,8 @@ public class RackHUD : MonoBehaviour
     Vector2 mouse;
 
     // Hit areas from the last repaint, GUI space
-    Rect[] gapRects = new Rect[Rack.MaxModules + 2];
-    Rect[] deviceRects = new Rect[Rack.MaxModules + 1];
+    Rect[] gapRects = new Rect[MaxDevices + 2];
+    Rect[] deviceRects = new Rect[MaxDevices + 1];
     Rect[] inventoryRects = new Rect[0];
     Rect placeholderRect;
     Rect blockRect, devRect;
@@ -217,13 +230,16 @@ public class RackHUD : MonoBehaviour
             bool hot = IsModuleDrag && placeholderRect.Contains(mouse);
             HudDraw.Fill(placeholderRect, new Color(1f, 1f, 1f, hot ? 0.1f : 0.04f));
             HudDraw.Outline(placeholderRect, hot ? DropOk : Dim);
-            GUI.Label(placeholderRect, "+\nempty slot\n(" + (Rack.MaxModules - weapon.Patch.rack.modules.Count) + " free)", smallCenter);
+            GUI.Label(placeholderRect, "+\nempty slot\n(" + (weapon.Patch.rack.Capacity - weapon.Patch.rack.modules.Count) + " free)", smallCenter);
             x += PlaceholderWidth;
         }
 
         float inventoryTop = top - Pad - InventorySlotHeight;
         float inventoryRight = DrawInventory(Margin, inventoryTop);
-        blockRect = new Rect(Margin, inventoryTop - 4, Mathf.Max(x, inventoryRight) - Margin, height - inventoryTop);
+        float blockTop = inventoryTop - 4;
+        if (weapon.SignalStages)
+            blockTop = DrawStages(Margin, inventoryTop - 6, Mathf.Max(x, inventoryRight) - Margin);
+        blockRect = new Rect(Margin, blockTop, Mathf.Max(x, inventoryRight) - Margin, height - blockTop);
     }
 
     void DrawCollapsed(float height) {
@@ -250,7 +266,7 @@ public class RackHUD : MonoBehaviour
             }
         }
         string hint = "   [" + expandKey + "] open rack   ·   bag " + weapon.Inventory.Count + "/" + weapon.Inventory.Capacity
-                    + "   ·   est. DPS " + estimatedDps.ToString("0");
+                    + (weapon.SignalStages ? "   ·   stages: " + StageSummary() : "   ·   est. DPS " + estimatedDps.ToString("0"));
         GUI.Label(new Rect(x + 8, top, 520, CollapsedHeight), hint, small);
         blockRect = new Rect(Margin, top, x - Margin, CollapsedHeight);
         for (int i = 0; i < gapRects.Length; i++)
@@ -261,8 +277,76 @@ public class RackHUD : MonoBehaviour
         placeholderRect = Rect.zero;
     }
 
-    static Color HeaderColor(DeviceSlot slot) {
-        return slot.isSynth ? SynthHeader : slot.IsLfo ? LfoHeader : EffectHeader;
+    Color HeaderColor(DeviceSlot slot) {
+        if (slot.isSynth)
+            return SynthHeader;
+        return ModuleColor(slot.Kind);
+    }
+
+    Color ModuleColor(ModuleKind kind) {
+        if (!weapon.SignalStages)
+            return kind == ModuleKind.Lfo ? LfoHeader : EffectHeader;
+        switch (StageRoles.Of(kind)) {
+            case ModuleRole.Note:     return NoteRole;
+            case ModuleRole.Hit:      return HitRole;
+            case ModuleRole.Split:    return SplitRole;
+            case ModuleRole.Spawn:    return SpawnRole;
+            case ModuleRole.Modifier: return ModifierRole;
+            default:                  return RoutingRole;
+        }
+    }
+
+    // ---------------------------------------------------------------- signal stages
+
+    // The rack read as stages, bottom-up above the inventory; returns the top edge used
+    float DrawStages(float x, float bottom, float width) {
+        RackLayout layout = weapon.Layout;
+        var lines = StageProgram.Describe(layout, weapon.Tuning);
+        var mods = StageProgram.DescribeModifiers(layout);
+        int rows = lines.Count + (mods.Count > 0 ? 1 : 0) + 1;
+        float top = bottom - rows * StageLineHeight - 6;
+        HudDraw.Fill(new Rect(x, top - 2, Mathf.Min(width, 980f), bottom - top + 4), new Color(0f, 0f, 0f, 0.45f));
+
+        float y = top;
+        float gain = StageProgram.GainDb(layout, weapon.Tuning);
+        bool clip = gain > 0.001f;
+        SignalStageRunner runner = weapon.Stages;
+        string budget = "SIGNAL STAGES   gain " + (gain > 0 ? "+" : "") + gain.ToString("0") + " dB" + (clip ? "  CLIPPING (harder hits, shorter life)" : "")
+                      + "   ·   voices " + (runner != null ? runner.Voices : 0) + "/" + weapon.Tuning.stageVoices
+                      + (runner != null && runner.Stolen > 0 ? "  (" + runner.Stolen + " stolen)" : "")
+                      + "   ·   depth ≤ " + weapon.Tuning.stageMaxDepth;
+        GUI.Label(new Rect(x + 6, y, 900, StageLineHeight), budget, clip ? ClipLabel : small);
+        if (runner != null && Time.time - runner.LastBeatTime < 0.1f)
+            HudDraw.Fill(new Rect(x + Mathf.Min(width, 980f) - 16, y + 4, 9, 9), KnobWindow);
+        y += StageLineHeight;
+
+        foreach (var line in lines) {
+            Color tint = SignalStageRunner.DepthTint[Mathf.Min(line.depth, SignalStageRunner.DepthTint.Length - 1)];
+            HudDraw.Fill(new Rect(x + 6, y + 4, 9, 9), tint);
+            string text = "Stage " + line.depth + " · " + line.kind + ":  " + line.modules + (line.trigger.Length > 0 ? "   ·   " + line.trigger : "");
+            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), text, small);
+            y += StageLineHeight;
+        }
+        if (mods.Count > 0)
+            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), string.Join("   ·   ", mods), tiny);
+        return top - 4;
+    }
+
+    string StageSummary() {
+        var lines = StageProgram.Describe(weapon.Layout, weapon.Tuning);
+        float gain = StageProgram.GainDb(weapon.Layout, weapon.Tuning);
+        return lines.Count + (gain > 0.001f ? " · CLIP" : "") + " · voices " + (weapon.Stages != null ? weapon.Stages.Voices : 0) + "/" + weapon.Tuning.stageVoices;
+    }
+
+    GUIStyle clipLabel;
+    GUIStyle ClipLabel {
+        get {
+            if (clipLabel == null) {
+                clipLabel = new GUIStyle(small);
+                clipLabel.normal.textColor = ClipColor;
+            }
+            return clipLabel;
+        }
     }
 
     // ---------------------------------------------------------------- devices
@@ -285,6 +369,8 @@ public class RackHUD : MonoBehaviour
             HudDraw.Fill(new Rect(head.x, head.y, head.width, 3), RarityInfo.DisplayColor(slot.rarity));
 
         string title = slot.isSynth ? "SYNTH" : slot.name.ToUpper() + "  " + slot.rarity;
+        if (!slot.isSynth && weapon.SignalStages)
+            title = slot.name.ToUpper() + "  " + StageRoles.Name(StageRoles.Of(slot.Kind)) + " · " + RarityInfo.Short(slot.rarity);
         title += "   L" + slot.level + "/" + slot.maxLevel;
         GUI.Label(new Rect(head.x + 6, head.y + 2, head.width - 50, head.height), title, header);
 
@@ -321,17 +407,25 @@ public class RackHUD : MonoBehaviour
         for (int i = 0; i < slot.defs.Length; i++)
             DrawKnob(slot, i, new Rect(body.x + i * KnobCell, body.y, KnobCell, KnobBlock));
 
-        float y = body.y + KnobBlock + 4;
-        if (slot.IsLfo) {
-            DeviceSlot target = weapon.Layout.Next(slot);
+        float y = body.y + (slot.defs.Length > 0 ? KnobBlock + 4 : 0f);
+        if (slot.IsLfo || slot.Kind == ModuleKind.Envelope) {
+            DeviceSlot target = weapon.Layout.ModTarget(slot);
             int knob = RackModulator.TargetKnob(slot, target);
-            string text = knob < 0 ? "→ nothing (put a device after it)" : "→ " + target.name + ": " + target.defs[knob].label;
+            string wrap = target != null && target.device < slot.device ? " (wraps)" : "";
+            string text = knob < 0 ? "→ nothing (put a device after it)" : "→ " + target.name + wrap + ": " + target.defs[knob].label;
             if (GUI.Button(new Rect(body.x, y, body.width, 20), text, button) && knob >= 0) {
                 int next = (knob + 1) % target.defs.Length;
                 slot.module.lfoTarget = target.defs[next].id;
                 weapon.KnobsChanged();
             }
             y += 24;
+        }
+        else if (slot.Kind == ModuleKind.Gate || slot.Kind == ModuleKind.Clock) {
+            DeviceSlot target = weapon.Layout.ModTarget(slot);
+            bool spawn = target != null && StageRoles.Of(target.Kind) == ModuleRole.Spawn;
+            string text = target == null ? "→ nothing" : spawn ? "→ " + target.name + (slot.Kind == ModuleKind.Gate ? " fires on end" : " fires on beat") : "→ " + target.name + ": no effect";
+            GUI.Label(new Rect(body.x, y, body.width, 20), text, spawn ? small : DimLabel);
+            y += 22;
         }
         HudDraw.Text(body.x, y, body.width, slot.def.description, tiny);
     }
@@ -452,10 +546,19 @@ public class RackHUD : MonoBehaviour
     }
 
     bool IsLfoTarget(DeviceSlot slot, int knob) {
-        if (slot.device == 0)
-            return false;
-        DeviceSlot previous = weapon.Layout.devices[slot.device - 1];
-        return previous.IsLfo && RackModulator.TargetKnob(previous, slot) == knob;
+        DeviceSlot modifier = weapon.Layout.ModifierOf(slot);
+        return modifier != null && (modifier.IsLfo || modifier.Kind == ModuleKind.Envelope) && RackModulator.TargetKnob(modifier, slot) == knob;
+    }
+
+    GUIStyle dimLabel;
+    GUIStyle DimLabel {
+        get {
+            if (dimLabel == null) {
+                dimLabel = new GUIStyle(small);
+                dimLabel.normal.textColor = Dim;
+            }
+            return dimLabel;
+        }
     }
 
     void DrawHarshBar(Rect bar, float harshness) {
@@ -522,7 +625,7 @@ public class RackHUD : MonoBehaviour
 
             if (module != null && !beingDragged) {
                 ModuleDef def = weapon.Tuning.GetModule(module.kind);
-                HudDraw.Fill(rect, module.IsLfo ? LfoHeader : EffectHeader);
+                HudDraw.Fill(rect, ModuleColor(module.kind));
                 HudDraw.Fill(new Rect(rect.x, rect.y, rect.width, 3), RarityInfo.DisplayColor(module.rarity));
                 GUI.Label(rect, def.displayName + "\n" + module.rarity + "  L" + module.level, smallCenter);
             }
@@ -545,7 +648,7 @@ public class RackHUD : MonoBehaviour
                     if (RackEditing.Equip(inventory, i, rack, rack.DeviceCount))
                         weapon.RackChanged();
                     else
-                        Flash(rack.IsFull ? "Rack is full (3 modules)" : "Can't equip there");
+                        Flash(rack.IsFull ? "Rack is full (" + rack.Capacity + " modules)" : "Can't equip there");
                 }
                 e.Use();
             }
@@ -624,7 +727,7 @@ public class RackHUD : MonoBehaviour
             changed = drag == Drag.RackModule ? rack.Move(dragFrom, gap) : RackEditing.Equip(inventory, dragFrom, rack, gap);
             if (!changed)
                 Flash(DraggedModule != null && !DraggedModule.IsLfo && gap <= rack.synthIndex
-                    ? "Only LFOs can go in front of the synth" : rack.IsFull ? "Rack is full (3 modules)" : "Can't go there");
+                    ? "Only LFOs can go in front of the synth" : rack.IsFull ? "Rack is full (" + rack.Capacity + " modules)" : "Can't go there");
         }
 
         for (int i = 0; !handled && i < inventoryRects.Length; i++) {
@@ -660,7 +763,7 @@ public class RackHUD : MonoBehaviour
             return;
         ModuleDef def = weapon.Tuning.GetModule(module.kind);
         Rect rect = new Rect(mouse.x - 50, mouse.y - 14, 100, 28);
-        HudDraw.Fill(rect, module.IsLfo ? LfoHeader : EffectHeader);
+        HudDraw.Fill(rect, ModuleColor(module.kind));
         HudDraw.Outline(rect, RarityInfo.DisplayColor(module.rarity), 2f);
         GUI.Label(rect, def.displayName, smallCenter);
     }
@@ -670,14 +773,17 @@ public class RackHUD : MonoBehaviour
     void DrawDevPanel(Rect area) {
         GUILayout.BeginArea(area, GUI.skin.box);
         GUILayout.Label("DEV (" + devKey + ")", header);
+        bool stages = GUILayout.Toggle(weapon.SignalStages, " Signal Stages rules (5 slots)", toggle);
+        if (stages != weapon.SignalStages)
+            weapon.SignalStages = stages;
 
         GUILayout.Label("Spawn into inventory", small);
         spawnRarity = (Rarity)GUILayout.SelectionGrid((int)spawnRarity, Enum.GetNames(typeof(Rarity)), 4, button);
         spawnRandom = GUILayout.Toggle(spawnRandom, " Random knob windows (off = centred)", toggle);
         var kinds = (ModuleKind[])Enum.GetValues(typeof(ModuleKind));
-        for (int i = 0; i < kinds.Length; i += 2) {
+        for (int i = 0; i < kinds.Length; i += 3) {
             GUILayout.BeginHorizontal();
-            for (int k = i; k < Mathf.Min(i + 2, kinds.Length); k++) {
+            for (int k = i; k < Mathf.Min(i + 3, kinds.Length); k++) {
                 if (GUILayout.Button(kinds[k].ToString(), button))
                     Spawn(kinds[k]);
             }

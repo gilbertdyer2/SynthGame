@@ -25,7 +25,7 @@ public class RackModulator
             int wave = Mathf.RoundToInt(lfo.Live(KnobIds.Wave, 0f));
             phases[lfo.device] = Mathf.Repeat(phases[lfo.device] + rate * dt, 1f);
 
-            DeviceSlot target = layout.Next(lfo);
+            DeviceSlot target = layout.ModTarget(lfo);
             int knob = TargetKnob(lfo, target);
             if (knob < 0)
                 continue;

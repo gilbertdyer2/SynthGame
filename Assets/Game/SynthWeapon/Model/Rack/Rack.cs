@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-// The device chain in signal order: [LFOs…] -> SYNTH -> modules… Up to MaxModules modules;
-// only LFOs may sit in front of the synth (there's no audio there to process).
+// The device chain in signal order: [LFOs…] -> SYNTH -> modules… Up to `capacity` modules
+// (MaxModules, or more under the Signal Stages rules); only LFOs may sit in front of the synth
+// (there's no audio there to process).
 // Devices are addressed by position in the chain (the synth is one of them); insert
 // positions ("gaps") run from 0 (before the first device) to DeviceCount (after the last).
 [Serializable]
@@ -13,9 +14,12 @@ public class Rack
     public List<ModuleInstance> modules = new List<ModuleInstance>();
     // How many modules sit in front of the synth
     public int synthIndex;
+    [UnityEngine.Tooltip("Most modules the rack holds (the weapon sets it from its rules)")]
+    public int capacity = MaxModules;
 
     public int DeviceCount => modules.Count + 1;
-    public bool IsFull => modules.Count >= MaxModules;
+    public int Capacity => capacity > 0 ? capacity : MaxModules;
+    public bool IsFull => modules.Count >= Capacity;
 
     public bool IsSynth(int device) => device == synthIndex;
 
@@ -94,7 +98,7 @@ public class Rack
     }
 
     public Rack Clone() {
-        var copy = new Rack { synthIndex = synthIndex, modules = new List<ModuleInstance>(modules.Count) };
+        var copy = new Rack { synthIndex = synthIndex, capacity = capacity, modules = new List<ModuleInstance>(modules.Count) };
         foreach (var module in modules)
             copy.modules.Add(module.Clone());
         return copy;
@@ -103,8 +107,8 @@ public class Rack
     // Repairs invalid serialized states (e.g. an effect in front of the synth)
     public void Validate() {
         modules.RemoveAll(m => m == null);
-        if (modules.Count > MaxModules)
-            modules.RemoveRange(MaxModules, modules.Count - MaxModules);
+        if (modules.Count > Capacity)
+            modules.RemoveRange(Capacity, modules.Count - Capacity);
         synthIndex = Math.Max(0, Math.Min(synthIndex, modules.Count));
         for (int i = 0; i < synthIndex; i++) {
             if (!modules[i].IsLfo) {

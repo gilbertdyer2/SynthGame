@@ -78,6 +78,10 @@ public class RackLayout
     // Dev option: every knob exposes its whole span regardless of rarity/level
     public static bool DevFullRange;
 
+    // Signal Stages rules (set by the weapon): every Modifier drives the device after it, and
+    // one in the last slot wraps around to the first device after the synth
+    public bool StageRules { get; set; }
+
     public readonly List<DeviceSlot> devices = new List<DeviceSlot>();
     public DeviceSlot Synth { get; private set; }
     public int SynthIndex { get; private set; }
@@ -136,10 +140,35 @@ public class RackLayout
             device.ResetLive();
     }
 
+    public bool IsModifier(DeviceSlot slot) {
+        return slot.module != null && (slot.IsLfo || (StageRules && StageRoles.IsModifier(slot.Kind)));
+    }
+
+    // The device a modifier drives: the next one, or under the stage rules the first device after
+    // the synth when the modifier sits in the last slot. Null if there's nothing to drive.
+    public DeviceSlot ModTarget(DeviceSlot modifier) {
+        int next = modifier.device + 1;
+        if (next < devices.Count)
+            return devices[next];
+        if (!StageRules)
+            return null;
+        int first = SynthIndex + 1;
+        return first < modifier.device ? devices[first] : null;
+    }
+
+    // The modifier driving `target`, if any
+    public DeviceSlot ModifierOf(DeviceSlot target) {
+        foreach (var device in devices) {
+            if (device != target && IsModifier(device) && ModTarget(device) == target)
+                return device;
+        }
+        return null;
+    }
+
     public bool HasModulation {
         get {
             foreach (var device in devices) {
-                if (device.IsLfo && device.device + 1 < devices.Count)
+                if (device.IsLfo && ModTarget(device) != null)
                     return true;
             }
             return false;

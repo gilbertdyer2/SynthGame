@@ -13,6 +13,8 @@ public abstract class Enemy : MonoBehaviour
 
     [Header("Enemy")]
     [SerializeField] protected float moveSpeed = 3f;
+    float slowFactor = 1f;
+    float slowUntil;
     [SerializeField] protected float acceleration = 30f;
     [Tooltip("Radius used for steering casts and separation")]
     [SerializeField] protected float radius = 0.45f;
@@ -111,10 +113,19 @@ public abstract class Enemy : MonoBehaviour
         Think(dt);
     }
 
+    // Slows walking (not lunges or knockback) for a while; the strongest slow wins
+    public void Slow(float factor, float seconds) {
+        if (!Slowed || factor < slowFactor)
+            slowFactor = Mathf.Clamp01(factor);
+        slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
+    }
+
+    public bool Slowed => Time.time < slowUntil;
+
     void FixedUpdate() {
         if (IsDead)
             return;
-        Vector2 target = desiredVelocity + Separation();
+        Vector2 target = (desiredVelocity + Separation()) * (Slowed ? slowFactor : 1f);
         rb.velocity = Vector2.MoveTowards(rb.velocity, target, acceleration * Time.fixedDeltaTime);
     }
 

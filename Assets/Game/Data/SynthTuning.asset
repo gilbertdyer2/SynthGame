@@ -41,9 +41,32 @@ MonoBehaviour:
   delayMinLevel: 0.12
   reverbPoolEfficiency: 1.25
   reverbPoolSecondsPerMetre: 0.8
+  stageSlots: 5
+  stageVoices: 24
+  stageMaxDepth: 3
+  stageGainStart: -6
+  clipDamage: 1.25
+  clipLife: 0.7
+  stagePoolTick: 0.4
+  distortionFlatDamage: 1.5
+  filterMaxPierce: 3
+  filterGrow: 0.5
+  filterSlow: 0.4
+  pitchSizeCut: 0.4
+  pitchSpeedGain: 0.4
+  pitchRangeGain: 0.5
+  spatialMaxTurn: 240
+  stillDrift: 1.2
+  phaserCreep: 1.4
+  phaserSnap: 0.8
+  echoRadius: 0.6
+  arpNoteSpeed: 14
+  beatFallbackBpm: 120
   vibratoAmplitude: 0.5
   vibratoFrequency: 4
   vibratoCents: 40
+  melodyLookaheadMs: 50
+  heldNotesFollowMelody: 1
   shapes:
   - kind: 0
     displayName: Pluck
@@ -163,6 +186,7 @@ MonoBehaviour:
       - Tri
       - Square
       - Saw
+    gainDb: 0
   - kind: 1
     displayName: Delay
     description: Repeats every note as echoes, fired in the direction it was played.
@@ -200,6 +224,7 @@ MonoBehaviour:
       format: 0.00
       unit: 
       names: []
+    gainDb: 2
   - kind: 2
     displayName: Distortion
     description: Lifts quiet hits toward full strength and makes the tone harsher.
@@ -226,6 +251,7 @@ MonoBehaviour:
       format: 0.00
       unit: 
       names: []
+    gainDb: 4
   - kind: 3
     displayName: Filter
     description: 'Low-pass: closing it tames harshness (more range, crit, pierce).
@@ -253,6 +279,7 @@ MonoBehaviour:
       format: 0.00
       unit: 
       names: []
+    gainDb: -1
   - kind: 4
     displayName: Chorus
     description: Splits every hit into a fan of quieter voices. Thickens the tone
@@ -291,6 +318,7 @@ MonoBehaviour:
       format: 0.00
       unit: 
       names: []
+    gainDb: 2
   - kind: 5
     displayName: Compressor
     description: 'Evens out hit strength: quiet hits come up, nothing gets harsher.'
@@ -317,6 +345,7 @@ MonoBehaviour:
       format: 0.0
       unit: :1
       names: []
+    gainDb: -4
   - kind: 6
     displayName: Reverb
     description: Moves part of each hit's damage into a lingering pool where the
@@ -344,3 +373,216 @@ MonoBehaviour:
       format: 0.00
       unit: 
       names: []
+    gainDb: 2
+  - kind: 7
+    displayName: Pitch
+    description: 'Note: up = smaller, faster notes that fly further; down = big,
+      slow, short. Shrinks or grows pools.'
+    knobs:
+    - id: shift
+      label: Shift
+      min: -12
+      max: 12
+      defaultValue: 7
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: +0;-0
+      unit: ' st'
+      names: []
+    gainDb: 0
+  - kind: 8
+    displayName: Spatial
+    description: 'Note: curves notes sideways (pan sets which way). Still signals
+      drift instead.'
+    knobs:
+    - id: pan
+      label: Pan
+      min: -1
+      max: 1
+      defaultValue: 0.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    gainDb: 0
+  - kind: 9
+    displayName: Phaser
+    description: 'Note: notes phase-snap toward enemies in range. Pools creep toward
+      the nearest enemy.'
+    knobs:
+    - id: range
+      label: Range
+      min: 1
+      max: 5
+      defaultValue: 2.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' m'
+      names: []
+    - id: rate
+      label: Rate
+      min: 3
+      max: 12
+      defaultValue: 7
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: ' Hz'
+      names: []
+    gainDb: 1
+  - kind: 10
+    displayName: Bitcrush
+    description: 'Hit: slows whatever it hits. Fewer bits slow harder.'
+    knobs:
+    - id: bits
+      label: Bits
+      min: 1
+      max: 8
+      defaultValue: 4
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: 
+      names: []
+    - id: time
+      label: Time
+      min: 0.5
+      max: 3
+      defaultValue: 1.5
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' s'
+      names: []
+    gainDb: 1
+  - kind: 11
+    displayName: Decay
+    description: 'Hit: whatever it hits keeps taking damage for a few ticks.'
+    knobs:
+    - id: ticks
+      label: Ticks
+      min: 2
+      max: 6
+      defaultValue: 3
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: 
+      names: []
+    - id: share
+      label: Share
+      min: 0.1
+      max: 0.4
+      defaultValue: 0.2
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    gainDb: 0
+  - kind: 12
+    displayName: Arpeggiator
+    description: 'Spawn (on beat): the signal fires a small note at the nearest enemy
+      every few beats. Everything after it shapes those notes.'
+    knobs:
+    - id: div
+      label: Every
+      min: 1
+      max: 4
+      defaultValue: 1
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: ' beat'
+      names: []
+    - id: range
+      label: Range
+      min: 2
+      max: 8
+      defaultValue: 4
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' m'
+      names: []
+    - id: share
+      label: Share
+      min: 0.2
+      max: 0.6
+      defaultValue: 0.35
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    gainDb: 1
+  - kind: 13
+    displayName: Envelope
+    description: 'Modifier: drives a knob of the next device. Fresh signals push
+      it high, it falls as they age (the note''s own envelope for the first stage).'
+    knobs:
+    - id: time
+      label: Time
+      min: 0.2
+      max: 2
+      defaultValue: 0.8
+      step: 0
+      startWidth: 0.4
+      fullRange: 0
+      format: 0.0
+      unit: ' s'
+      names: []
+    - id: depth
+      label: Depth
+      min: 0
+      max: 1
+      defaultValue: 0.8
+      step: 0
+      startWidth: 0.5
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+    gainDb: 0
+  - kind: 14
+    displayName: Gate
+    description: 'Modifier: the Spawn after it fires when its signal ends instead
+      of on hit.'
+    knobs: []
+    gainDb: 0
+  - kind: 15
+    displayName: Clock
+    description: 'Modifier: the Spawn after it fires on the beat while its signal
+      is alive.'
+    knobs:
+    - id: div
+      label: Every
+      min: 1
+      max: 4
+      defaultValue: 1
+      step: 1
+      startWidth: 0.4
+      fullRange: 0
+      format: 0
+      unit: ' beat'
+      names: []
+    gainDb: 0
+  - kind: 16
+    displayName: Feedback
+    description: 'Routing: sends the signal back to the first slot once. Children
+      remember that their parent looped.'
+    knobs: []
+    gainDb: 1

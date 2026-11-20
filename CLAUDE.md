@@ -31,9 +31,10 @@ New code lives in `Assets/Game/` under the **`SynthGame` asmdef** (references
 | `SynthWeapon/Model/` | Pure C#, no scene dependencies, unit-tested. `SynthPatch` (the build: shape, waveforms, `SynthDevice` knobs, `Rack`, mod slot), `EnvelopeShape` (Pluck / Pad / Swell, incl. which stages are knobs and their ranges, and per-shape projectile speed/range/size scales), `EnvelopeRunner` (ADSR state machine → hit events), `ToneModel` (harshness H from waveform + detune cents), `SignalChain` (`HitSpec`, runs hits/tone through the rack), `PatchStats` (snapshot derived from a patch's live knob values), `TraceStyle` (what a note's oscilloscope trace draws, from the patch + rack), `DpsEstimator`, `SynthTuning` (ScriptableObject holding every balance number, shapes and module defs) |
 | `SynthWeapon/Model/Music/` | The melody the weapon follows. `MidiFile` (minimal Standard MIDI File reader: notes, tempo map → ms), `MelodyTrack` (ScriptableObject: notes in ms, loop length, notes that start together form a *group*), `MelodySequencer` (music time → the note a shot plays) |
 | `SynthWeapon/Model/Rack/` | The rack. `KnobDef`/`Knob` (span + rolled window + value), `Rarity`, `ModuleDef` (module types + knob defs, `KnobIds`), `ModuleInstance` (a drop: rarity, level, knobs, LFO target), `Rack` (device order, insert/move/replace), `SynthKnobs`/`SynthDevice`, `RackLayout`/`DeviceSlot` (rack resolved against tuning, live values), `RackModulator` (LFOs), `RackEffects` (gameplay of each effect), `ModuleInventory` + `RackEditing` |
-| `SynthWeapon/Runtime/` | MonoBehaviours. `EnvelopeWeapon` (runs the envelope + LFOs, fires `NoteProjectile`s, owns the inventory), `NoteTrace` / `WaveRing` (oscilloscope trail and impact ring), `SynthVoice` (the held note's Wwise voice), `SynthAudio` (all Wwise calls), `MusicConductor` (plays the music event, its play position is the melody's clock), `RackAudio` (rack → Wwise slot busses), `DamagePool` (Reverb pools), `SynthPlayerInput` (mouse → weapon; UI blocks it via `SetBlocked`) |
+| `SynthWeapon/Model/Stages/` | The Signal Stages rules (see *Signal Stages*). `StageRoles` (each module kind's role: Note / Hit / Split / Spawn / Modifier / Routing), `SignalSpec` (a signal before it exists: kind, depth, numbers, hooks), `StageProgram` (reads the rack into stages, makes children when a hook fires, gain + clipping, the HUD's description) |
+| `SynthWeapon/Runtime/` | MonoBehaviours. `EnvelopeWeapon` (runs the envelope + LFOs, fires `NoteProjectile`s, owns the inventory), `NoteTrace` / `WaveRing` (oscilloscope trail and impact ring), `SynthVoice` (the held note's Wwise voice), `SynthAudio` (all Wwise calls), `MusicConductor` (plays the music event, its play position is the melody's clock), `RackAudio` (rack → Wwise slot busses), `DamagePool` (Reverb pools), `SynthPlayerInput` (mouse → weapon; UI blocks it via `SetBlocked`), `SignalStageRunner` (runs the stage rules in the world: launches signals, fires hooks, beat clock, voice budget) with `SignalPool` / `SignalEcho` (the still signals; `NoteProjectile` is the moving one) |
 | `Actors/` | 3D actor models made of rigid parts. `ActorDraw` (the concept mock's matrix stack + primitives: tubes, bells, rings, ellipsoids, boxes, wires; one model function both builds the part meshes and poses them), `ActorMat` (palette entry + shine per material), `ActorRig` (base rig: poses the parts at 12 fps, facing, hit flash, damage stages, scatter on death), `ActorDebris` (a part that fell off), `ActorGhost` (a fading dithered copy of a model: dash afterimages), `Anim` (curve helpers) + `ActorParts` (valves) |
-| `Combat/` | `Health`, `Damageable` (`TakeHit(DamageInfo)` returns false when `Invulnerable`), `DamageInfo`, `DamageNumbers`, `TrainingDummy` |
+| `Combat/` | `Health`, `Damageable` (`TakeHit(DamageInfo)` returns false when `Invulnerable`), `DamageInfo`, `DamageNumbers`, `TrainingDummy`, `DamageOverTime` (Decay ticks) |
 | `Player/` | `PlayerController` (WASD, 8-way dash with i-frames, hurt/death; drives the rig), `PlayerRig` (the player's model + pose curves), `FollowCamera` (follow + `Shake`). Part meshes in `Player/Models/` are **generated** |
 | `Enemies/` | `Enemy` base (spawn-in, hit flash, health bar, damage stages, separation, pathing helpers, telegraph tracking) and the five enemies: `GruntEnemy` (E-3 cornet swarmer), `FlyerEnemy` (E-2 nyatiti), `ShooterEnemy` (E-4 bassoon), `StomperEnemy` (E-1 sousaphone), `MechEnemy` (MB-1 trombone mech, miniboss), plus `EnemyProjectile`. `Rigs/` holds each one's model + pose curves (`CornetRig`, `NyatitiRig`, `BassoonRig`, `SousaphoneRig`, `MechRig`). Prefabs in `Enemies/Prefabs/` and part meshes in `Enemies/Models/` are **generated** |
 | `Rooms/` | `RunManager` (linear run: lobby → rooms, fades, heal on clear, restart), `Room` (waves, spawn markers, door; `Configure` for rooms built at runtime), `RoomDoor`, `RoomNavGrid` (+ static `Obstacles`), `LowObstacle`, `RunHUD` |
@@ -89,6 +90,30 @@ reload (`releaseIsReload`). Pulse width only matters on square oscillators (thin
 contents, levels, shape or waveforms call `EnvelopeWeapon.RackChanged()` (rebuilds the
 layout, raises `PatchChanged`); after turning a knob via `DeviceSlot.Set` call `KnobsChanged()`.
 Starter modules go into the inventory; the F1 dev panel spawns any module at any rarity.
+
+**Signal Stages** (branch `feature/signal-stages`, design page 2 of the "SynthGame Build Ideas" artifact) is a second way
+of reading the rack, switched by `EnvelopeWeapon.signalStages` (on in the generated demo scenes, F1 dev panel toggles it;
+off = the classic chain above, which tests that build their own weapon still use). It holds `SynthTuning.stageSlots` (5)
+modules after the synth, and each module only says what it does to a generic *signal*; the rules say how they combine:
+1. Everything is a signal (`SignalSpec`): notes (`NoteProjectile`), pools (`SignalPool`, hit every `stagePoolTick`) and
+   echoes (`SignalEcho`, wait then hit once, following the enemy they came from).
+2. Read left to right: **Note** modules (Filter, Pitch, Spatial, Phaser) change how the current signal moves (still
+   signals grow/drift/creep instead), **Hit** modules (Distortion, Compressor, Bitcrush, Decay) change what its hits do,
+   a **Split** (Chorus) makes copies (still ones go onto an arc ahead) and the rest applies to every copy.
+3. A **Spawn** (Reverb → pools, Delay → echoes, Arpeggiator → notes at the nearest enemy) ends the stage: it adds a hook
+   (on hit / when it ends / on the beat) and everything to its right belongs to the children.
+4. Children's damage is a share of the parent's.
+5. A **Modifier** drives the device to its right (LFO and Envelope a knob, chosen by `lfoTarget`; Gate makes a Spawn
+   fire on end, Clock on the beat); one in the last slot wraps to the first device after the synth (`RackLayout.ModTarget`,
+   only when `RackLayout.StageRules`). **Routing**: Feedback sends a signal back to slot 1 once (children inherit that).
+6. Budgets: `stageVoices` live signals (the runner cuts the oldest), gain (each `ModuleDef.gainDb` adds to
+   `stageGainStart`; above 0 dB the rack clips: `clipDamage`, `clipLife`) and `stageMaxDepth`.
+The beat is the melody's (`MelodyTrack.bpm` on the conductor's clock), else `beatFallbackBpm`. Hit effects use
+`Enemy.Slow` and `DamageOverTime`. `RackHUD` colours headers by role and shows the stages, gain and voices above the
+inventory. Module kinds after Reverb in `ModuleKind` only do something under these rules and have no Wwise effect;
+`RackAudio` gives the three slot busses to the first three devices that have a ShareSet (`StageRoles.HasShareSet`).
+After adding modules to `ModuleDef.Defaults()` run `tools/unity.sh method SignalStagesTuning.ApplyFromCommandLine`
+(adds missing modules and gains to the asset without resetting tuned ones).
 
 **Audio.** C# owns the envelope clock: `SynthVoice` posts `Synth_Play` once and then
 drives `Synth_VolumeRTCP` every frame from the runner's level, so sound and damage can't
@@ -299,7 +324,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 ## Controls (demo scenes)
 
 WASD move (screen-relative) · LMB play note (press/hold/release) · RMB Special (mod slot) · Space/LShift dash ·
-Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel · H toggle help · Esc pause / settings (music + synth volume) · rack: drag knobs (scroll steps,
+Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel (incl. the Signal Stages switch) · H toggle help · Esc pause / settings (music + synth volume) · rack: drag knobs (scroll steps,
 shift = fine), drag modules by their header, right-click stash/equip, shift+right-click
 discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) ·
 ADSR demo: R reset dummies.
@@ -326,13 +351,13 @@ automatically). It prints a short summary and the path of the full log:
 - Runs that load scenes with Wwise live sometimes **segfault (exit 139) during shutdown,
   after results are written**. `tools/unity.sh test` then uses the results file as the verdict
   (it prints a note); if you run Unity directly, judge by the results XML, not the exit code.
-- EditMode covers the model (tone, envelope runner, effects + order + LFOs, rack/inventory/knob
+- EditMode covers the model (tone, envelope runner, effects + order + LFOs, the Signal Stages rules (`SignalStageTests`), rack/inventory/knob
   windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer), the view convention, the
   city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
   the Room Editor's edit operations), and the enemy models (`ActorModelTests`: mesh winding, palette, every
   prefab posing all its parts at every damage stage, agreed sizes, what the stages take off, pose curves; the
   player model's size, parts per pose and run cycle).
-  PlayMode covers weapon behaviour, notes following the melody (`MelodyWeaponTests`, conductor on a hand-set clock), the ADSR scene smoke test (incl. the player model posing for dash, playing and death),
+  PlayMode covers weapon behaviour (classic and under the stage rules: `SignalStageWeaponTests`), notes following the melody (`MelodyWeaponTests`, conductor on a hand-set clock), the ADSR scene smoke test (incl. the player model posing for dash, playing and death),
   player dash / enemy behaviour (each enemy's attack, the air blast, swoop curve, mech punch and phase-2
   spin, damage stages and debris, hit flash), a god-mode playthrough of all rooms of both runs, and water blocking
   feet but not shots.
