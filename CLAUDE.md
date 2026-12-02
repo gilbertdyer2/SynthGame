@@ -37,16 +37,18 @@ New code lives in `Assets/Game/` under the **`SynthGame` asmdef** (references
 | `Combat/` | `Health`, `Damageable` (`TakeHit(DamageInfo)` returns false when `Invulnerable`), `DamageInfo`, `DamageNumbers`, `TrainingDummy`, `DamageOverTime` (Decay ticks) |
 | `Player/` | `PlayerController` (WASD, 8-way dash with i-frames, hurt/death; drives the rig), `PlayerRig` (the player's model + pose curves), `FollowCamera` (follow + `Shake`). Part meshes in `Player/Models/` are **generated** |
 | `Enemies/` | `Enemy` base (spawn-in, hit flash, health bar, damage stages, separation, pathing helpers, telegraph tracking) and the five enemies: `GruntEnemy` (E-3 cornet swarmer), `FlyerEnemy` (E-2 nyatiti), `ShooterEnemy` (E-4 bassoon), `StomperEnemy` (E-1 sousaphone), `MechEnemy` (MB-1 trombone mech, miniboss), plus `EnemyProjectile`. `Rigs/` holds each one's model + pose curves (`CornetRig`, `NyatitiRig`, `BassoonRig`, `SousaphoneRig`, `MechRig`). Prefabs in `Enemies/Prefabs/` and part meshes in `Enemies/Models/` are **generated** |
-| `Rooms/` | `RunManager` (linear run: lobby → rooms, fades, heal on clear, restart), `Room` (waves, spawn markers, door; `Configure` for rooms built at runtime), `RoomDoor`, `RoomNavGrid` (+ static `Obstacles`), `LowObstacle`, `RunHUD` |
-| `City/` | Voxel rooms. Pure data, EditMode-tested: `VoxelGrid` (0.5 m cells, RLE storage, ray picking), `RoomMap` (floor / obstacle / pit per column, reachability, collider rectangles), `VoxelMesher`. Assets: `CityKit` (palette + ramp links, tiles, block types, sprites, tier presets, enemy prefabs, the run's room list; in `Resources/SynthGame/`), `RoomLayout` (one room; the lookbook rooms are in `City/Rooms/`), `TierLook`. Runtime: `VoxelRoom` (builds a room from its layout), `CityLighting` (shader globals), `PixelView` (pixel-grid camera rig), `ActorOutline` (the pixel view's render passes for actor models: outline + overlap darkening) |
-| `Common/` | `GameSettings` (music / synth volume in PlayerPrefs; `SynthAudio.SetVolume` and `MusicConductor` read them), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
-| `Demo/` | `RackHUD` (always-on rack strip: devices, knobs, inventory, drag/drop, dev panel), `DemoHUD` (help box, HUD toggle), `PauseMenu` (Esc: freezes time, blocks weapon input; resume + the volume sliders), `Faceplate` (the HUDs' shared look, see *HUD look*), `HudDraw` (IMGUI helpers), `RangeIndicator` |
-| `Resources/SynthGame/` | `WaveTrace.shader` (URP unlit, screen-blended; loaded by `NoteTrace.SharedMaterial`), the city shaders `CityBlock` / `CitySprite` / `CityActor` (+ `CityRamp.hlsl`), `ActorOutline`, `ActorGhost`, `CitySky`, `PixelPresent`, `CityKit.asset`, and `Fonts/` (Chakra Petch, Share Tech Mono; OFL, licences alongside) |
+| `Rooms/` | `RunManager` (linear run: lobby → rooms, fades, heal on clear, restart; or the generated city: `StartGenerated`), `Room` (waves, spawn markers, door; `Configure` for rooms built at runtime), `RoomDoor`, `RoomNavGrid` (+ static `Obstacles`), `LowObstacle`, `RunHUD` |
+| `City/` | Voxel rooms. Pure data, EditMode-tested: `VoxelGrid` (0.5 m cells, RLE storage, ray picking), `RoomMap` (floor / obstacle / pit per column, reachability, collider rectangles), `VoxelMesher`. Assets: `CityKit` (palette + ramp links, tiles, block types, sprites, tier presets, enemy prefabs, the run's room list; in `Resources/SynthGame/`), `RoomLayout` (one room; the lookbook rooms are in `City/Rooms/`), `TierLook`. Runtime: `VoxelRoom` (builds a room from its layout), `CityLighting` (shader globals), `PixelView` (pixel-grid camera rig), `ActorOutline` (the pixel view's render passes for actor models: outline + overlap darkening, the player through walls) |
+| `City/Generator/` | The generated city (see *Generated city*), pure C#, EditMode-tested: `StretchGenerator` (+ `.Rooms`, `.Connectors`, `.Spawns`: planner, room builders, connectors and city backdrop, waves), `StretchModel` (`Stretch`, `StretchRoom`, `StretchConn`, `GenBox` / `GenSprite` / `GenLight` / `GenSpawn`, generator space ↔ world: `GenSpace`), `WalkMap` (floor height + what blocks feet or shots per 0.25 m), `RoomCatalog` (areas + room types; asset in `Resources/SynthGame/`), `StretchSettings` (the run's knobs, PlayerPrefs), `RoomVariants` (authored rooms placed into a stretch) |
+| `City/Runtime/` | `StretchWorld` (a stretch in the scene: meshes, props, lamps, colliders, a `Room` per fight, veils, dissolving interiors and alleys, the level's `Ground`), `StretchMesher` (generator boxes → CityBlock meshes, Room Kit face texturing), `Veil` (red gate sealing an opening while its room fights), `Atmosphere` (time of day + weather: look, settled snow / wet ground, rain / snow / dust particles; T / Y and the pause menu) |
+| `Common/` | `GameSettings` (music / synth volume in PlayerPrefs; `SynthAudio.SetVolume` and `MusicConductor` read them), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `Ground` (floor height under a ground point; flat unless a level registers a provider), `StandOnGround` (draws an actor on that floor), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
+| `Demo/` | `RackHUD` (always-on rack strip: devices, knobs, inventory, drag/drop, dev panel), `DemoHUD` (help box, HUD toggle), `PauseMenu` (Esc: freezes time, blocks weapon input; resume, the volume sliders, time + weather, a new stretch), `LaunchMenu` (city demo: city run + its settings cog, lookbook rooms, training room), `StretchSettingsPanel` (the city run's settings), `Faceplate` (the HUDs' shared look, see *HUD look*), `HudDraw` (IMGUI helpers), `RangeIndicator` |
+| `Resources/SynthGame/` | `WaveTrace.shader` (URP unlit, screen-blended; loaded by `NoteTrace.SharedMaterial`), the city shaders `CityBlock` / `CitySprite` / `CityActor` (+ `CityRamp.hlsl`), `ActorOutline`, `ActorHidden` (the player behind walls), `ActorGhost`, `CitySky`, `PixelPresent`, `CityKit.asset`, `RoomCatalog.asset`, and `Fonts/` (Chakra Petch, Share Tech Mono; OFL, licences alongside) |
 | `Data/` | `SynthTuning.asset`, `Music/*.mid` (melodies; imported as `MelodyTrack` by `Assets/Editor/MidiMelodyImporter`), `NoFriction.physicsMaterial2D`, `Rendering/` (URP pipeline + renderer, generated by `RenderSetup`) |
 | `Tests/EditMode`, `Tests/PlayMode` | NUnit suites in their own asmdefs |
 
 Editor code for the city is in `Assets/Editor/City/`: `CityMockImporter` (+ `MockData/city_mock.json`),
-`CitySceneBuilder`, `RoomEditorWindow`. `Assets/Editor/EnemyPrefabBuilder.cs` builds the enemy prefabs.
+`RoomKitImporter` (+ `MockData/room_kit.json`), `CitySceneBuilder`, `RoomEditorWindow`, `RoomGeneratorWindow`, `RoomVariantBaker`. `Assets/Editor/EnemyPrefabBuilder.cs` builds the enemy prefabs.
 
 **Legacy prototype** (Assembly-CSharp): `Assets/Synth.cs`, `soundTest.cs`, `PlayerMovement.cs`,
 `CameraFollow.cs`, `Projectile/`, `CompScripts/`, `UI_Elements/`, `DEPRECATED_SCRIPTS/`.
@@ -224,7 +226,8 @@ metres from the room origin with **z up**; `VoxelRoom` maps it to the world (hei
 - What a column means comes from `RoomMap`: anything solid in the first 2 m above the ground is an
   *obstacle*; solid just below the ground with headroom is *floor*; otherwise it is a *pit*
   (walking blocked, shots pass). Geometry 2 m up and higher (awnings, viaducts, roofs) never
-  collides. All walkable ground is at height 0; raised walkable ground isn't supported.
+  collides. A lookbook room's walkable ground is at height 0; raised walkable ground is the
+  generated city's (its `WalkMap` and `Ground`, below).
 - Look: textures hold **palette indices** (the kit builds the tile atlas, the ramp LUT and sprite
   textures from its data at load). `CityRamp.hlsl` does the lookbook's lighting: ambient × baked
   voxel occlusion + sun × shadow map + the room's point lights → brightness → steps along the
@@ -246,6 +249,58 @@ metres from the room origin with **z up**; `VoxelRoom` maps it to the world (hei
   validation, add to the run). *Playtest* builds `Room_Playtest.unity` with just that room and
   enters play mode. Undo works; edits are saved in the layout asset.
 
+**Generated city (the climb).** The launch menu's *City run* plays a generated **stretch**: one continuous walk
+up a hillside of rooms (plazas, terraces, courts, streets, markets, water courts, rooftops, ledge climbs, stair
+fights, bridges, indoor rooms, specials, a finale) joined by connectors (stairs, landings, ramps, level walks,
+doors into buildings, alleys between them), each placed behind and usually above the last. It is a C# port of
+the Room Kit mock (`tools/room_kit/gen.js`, its design notes in `tools/room_kit/decisions.md`).
+- **Generator space** is the mock's: x, y on the floor, z up, the camera looking from +x +y (back edges x0 / y0
+  are the top of the screen). The world is `(x, -y)` with height −Z (`GenSpace`). `StretchGenerator.Generate(settings,
+  catalog, seed)` is deterministic per seed: it plans the chain of room types (flows: breathing, fork and rejoin,
+  terrace spine, crescendo; indoor runs of 2–3 close rooms; specials), places each room behind the previous one
+  with no overlaps, adds an arrival landing in front of the first room and indoor side rooms behind doors, builds
+  every room (`BuildRoom`: one method per type), connector and the city backdrop as boxes / sprites / lights /
+  wires, and buys each fight's enemies from a budget (class, size, the type's `spawnScale`), split into waves.
+  Nothing in front of a room may hide it: walls and buildings are capped by what stands behind them on screen
+  (`CapFor`, the camera's 0.53 m of floor per metre of height). `WalkMap` then records every 0.25 m cell's floor
+  height, owner (room index, or 1000 + connector) and kind (floor; low = feet stop, shots pass: ledges higher
+  than 0.72 m, channels, the drop off an edge; tall = walls).
+- **Room types are data**: `RoomCatalog` (`Resources/SynthGame/RoomCatalog.asset`; `RoomCatalog.Default` falls back
+  to built-in defaults) lists areas (materials, planting, kits, default time and weather) and room types (class,
+  sizes, weight, areas, flags, enemy budget, **authored variants**). A new type without a builder is built as a plaza
+  (or an indoor shell). *SynthGame > City > Room Generator* edits the catalog, previews one type between two
+  landings or a whole stretch in the Scene view, and **bakes** the previewed room into a `RoomLayout`
+  (`City/Variants/<type>/`, `RoomVariantBaker`) that opens in the Room Editor: spawns, cover, props and lights are
+  edited there, and the generator uses the variant for that type (`variantChance`), mirrored for rooms on the y
+  axis, with the generator keeping the shell (edges, openings, an indoor type's building) and clearing the way to
+  every opening. *Create or Update Room Catalog* (or `RoomGeneratorWindow.CreateCatalogFromCommandLine`) writes the
+  asset and adds any new default type.
+- **In the scene**: `RunManager.StartGenerated(settings)` builds a `StretchWorld` at `generatedOrigin` (well away from
+  the scene's rooms) and swaps the run onto its rooms; R restarts the same seed, the pause menu makes a new one.
+  The world registers its `WalkMap` with `Ground`, builds `StretchMesher` meshes (grouped by 24 m chunk and by
+  openable shape), sprite quads, lamps (the 32 nearest are lit, `CityLighting` holds 32), colliders from the walk
+  map, a `Room` per fight and a `Veil` per opening. Walking ≥ 0.9 m into a fight's room starts it and raises its
+  veils (`StretchSettings.veils`: all openings, exit only, off); clearing lowers them; clearing the finale
+  completes the run. The building you are in (and an alley's camera-side block, or any shape hiding you)
+  dissolves through `_Dissolve` (CityBlock, per renderer) while the world outside it darkens
+  (`_CityInteriorRect/Params` in `CityRamp.hlsl`); fog stays anchored to the floor you stand on.
+- **Walkable height** everywhere: `Ground.HeightAt` (0 unless a level registers a provider). Actors keep their
+  root at z = 0 (an interpolated `Rigidbody2D` must never be moved in Z) and `StandOnGround` lifts their children
+  to the floor only while the frame renders. `View.Lift`, shots (they ease down off a terrace), telegraphs, rings,
+  pools, damage numbers, debris and afterimages sit on the floor; the camera follows the player's height and the
+  mouse aims on the player's plane (`View.GroundPoint(camera, screen, height)`). The player shows as a jade checker
+  where the world hides it (`ActorOutline`'s third pass, `ActorHidden.shader`).
+- **Look**: the Room Kit's **Soft Stone** palette, tiles (`rk/…`) and sprites (trees / bushes as
+  `rk/tree|bush/<style>/<size>/<k>`) live in the `CityKit` beside the lookbook's (`RoomKitImporter`:
+  `node tools/room_kit/export.js`, then *SynthGame > City > Import Room Kit (Soft Stone)*; a lookbook re-import
+  keeps them). `TierLook.palette` picks the LUT (`CityKit.LutFor`); `CityKit.ComposeLook(palette, time, weather)`
+  builds a look from the Room Kit's times (morning, overcast, dusk, night) and weathers (clear, mist, rain, wind,
+  snow). Facades pick wall / window / lit window per 2 m cell; *shops* boxes get a shopfront band at street level
+  whose doors are **boarded up**, and every boarded door on walkable ground gets rubble or planks in front, so the
+  only doors that read as open are real ones (lit frames, a red veil while the room fights).
+- **Atmosphere** (one per scene) owns time and weather: the area's defaults unless one is picked (pause menu, the
+  settings panel, T / Y). In the lookbook rooms a picked time relights the room in its own palette.
+
 **HUD look (Faceplate).** All IMGUI HUDs (`RackHUD`, `RunHUD`, `PauseMenu`, `DemoHUD`) draw through `Faceplate`: panels are
 synth hardware (graded Twilight plate, brass rim, corner screws), numbers sit on green LCD inserts, state is LEDs, devices in
 the rack are joined by patch cables, knobs are brass with a jade needle (pale blue when an LFO moves them). Colours are palette
@@ -265,7 +320,8 @@ vignette run on the upscaled image. IMGUI HUDs are unaffected. Mouse aim goes th
 `View.GroundPoint`, which converts via `PixelView.ScreenRay`; don't use the camera's own
 `ScreenPointToRay` (its pixels aren't screen pixels).
 
-**View (2.5D).** Gameplay never leaves the XY plane (z = 0); **height is −Z** (`View.Up`).
+**View (2.5D).** Gameplay never leaves the XY plane (z = 0); **height is −Z** (`View.Up`). Raised floors (the
+generated city) are drawn, never simulated: see *Walkable height* above.
 The camera (`FollowCamera`) is orthographic, yawed `View.Yaw` (45°, so walls along the world axes run
 along the screen diagonals; it looks toward −X +Y) and pitched `View.Pitch` (36.87°: depth draws at
 0.6, height at 0.8). It never turns, so standing things use a fixed rotation, not a per-frame billboard.
@@ -302,7 +358,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 | `Assets/Scenes/Run_Demo.unity` – lobby + 7 rooms; also regenerates enemy prefabs | `RunSceneBuilder` – *Build Run Demo Scene (7 rooms)* |
 | `Assets/Game/Enemies/Prefabs/*.prefab` + `Enemies/Models/*.asset` (part meshes, `Actor.mat`) | `EnemyPrefabBuilder` – *Build Enemy Prefabs* |
 | `Assets/Game/Player/Models/Player.asset` (the player's part meshes) | written by every scene builder (`SceneBuildKit.CreatePlayer`) |
-| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown). Opens on a launch menu (`LaunchMenu`, M reopens it; skipped in batchmode): the run, or a training room outside it (`RunManager.trainingRoom`: open walled floor with dummies, layout `City/Rooms/Training.asset` rewritten by the builder from Dawn Concourse's look) | `CitySceneBuilder` – *City > Build City Demo Scene* |
+| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown). Opens on a launch menu (`LaunchMenu`, M reopens it; skipped in batchmode, which starts the lookbook run): the generated city run (cog: its settings; built at runtime, so nothing about it is in the scene but the `Atmosphere` object), the lookbook run, or a training room outside it (`RunManager.trainingRoom`: open walled floor with dummies, layout `City/Rooms/Training.asset` rewritten by the builder from Dawn Concourse's look) | `CitySceneBuilder` – *City > Build City Demo Scene* |
 | `Assets/Scenes/Room_Playtest.unity` – one room, written by the Room Editor's *Playtest* | `CitySceneBuilder.BuildPlaytest` |
 
 - Change the builder, then rebuild. Hand edits to these scenes/prefabs are overwritten.
@@ -333,7 +389,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 WASD move (screen-relative) · LMB play note (press/hold/release) · RMB Special (mod slot) · Space/LShift dash ·
 Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel (incl. the Signal Stages switch) · H toggle help · Esc pause / settings (music + synth volume) · rack: drag knobs (scroll steps,
 shift = fine), drag modules by their header, right-click stash/equip, shift+right-click
-discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M launch menu (city run / training room) ·
+discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M launch menu (city run + settings / lookbook rooms / training room), T / Y cycle time of day / weather ·
 ADSR demo: R reset dummies.
 
 ## Testing
@@ -346,7 +402,7 @@ automatically). It prints a short summary and the path of the full log:
 | `tools/unity.sh compile` | After every code change. Imports new assets, generates `.meta` files, prints compiler errors |
 | `tools/unity.sh test editmode [filter]` | Model tests (fast). Filter by namespace/class/test name |
 | `tools/unity.sh test playmode [filter]` | Weapon, scene smoke tests, enemies, run playthrough |
-| `tools/unity.sh screenshot Assets/Scenes/X.unity out.png [WxH] [-symphonyRoom N] [-symphonyOffset x,y] [-symphonyZoom 1] [-symphonyEnemies list]` | Render a scene's main camera to PNG (for PRs); with a `PixelView` the composed pixel frame. `-symphonyRoom N` frames the Nth city room (0-based). `-symphonyEnemies "Grunt:-3:0,Stomper:2:0:90:2,Player:0:-1"` stands enemy prefabs at rest round the framed point (name : metres right : metres up on screen [: degrees turned [: damage stage]]); `Player` moves and turns the scene's player instead |
+| `tools/unity.sh screenshot Assets/Scenes/X.unity out.png [WxH] [-symphonyRoom N] [-symphonyOffset x,y] [-symphonyZoom 1] [-symphonyEnemies list] [-symphonyStretch seed:area:flow[:open]]` | Render a scene's main camera to PNG (for PRs); with a `PixelView` the composed pixel frame. `-symphonyRoom N` frames the Nth city room (0-based). `-symphonyStretch 4:low:breathing` builds a generated stretch (use `City_Demo.unity`) and frames its room N; `:open` = an indoor room's index or an alley's 1000 + connector, shown cut away. `-symphonyEnemies "Grunt:-3:0,Stomper:2:0:90:2,Player:0:-1"` stands enemy prefabs at rest round the framed point (name : metres right : metres up on screen [: degrees turned [: damage stage]]); `Player` moves and turns the scene's player instead |
 | `tools/unity.sh method Class.Method [-arg value ...]` | Run an editor method, e.g. a scene builder |
 | `tools/unity.sh build [StandaloneOSX]` | Full player build |
 | `tools/unity.sh log` | Path of the most recent full log (grep it; don't read it whole) |
@@ -361,13 +417,17 @@ automatically). It prints a short summary and the path of the full log:
 - EditMode covers the model (tone, envelope runner, effects + order + LFOs, the Signal Stages rules (`SignalStageTests`), rack/inventory/knob
   windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer), the view convention, the
   city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
-  the Room Editor's edit operations), and the enemy models (`ActorModelTests`: mesh winding, palette, every
+  the Room Editor's edit operations, the Room Kit import), the generator (`StretchGeneratorTests`: deterministic per
+  seed, every flow / area / climb generates, every room and connector reachable on foot over many seeds, spawns on
+  free floor, disabled types never appear; `RoomVariantTests`: a baked room comes back as a variant), and the enemy models (`ActorModelTests`: mesh winding, palette, every
   prefab posing all its parts at every damage stage, agreed sizes, what the stages take off, pose curves; the
   player model's size, parts per pose and run cycle).
   PlayMode covers weapon behaviour (classic and under the stage rules: `SignalStageWeaponTests`), notes following the melody (`MelodyWeaponTests`, conductor on a hand-set clock), the ADSR scene smoke test (incl. the player model posing for dash, playing and death),
   player dash / enemy behaviour (each enemy's attack, the air blast, swoop curve, mech punch and phase-2
-  spin, damage stages and debris, hit flash), a god-mode playthrough of all rooms of both runs, and water blocking
-  feet but not shots.
+  spin, damage stages and debris, hit flash), a god-mode playthrough of all rooms of both runs, water blocking
+  feet but not shots, and the generated city (`GeneratedCityTests`: the stretch builds, the player stands on its
+  floors, walking in raises a room's veils and starts its waves, a raised veil stops feet and shots, clearing the
+  finale completes the run; it leaves an empty scene behind for the tests after it).
   PlayMode tests that load generated scenes or prefabs fail if they haven't been built.
 - To look at the game headlessly, use `tools/unity.sh screenshot` (it renders with graphics).
   Don't commit ad-hoc capture scripts. Screenshots show edit-mode state: city rooms have their

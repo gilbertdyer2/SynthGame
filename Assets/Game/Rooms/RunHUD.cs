@@ -87,7 +87,10 @@ public class RunHUD : MonoBehaviour
             case Room.Phase.Starting: text = "GET READY"; break;
             case Room.Phase.Fighting: text = "WAVE " + (room.WaveIndex + 1) + "/" + room.WaveCount + "  ·  " + room.AliveCount + " LEFT"; break;
             case Room.Phase.Cleared:
-                text = safe ? "EXIT OPEN  →" : run.IsLastRoom ? "CLEARED  ·  TAKE THE EXIT TO FINISH  →" : "CLEARED  ·  EXIT OPEN  →";
+                if (run.Generated != null)
+                    text = run.IsLastRoom ? "CLEARED  ·  THE CLIMB IS DONE" : "CLEARED  ·  THE VEILS LIFT  →";
+                else
+                    text = safe ? "EXIT OPEN  →" : run.IsLastRoom ? "CLEARED  ·  TAKE THE EXIT TO FINISH  →" : "CLEARED  ·  EXIT OPEN  →";
                 break;
         }
         if (text.Length == 0)

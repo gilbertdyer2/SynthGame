@@ -1424,6 +1424,11 @@ MonoBehaviour:
     sideX: marble
     sideY: marble
     liquid: 0
+  - name: rk/retain / rk/paving top
+    top: rk/paving
+    sideX: rk/retain
+    sideY: rk/retain
+    liquid: 0
   sprites:
   - name: bush/reeds 12x9 #300
     width: 12

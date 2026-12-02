@@ -195,6 +195,8 @@ public class Atmosphere : MonoBehaviour
         main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f, size * 1.3f);
         main.startColor = color;
         main.maxParticles = Mathf.CeilToInt(rate * life.y) + 20;
+        // weather is always around the camera: never paused by visibility culling
+        main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
         var emission = ps.emission;
         emission.rateOverTime = rate;
         var shape = ps.shape;

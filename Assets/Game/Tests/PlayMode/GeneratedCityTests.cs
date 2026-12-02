@@ -33,10 +33,18 @@ public class GeneratedCityTests
         yield return null;
     }
 
-    [TearDown]
-    public void TearDown() {
+    // Leave an empty scene behind: tests that run later build their own actors at the origin
+    [UnityTearDown]
+    public IEnumerator TearDown() {
         Time.timeScale = 1f;
         SynthAudio.Muted = false;
+        Scene empty = SceneManager.CreateScene("Empty after GeneratedCityTests " + Time.frameCount);
+        SceneManager.SetActiveScene(empty);
+        for (int i = SceneManager.sceneCount - 1; i >= 0; i--) {
+            Scene scene = SceneManager.GetSceneAt(i);
+            if (scene != empty && scene.isLoaded)
+                yield return SceneManager.UnloadSceneAsync(scene);
+        }
     }
 
     static IEnumerator WaitUntil(Func<bool> condition, float timeout, string what) {
