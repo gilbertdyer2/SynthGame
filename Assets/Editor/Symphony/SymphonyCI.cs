@@ -73,13 +73,15 @@ public static class SymphonyCI
         // -symphonyRoom N frames the Nth city room instead of the scene's start
         var roomIndex = int.Parse(Arg("-symphonyRoom", "-1"));
 
-        // -symphonyStretch "seed[:area[:flow[:open]]]" builds a generated city stretch and frames its
-        // room N (-symphonyRoom); open = an indoor room or alley id (1000 + connector) shown cut away
+        // -symphonyStretch "seed[:area[:flow[:open[:time[:weather]]]]]" builds a generated city stretch and
+        // frames its room N (-symphonyRoom); open = an indoor room or alley id (1000 + connector) shown
+        // cut away (empty = none); time / weather override the area's (e.g. 4:terraces:fork::night:rain)
         var stretchArg = Arg("-symphonyStretch");
         if (stretchArg != null)
         {
             var f = stretchArg.Split(':');
-            var settings = new StretchSettings { seed = int.Parse(f[0]), area = f.Length > 1 ? f[1] : "low", flow = f.Length > 2 ? f[2] : "breathing" };
+            var settings = new StretchSettings { seed = int.Parse(f[0]), area = f.Length > 1 ? f[1] : "low", flow = f.Length > 2 ? f[2] : "breathing",
+                time = f.Length > 4 ? f[4] : "", weather = f.Length > 5 ? f[5] : "" };
             var stretch = StretchGenerator.Generate(settings);
             var world = StretchWorld.Build(stretch, new Vector3(0f, 1600f, 0f));
             var room = stretch.rooms[Mathf.Clamp(roomIndex, 0, stretch.rooms.Count - 1)];
@@ -87,7 +89,7 @@ public static class SymphonyCI
             var shift = Arg("-symphonyOffset");
             if (shift != null) { var o = shift.Split(','); focus += new Vector2(float.Parse(o[0]), float.Parse(o[1])); }
             world.Preview(focus, room.z);
-            if (f.Length > 3) world.PreviewOpen(int.Parse(f[3]));
+            if (f.Length > 3 && f[3].Length > 0) world.PreviewOpen(int.Parse(f[3]));
             cam.transform.position = new Vector3(focus.x, focus.y, -room.z) - View.CameraForward * 60f;
             Log($"stretch seed {settings.seed} {settings.area} {settings.flow}: {stretch.rooms.Count} rooms, framed room {room.index} ({room.type}, z {room.z:0.0}); " +
                 string.Join(", ", stretch.rooms.Select(r => r.index + ":" + r.type)));

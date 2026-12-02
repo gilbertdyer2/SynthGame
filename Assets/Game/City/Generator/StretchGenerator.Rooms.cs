@@ -89,7 +89,8 @@ public partial class StretchGenerator
     void Lamp(StretchRoom R, float x, float y, float z, bool lit) {
         GenSprite s = Spr("lamp", x, y, z);
         s.h = 58; s.lit = lit;
-        if (lit) Light(x, y + .1f, z + 3.2f, Sodium, 1.4f, 2.8f);
+        // every lamp gets its light; whether it burns follows the time of day in the game
+        st.lights.Add(new GenLight { x = x, y = y + .1f, z = z + 3.2f, color = Sodium, intensity = 1.4f, radius = 2.8f, lamp = true });
         R.obs.Add(new Blocker(new GRect(x - .2f, y - .2f, x + .2f, y + .2f), BlockKind.Low));
     }
 

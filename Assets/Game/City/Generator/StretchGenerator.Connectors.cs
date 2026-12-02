@@ -120,7 +120,7 @@ public partial class StretchGenerator
         Vector2 l = c.axis == 'x' ? new Vector2(Ar.x0 - .6f, c.s + .4f) : new Vector2(c.s + .4f, Ar.y0 - .6f);
         GenSprite lampS = Spr("lamp", l.x, l.y, c.zFrom);
         lampS.h = 58; lampS.lit = Ar.lampsLit;
-        if (Ar.lampsLit) Light(l.x, l.y, c.zFrom + 3f, Sodium, 1.4f, 2.6f);
+        st.lights.Add(new GenLight { x = l.x, y = l.y, z = c.zFrom + 3f, color = Sodium, intensity = 1.4f, radius = 2.6f, lamp = true });
         if (r.Next() < .7f) {
             float u = rf(1.5f, c.g - 1.5f), wz = AlleyZ(c, u) + 3.2f;
             Vector3 p0 = c.axis == 'x' ? new Vector3(Ar.x0 - u, c.s, wz) : new Vector3(c.s, Ar.y0 - u, wz);

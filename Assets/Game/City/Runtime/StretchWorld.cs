@@ -48,6 +48,11 @@ public class StretchWorld : MonoBehaviour
     readonly Dictionary<int, List<Veil>> veilsOf = new Dictionary<int, List<Veil>>();
     readonly Dictionary<int, Shape> shapes = new Dictionary<int, Shape>();
     readonly List<RoomLayout.PointLight> lamps = new List<RoomLayout.PointLight>();
+    readonly List<bool> isStreetLamp = new List<bool>();
+    readonly List<MeshRenderer> lampSprites = new List<MeshRenderer>();
+    float lampsBurn = 1f;
+    float shownLit = -1f;
+    Transform geometryRoot;
     readonly List<RoomLayout.PointLight> nearest = new List<RoomLayout.PointLight>();
     readonly List<Mesh> meshes = new List<Mesh>();
     MaterialPropertyBlock block;
@@ -152,8 +157,10 @@ public class StretchWorld : MonoBehaviour
 
     void BuildGeometry(Stretch st) {
         Transform root = Child("Geometry");
+        geometryRoot = root;
         root.localPosition = new Vector3(0f, 0f, FloorDrop);
-        var mesher = new StretchMesher(kit, st);
+        var mesher = new StretchMesher(kit, st) { LitScale = LitScale(TimeShown) };
+        shownLit = mesher.LitScale;
         mesher.AddAll(st);
         foreach (var (key, mesh) in mesher.Meshes()) {
             meshes.Add(mesh);
@@ -171,6 +178,9 @@ public class StretchWorld : MonoBehaviour
                 (key.open ? shape.open : shape.closed).Add(renderer);
             }
         }
+        if (shapesMeasured)
+            return;
+        shapesMeasured = true;
         // what each openable shape covers (from its closed boxes)
         foreach (GenBox b in st.boxes) {
             if (b.vis < 0 || b.visOpen) continue;
@@ -194,6 +204,43 @@ public class StretchWorld : MonoBehaviour
             }
             SetOpen(s, 0f);
         }
+    }
+
+    bool shapesMeasured;
+
+    // The time the look shows (a picked one, the stretch's own, or its area's)
+    string TimeShown {
+        get {
+            Atmosphere a = Atmosphere.Instance;
+            if (a != null && a.Time.Length > 0) return a.Time;
+            if (!string.IsNullOrEmpty(Stretch?.settings.time)) return Stretch.settings.time;
+            return Stretch?.area != null ? Stretch.area.time : "dusk";
+        }
+    }
+
+    // Windows lit at this time compared with the area's own time (the generator's share is the area's)
+    float LitScale(string time) {
+        CityKit.TimeOfDay t = kit.TimeNamed(time), own = kit.TimeNamed(Stretch?.area != null ? Stretch.area.time : "dusk");
+        if (t == null || own == null || own.lit <= 0.001f) return 1f;
+        return t.lit / own.lit;
+    }
+
+    // Rebuilds the meshes (a new time of day lights a different share of windows)
+    void RebuildGeometry() {
+        foreach (Shape shape in shapes.Values) {
+            shape.closed.Clear();
+            shape.open.Clear();
+        }
+        var keep = new List<Mesh>();
+        foreach (Mesh m in meshes) {
+            if (m != null && m.name.StartsWith("Stretch ")) Destroy(m);
+            else keep.Add(m);
+        }
+        meshes.Clear();
+        meshes.AddRange(keep);
+        if (geometryRoot != null) Destroy(geometryRoot.gameObject);
+        BuildGeometry(Stretch);
+        foreach (Shape shape in shapes.Values) SetOpen(shape, shape.amount);
     }
 
     Shape ShapeFor(int id) {
@@ -294,12 +341,13 @@ public class StretchWorld : MonoBehaviour
         foreach (GenSprite s in st.sprites) {
             int index = SpriteFor(s);
             if (index < 0) continue;
-            PlaceSprite(index, new Vector3(s.x, s.y, s.z), s.hang, s.k == "tree" || s.k == "bush" ? "Planting" : "Props");
+            MeshRenderer r = PlaceSprite(index, new Vector3(s.x, s.y, s.z), s.hang, s.k == "tree" || s.k == "bush" ? "Planting" : "Props");
+            if (s.k == "lamp") lampSprites.Add(r);
         }
     }
 
     // A kit sprite standing (or hanging) at a generator-space point
-    void PlaceSprite(int index, Vector3 gen, bool hanging, string group) {
+    MeshRenderer PlaceSprite(int index, Vector3 gen, bool hanging, string group) {
         if (!spriteRoots.TryGetValue(group, out Transform root))
             spriteRoots[group] = root = Child(group);
         CityKit.SpriteDef def = kit.sprites[index];
@@ -317,6 +365,7 @@ public class StretchWorld : MonoBehaviour
         go.transform.localPosition = GenSpace.ToWorld(gen.x, gen.y, z) + new Vector3(0f, 0f, FloorDrop);
         go.transform.localRotation = View.UprightRotation;
         go.transform.localScale = new Vector3(size.x, size.y, 1f);
+        return renderer;
     }
 
     void BuildWires(Stretch st) {
@@ -350,8 +399,11 @@ public class StretchWorld : MonoBehaviour
 
     void BuildLamps(Stretch st) {
         lamps.Clear();
-        foreach (GenLight l in st.lights)
+        isStreetLamp.Clear();
+        foreach (GenLight l in st.lights) {
             lamps.Add(new RoomLayout.PointLight { position = new Vector3(l.x, -l.y, l.z), color = l.color, intensity = l.intensity, radius = l.radius, flicker = l.flicker });
+            isStreetLamp.Add(l.lamp);
+        }
     }
 
     // ---------------------------------------------------------------- gameplay
@@ -615,14 +667,38 @@ public class StretchWorld : MonoBehaviour
         string weather = !string.IsNullOrEmpty(Stretch?.settings.weather) ? Stretch.settings.weather : area != null ? area.weather : "clear";
         look = atmosphere != null ? atmosphere.Compose(kit, Atmosphere.SoftStone, time, weather) : kit.ComposeLook(Atmosphere.SoftStone, time, weather);
         lightTimer = 0f;
+        // street lamps burn by the time of day; lit windows follow it too
+        CityKit.TimeOfDay shown = kit.TimeNamed(TimeShown);
+        lampsBurn = shown != null ? Mathf.Clamp(shown.lamps, 0f, 1.4f) : 1f;
+        int on = kit.SpriteIndex("rk/lamp"), off = kit.SpriteIndex("rk/lampOff");
+        if (on >= 0 && off >= 0) {
+            foreach (MeshRenderer r in lampSprites) {
+                if (r != null) r.sharedMaterial = kit.SpriteMaterial(lampsBurn > 0.05f ? on : off);
+            }
+        }
+        if (Application.isPlaying && shownLit >= 0f && Mathf.Abs(LitScale(TimeShown) - shownLit) > 0.05f)
+            RebuildGeometry();
+    }
+
+    // Every light that burns now (street lamps by the time of day, scaled by how strongly)
+    void CollectLights() {
+        nearest.Clear();
+        for (int i = 0; i < lamps.Count; i++) {
+            if (!isStreetLamp[i]) {
+                nearest.Add(lamps[i]);
+                continue;
+            }
+            if (lampsBurn <= 0.05f) continue;
+            RoomLayout.PointLight l = lamps[i];
+            nearest.Add(new RoomLayout.PointLight { position = l.position, color = l.color, intensity = l.intensity * Mathf.Min(1.2f, 0.5f + lampsBurn * 0.5f), radius = l.radius, flicker = l.flicker });
+        }
     }
 
     // Lights and fog as if someone stood at `ground` on a floor `height` up (editor previews,
     // screenshots: there is no player and no Update in edit mode)
     public void Preview(Vector2 ground, float height) {
         Relight();
-        nearest.Clear();
-        nearest.AddRange(lamps);
+        CollectLights();
         Vector2 at = ground - (Vector2)transform.position;
         nearest.Sort((p, q) => ((Vector2)p.position - at).sqrMagnitude.CompareTo(((Vector2)q.position - at).sqrMagnitude));
         if (nearest.Count > MaxLights) nearest.RemoveRange(MaxLights, nearest.Count - MaxLights);
@@ -645,8 +721,7 @@ public class StretchWorld : MonoBehaviour
         lightTimer -= Time.deltaTime;
         if (lightTimer <= 0f) {
             lightTimer = 0.25f;
-            nearest.Clear();
-            nearest.AddRange(lamps);
+            CollectLights();
             Vector2 at = ground - (Vector2)transform.position;
             nearest.Sort((p, q) => ((Vector2)p.position - at).sqrMagnitude.CompareTo(((Vector2)q.position - at).sqrMagnitude));
             if (nearest.Count > MaxLights) nearest.RemoveRange(MaxLights, nearest.Count - MaxLights);

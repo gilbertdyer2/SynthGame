@@ -299,7 +299,11 @@ the Room Kit mock (`tools/room_kit/gen.js`, its design notes in `tools/room_kit/
   whose doors are **boarded up**, and every boarded door on walkable ground gets rubble or planks in front, so the
   only doors that read as open are real ones (lit frames, a red veil while the room fights).
 - **Atmosphere** (one per scene) owns time and weather: the area's defaults unless one is picked (pause menu, the
-  settings panel, T / Y). In the lookbook rooms a picked time relights the room in its own palette.
+  settings panel, T / Y). In the lookbook rooms a picked time relights the room in its own palette. In the generated
+  city street lamps burn by the time (`TimeOfDay.lamps`; every lamp has its light, `GenLight.lamp`) and the share of
+  lit windows follows it (`StretchMesher.LitScale`; a time change rebuilds the meshes).
+- `tools/unity.sh screenshot Assets/Scenes/City_Demo.unity out.png 960x540 -symphonyStretch seed:area:flow:open:time:weather
+  -symphonyRoom N` renders a generated room headlessly (edit mode: no enemies or veils).
 
 **HUD look (Faceplate).** All IMGUI HUDs (`RackHUD`, `RunHUD`, `PauseMenu`, `DemoHUD`) draw through `Faceplate`: panels are
 synth hardware (graded Twilight plate, brass rim, corner screws), numbers sit on green LCD inserts, state is LEDs, devices in

@@ -44,6 +44,8 @@ public class StretchMesher
 
     readonly CityKit kit;
     readonly Dictionary<GroupKey, Builder> groups = new Dictionary<GroupKey, Builder>();
+    // how many more (or fewer) windows are lit than the generator planned for (time of day)
+    public float LitScale = 1f;
     readonly Dictionary<string, int> tileCache = new Dictionary<string, int>();
     readonly float clipBelow;
     // Solid boxes by 4 m cell, for the hidden-face test; everything that stands up, for contact shade
@@ -101,7 +103,8 @@ public class StretchMesher
     // The tile of one 2 m cell of a face named `name` (a tile or a facade family)
     int CellSlot(string name, GenBox b, int cu, int cv, int seed) {
         if (Families.TryGetValue(name, out string[] fam)) {
-            string pickName = b.lit > 0f && CityKit.Hash(cu, cv, seed + 7) < b.lit ? fam[2] : CityKit.Hash(cu, cv, seed + 3) < b.wins ? fam[1] : fam[0];
+            float lit = Mathf.Min(0.6f, b.lit * LitScale);
+            string pickName = lit > 0f && CityKit.Hash(cu, cv, seed + 7) < lit ? fam[2] : CityKit.Hash(cu, cv, seed + 3) < b.wins ? fam[1] : fam[0];
             return Slot(Tile(pickName), cu, cv, seed);
         }
         return Slot(Tile(name), cu, cv, seed);

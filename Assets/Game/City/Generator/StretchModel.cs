@@ -172,6 +172,8 @@ public class GenLight
     public Vector3 color;
     public float intensity, radius;
     public bool flicker;
+    // a street lamp's light: it burns or not with the time of day (StretchWorld)
+    public bool lamp;
 }
 
 [Serializable]
