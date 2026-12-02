@@ -24,35 +24,29 @@ public class RackHUD : MonoBehaviour
     [SerializeField] bool devPanel;
     [SerializeField] bool pauseWhileExpanded;
 
-    const float RefWidth = 1600f, RefHeight = 900f;
     const float Margin = 12f, Pad = 8f;
-    const float PanelHeight = 206f, HeaderHeight = 22f, GapWidth = 16f;
+    const float PanelHeight = 210f, HeaderHeight = 26f, GapWidth = 16f;
     const float CollapsedHeight = 34f;
-    const float KnobCell = 60f, KnobRadius = 17f, KnobBlock = 72f;
+    const float KnobCell = 60f, KnobRadius = 15f, KnobBlock = 80f;
     const float SynthWidth = 500f, PlaceholderWidth = 110f;
     const float InventorySlotWidth = 116f, InventorySlotHeight = 38f;
     const float DevWidth = 320f, DevHeight = 600f;
     // The demo HUD's "Show HUD" toggle lives in the bottom-right corner
     const float ReservedRight = 170f;
 
-    static readonly Color PanelColor = new Color(0.12f, 0.12f, 0.15f, 0.94f);
-    static readonly Color SynthHeader = new Color(0.15f, 0.55f, 0.55f);
-    static readonly Color LfoHeader = new Color(0.45f, 0.3f, 0.65f);
-    static readonly Color EffectHeader = new Color(0.32f, 0.32f, 0.38f);
-    static readonly Color KnobTrack = new Color(1f, 1f, 1f, 0.12f);
-    static readonly Color KnobWindow = new Color(1f, 0.75f, 0.3f);
-    static readonly Color LfoColor = new Color(0.8f, 0.55f, 1f);
-    static readonly Color DropOk = new Color(0.4f, 1f, 0.6f, 0.9f);
-    static readonly Color DropBad = new Color(1f, 0.35f, 0.35f, 0.7f);
-    static readonly Color Dim = new Color(1f, 1f, 1f, 0.35f);
-    static readonly Color ClipColor = new Color(1f, 0.45f, 0.4f);
-    // Signal Stages role colours (lookbook palette: leaf, peach, sky, blossom, brass, twilight)
-    static readonly Color NoteRole = new Color(0.35f, 0.5f, 0.3f);
-    static readonly Color HitRole = new Color(0.6f, 0.4f, 0.32f);
-    static readonly Color SplitRole = new Color(0.36f, 0.42f, 0.6f);
-    static readonly Color SpawnRole = new Color(0.6f, 0.36f, 0.48f);
-    static readonly Color ModifierRole = new Color(0.45f, 0.3f, 0.65f);
-    static readonly Color RoutingRole = new Color(0.4f, 0.36f, 0.42f);
+    // Faceplate kit colours (Mountain City palette)
+    static readonly Color DropOk = Faceplate.Le3;
+    static readonly Color DropBad = Faceplate.Pe0;
+    static readonly Color Dim = Faceplate.Tw4;
+    static readonly Color ClipColor = Faceplate.Pe1;
+    static readonly Color[] CableColors = { Faceplate.Pe0, Faceplate.Jade, Faceplate.Pa0, Faceplate.Br4, Faceplate.Bl1 };
+    // Signal Stages role colours (lookbook palette: leaf, peach, sky, blossom, pale blue, twilight)
+    static readonly Color NoteRole = Faceplate.Le2;
+    static readonly Color HitRole = Faceplate.Pe0;
+    static readonly Color SplitRole = Faceplate.Pa0;
+    static readonly Color SpawnRole = Faceplate.Bl1;
+    static readonly Color ModifierRole = Faceplate.Pa1;
+    static readonly Color RoutingRole = Faceplate.Tw5;
     const float StageLineHeight = 17f;
     const int MaxDevices = 8;
     static readonly string[] ShapeNames = Enum.GetNames(typeof(EnvelopeShapeKind));
@@ -86,7 +80,8 @@ public class RackHUD : MonoBehaviour
     bool pausedByUs;
     float timeScaleBeforePause = 1f;
 
-    GUIStyle small, smallCenter, header, tiny, button, toggle, chip;
+    GUIStyle small, smallCenter, header, tiny, button, buttonLit, toggle, chip;
+    GUIStyle knobLabel, knobValue, knobValueLfo, meta, statName, statValue, lcdText, flash;
 
     public bool Expanded {
         get => expanded;
@@ -154,7 +149,7 @@ public class RackHUD : MonoBehaviour
             return;
         EnsureStyles();
 
-        float scale = Mathf.Clamp(Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight), 0.7f, 3f);
+        float scale = Faceplate.GuiScale();
         float width = Screen.width / scale;
         float height = Screen.height / scale;
 
@@ -176,7 +171,7 @@ public class RackHUD : MonoBehaviour
             DrawCollapsed(height);
 
         if (Time.unscaledTime < messageUntil)
-            GUI.Label(new Rect(Margin, blockRect.y - 24, 600, 20), message, header);
+            Faceplate.Engraved(new Rect(Margin, blockRect.y - 24, 600, 20), message, flash);
 
         if (devPanel) {
             devRect = new Rect(width - DevWidth - Margin, 60, DevWidth, DevHeight);
@@ -224,13 +219,16 @@ public class RackHUD : MonoBehaviour
         DrawGap(lastGap, gapRects[lastGap]);
         x += GapWidth;
 
+        DrawCables(layout.devices.Count, top);
+
         placeholderRect = Rect.zero;
         if (!weapon.Patch.rack.IsFull) {
             placeholderRect = new Rect(x, top, PlaceholderWidth, PanelHeight);
             bool hot = IsModuleDrag && placeholderRect.Contains(mouse);
-            HudDraw.Fill(placeholderRect, new Color(1f, 1f, 1f, hot ? 0.1f : 0.04f));
-            HudDraw.Outline(placeholderRect, hot ? DropOk : Dim);
-            GUI.Label(placeholderRect, "+\nempty slot\n(" + (weapon.Patch.rack.Capacity - weapon.Patch.rack.modules.Count) + " free)", smallCenter);
+            HudDraw.Fill(placeholderRect, new Color(Faceplate.Tw1.r, Faceplate.Tw1.g, Faceplate.Tw1.b, hot ? 0.95f : 0.75f));
+            HudDraw.Outline(placeholderRect, hot ? DropOk : Faceplate.Br2, 2f);
+            Faceplate.Jack(new Vector2(placeholderRect.x + 9f, top + HeaderHeight * 0.5f));
+            GUI.Label(placeholderRect, "+\nEMPTY SLOT\n" + (weapon.Patch.rack.Capacity - weapon.Patch.rack.modules.Count) + " FREE", smallCenter);
             x += PlaceholderWidth;
         }
 
@@ -251,23 +249,23 @@ public class RackHUD : MonoBehaviour
             string text = slot.isSynth
                 ? "SYNTH " + weapon.Stats.Shape.displayName + " · " + weapon.Patch.waveform
                 : slot.name + " " + RarityInfo.Short(slot.rarity) + slot.level;
-            float w = HudDraw.TextWidth(chip, text) + 20f;
+            float w = HudDraw.TextWidth(chip, text) + 34f;
             Rect rect = new Rect(x, top, w, CollapsedHeight);
-            HudDraw.Fill(rect, HeaderColor(slot));
-            if (!slot.isSynth)
-                HudDraw.Fill(new Rect(rect.x, rect.y, rect.width, 3), RarityInfo.DisplayColor(slot.rarity));
-            else
-                HudDraw.Fill(new Rect(rect.x, rect.yMax - 4, rect.width * weapon.Runner.Level, 4), Color.white);
-            GUI.Label(rect, text, chip);
+            Faceplate.Panel(rect, true, false);
+            Faceplate.Jewel(new Vector2(rect.x + 12f, rect.center.y), slot.isSynth ? Faceplate.Jade : Faceplate.RarityColor(slot.rarity));
+            if (slot.isSynth)
+                HudDraw.Fill(new Rect(rect.x + 2, rect.yMax - 5, (rect.width - 4) * weapon.Runner.Level, 3), Faceplate.Jade);
+            Faceplate.Engraved(new Rect(rect.x + 22f, rect.y, w - 26f, CollapsedHeight), text, chip);
             x += w;
             if (d < layout.devices.Count - 1) {
-                GUI.Label(new Rect(x, top, 18, CollapsedHeight), "›", chip);
+                HudDraw.Fill(new Rect(x, rect.center.y - 3, 18, 6), Faceplate.Tw0);
+                HudDraw.Fill(new Rect(x, rect.center.y - 2, 18, 4), CableColors[d % CableColors.Length]);
                 x += 18;
             }
         }
         string hint = "   [" + expandKey + "] open rack   ·   bag " + weapon.Inventory.Count + "/" + weapon.Inventory.Capacity
-                    + (weapon.SignalStages ? "   ·   stages: " + StageSummary() : "   ·   est. DPS " + estimatedDps.ToString("0"));
-        GUI.Label(new Rect(x + 8, top, 520, CollapsedHeight), hint, small);
+                    + (weapon.SignalStages ? "   ·   stages: " + StageSummary() : "   ·   DPS " + estimatedDps.ToString("0"));
+        GUI.Label(new Rect(x + 8, top, 520, CollapsedHeight), hint, meta);
         blockRect = new Rect(Margin, top, x - Margin, CollapsedHeight);
         for (int i = 0; i < gapRects.Length; i++)
             gapRects[i] = Rect.zero;
@@ -279,13 +277,13 @@ public class RackHUD : MonoBehaviour
 
     Color HeaderColor(DeviceSlot slot) {
         if (slot.isSynth)
-            return SynthHeader;
+            return Faceplate.Jade;
         return ModuleColor(slot.Kind);
     }
 
     Color ModuleColor(ModuleKind kind) {
         if (!weapon.SignalStages)
-            return kind == ModuleKind.Lfo ? LfoHeader : EffectHeader;
+            return kind == ModuleKind.Lfo ? Faceplate.Pa1 : Faceplate.Br3;
         switch (StageRoles.Of(kind)) {
             case ModuleRole.Note:     return NoteRole;
             case ModuleRole.Hit:      return HitRole;
@@ -305,7 +303,9 @@ public class RackHUD : MonoBehaviour
         var mods = StageProgram.DescribeModifiers(layout);
         int rows = lines.Count + (mods.Count > 0 ? 1 : 0) + 1;
         float top = bottom - rows * StageLineHeight - 6;
-        HudDraw.Fill(new Rect(x, top - 2, Mathf.Min(width, 980f), bottom - top + 4), new Color(0f, 0f, 0f, 0.45f));
+        Rect back = new Rect(x, top - 2, Mathf.Min(width, 980f), bottom - top + 4);
+        HudDraw.Fill(back, new Color(Faceplate.Tw0.r, Faceplate.Tw0.g, Faceplate.Tw0.b, 0.82f));
+        HudDraw.Outline(back, Faceplate.Mo2);
 
         float y = top;
         float gain = StageProgram.GainDb(layout, weapon.Tuning);
@@ -315,20 +315,19 @@ public class RackHUD : MonoBehaviour
                       + "   ·   voices " + (runner != null ? runner.Voices : 0) + "/" + weapon.Tuning.stageVoices
                       + (runner != null && runner.Stolen > 0 ? "  (" + runner.Stolen + " stolen)" : "")
                       + "   ·   depth ≤ " + weapon.Tuning.stageMaxDepth;
-        GUI.Label(new Rect(x + 6, y, 900, StageLineHeight), budget, clip ? ClipLabel : small);
-        if (runner != null && Time.time - runner.LastBeatTime < 0.1f)
-            HudDraw.Fill(new Rect(x + Mathf.Min(width, 980f) - 16, y + 4, 9, 9), KnobWindow);
+        GUI.Label(new Rect(x + 6, y, 900, StageLineHeight), budget, clip ? ClipLabel : lcdText);
+        Faceplate.Led(new Rect(x + Mathf.Min(width, 980f) - 16, y + 4, 9, 9), Faceplate.Br5, runner != null && Time.time - runner.LastBeatTime < 0.1f);
         y += StageLineHeight;
 
         foreach (var line in lines) {
             Color tint = SignalStageRunner.DepthTint[Mathf.Min(line.depth, SignalStageRunner.DepthTint.Length - 1)];
             HudDraw.Fill(new Rect(x + 6, y + 4, 9, 9), tint);
             string text = "Stage " + line.depth + " · " + line.kind + ":  " + line.modules + (line.trigger.Length > 0 ? "   ·   " + line.trigger : "");
-            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), text, small);
+            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), text, lcdText);
             y += StageLineHeight;
         }
         if (mods.Count > 0)
-            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), string.Join("   ·   ", mods), tiny);
+            GUI.Label(new Rect(x + 20, y, 940, StageLineHeight), string.Join("   ·   ", mods), statName);
         return top - 4;
     }
 
@@ -342,7 +341,7 @@ public class RackHUD : MonoBehaviour
     GUIStyle ClipLabel {
         get {
             if (clipLabel == null) {
-                clipLabel = new GUIStyle(small);
+                clipLabel = new GUIStyle(lcdText);
                 clipLabel.normal.textColor = ClipColor;
             }
             return clipLabel;
@@ -351,33 +350,45 @@ public class RackHUD : MonoBehaviour
 
     // ---------------------------------------------------------------- devices
 
+    // Drop marker while dragging a module; the patch cables between devices are drawn by DrawCables
     void DrawGap(int gap, Rect rect) {
         bool hot = IsModuleDrag && rect.Contains(mouse);
-        if (hot) {
+        if (hot)
             HudDraw.Fill(new Rect(rect.center.x - 2, rect.y, 4, rect.height), DropAllowed(gap) ? DropOk : DropBad);
-        }
-        else if (gap > 0 && gap < weapon.Layout.devices.Count) {
-            GUI.Label(new Rect(rect.x, rect.center.y - 10, rect.width, 20), "›", smallCenter);
+    }
+
+    // A patch cable from each device's output jack to the next device's input
+    void DrawCables(int count, float top) {
+        float y = top + HeaderHeight * 0.5f;
+        for (int d = 1; d < count; d++) {
+            if (IsModuleDrag && gapRects[d].Contains(mouse))
+                continue;
+            Vector2 a = new Vector2(deviceRects[d - 1].xMax - 9f, y);
+            Vector2 b = new Vector2(deviceRects[d].x + 9f, y);
+            Faceplate.Cable(a, b, CableColors[(d - 1) % CableColors.Length], 30f);
         }
     }
 
     void DrawDevice(DeviceSlot slot, Rect rect) {
-        HudDraw.Fill(rect, PanelColor);
+        Faceplate.Panel(rect);
         Rect head = new Rect(rect.x, rect.y, rect.width, HeaderHeight);
-        HudDraw.Fill(head, HeaderColor(slot));
-        if (!slot.isSynth)
-            HudDraw.Fill(new Rect(head.x, head.y, head.width, 3), RarityInfo.DisplayColor(slot.rarity));
+        // Under the stage rules the rule under the header carries the module's role colour
+        Color rule = !slot.isSynth && weapon.SignalStages ? ModuleColor(slot.Kind) : Faceplate.Br1;
+        HudDraw.Fill(new Rect(rect.x + 2, head.yMax - 2, rect.width - 4, 2), rule);
+        Faceplate.Jewel(new Vector2(head.x + 27f, head.center.y), slot.isSynth ? Faceplate.Jade : Faceplate.RarityColor(slot.rarity));
 
-        string title = slot.isSynth ? "SYNTH" : slot.name.ToUpper() + "  " + slot.rarity;
-        if (!slot.isSynth && weapon.SignalStages)
-            title = slot.name.ToUpper() + "  " + StageRoles.Name(StageRoles.Of(slot.Kind)) + " · " + RarityInfo.Short(slot.rarity);
-        title += "   L" + slot.level + "/" + slot.maxLevel;
-        GUI.Label(new Rect(head.x + 6, head.y + 2, head.width - 50, head.height), title, header);
+        string title = slot.isSynth ? "SYNTH · " + weapon.Stats.Shape.displayName.ToUpper() : slot.name.ToUpper();
+        string info = slot.isSynth ? "" : weapon.SignalStages ? StageRoles.Name(StageRoles.Of(slot.Kind)) + " · " + RarityInfo.Short(slot.rarity) : slot.rarity.ToString();
+        info += (info.Length > 0 ? " · " : "") + "L" + slot.level + "/" + slot.maxLevel;
+        float metaRight = head.xMax - (devPanel ? 62f : 22f);
+        float metaWidth = HudDraw.TextWidth(meta, info);
+        Faceplate.Engraved(new Rect(head.x + 38f, head.y + 1f, metaRight - metaWidth - head.x - 42f, head.height), title, header);
+        GUI.Label(new Rect(metaRight - metaWidth, head.y + 1f, metaWidth + 2f, head.height), info, meta);
 
         if (devPanel) {
-            if (GUI.Button(new Rect(head.xMax - 42, head.y + 3, 18, 16), "-", button))
+            if (GUI.Button(new Rect(head.xMax - 58, head.y + 5, 18, 16), "-", button))
                 ChangeLevel(slot, -1);
-            if (GUI.Button(new Rect(head.xMax - 22, head.y + 3, 18, 16), "+", button))
+            if (GUI.Button(new Rect(head.xMax - 38, head.y + 5, 18, 16), "+", button))
                 ChangeLevel(slot, +1);
         }
 
@@ -435,7 +446,7 @@ public class RackHUD : MonoBehaviour
         float x = body.x, y = body.y;
 
         // Row 1: shape and oscillator 1
-        GUI.Label(new Rect(x, y, 44, 18), "Shape", small);
+        Faceplate.Engraved(new Rect(x, y, 44, 18), "SHAPE", small);
         for (int i = 0; i < ShapeNames.Length; i++) {
             if (Choice(new Rect(x + 44 + i * 50, y, 48, 18), (int)patch.shape == i, ShapeNames[i])) {
                 patch.shape = (EnvelopeShapeKind)i;
@@ -443,7 +454,7 @@ public class RackHUD : MonoBehaviour
             }
         }
         float ox = x + 44 + ShapeNames.Length * 50 + 14;
-        GUI.Label(new Rect(ox, y, 40, 18), "Osc 1", small);
+        Faceplate.Engraved(new Rect(ox, y, 40, 18), "OSC 1", small);
         for (int i = 0; i < WaveShort.Length; i++) {
             if (Choice(new Rect(ox + 40 + i * 36, y, 34, 18), (int)patch.waveform == i, WaveShort[i])) {
                 patch.waveform = (Waveform)i;
@@ -452,13 +463,12 @@ public class RackHUD : MonoBehaviour
         }
         y += 24;
 
-        // Row 2: envelope graph, oscillator 2 and the tone readout
-        Rect graph = new Rect(x + 4, y + 4, 150, 54);
-        HudDraw.Fill(new Rect(x, y, 158, 62), new Color(0f, 0f, 0f, 0.3f));
-        DrawEnvelopeGraph(graph, weapon.Stats.Envelope, weapon.Runner);
+        // Row 2: envelope on an LCD, oscillator 2, the tone meter and the weapon's stats
+        Faceplate.Lcd(new Rect(x, y, 158, 62));
+        DrawEnvelopeGraph(new Rect(x + 5, y + 5, 148, 52), weapon.Stats.Envelope, weapon.Runner);
 
         float rx = x + 168;
-        GUI.Label(new Rect(rx, y, 40, 18), "Osc 2", small);
+        Faceplate.Engraved(new Rect(rx, y, 40, 18), "OSC 2", small);
         if (Check(new Rect(rx + 40, y, 44, 18), patch.layerHasOwnWaveform, "Own")) {
             patch.layerHasOwnWaveform = !patch.layerHasOwnWaveform;
             weapon.RackChanged();
@@ -472,18 +482,13 @@ public class RackHUD : MonoBehaviour
             }
         }
         else {
-            GUI.Label(new Rect(rx + 88, y, 160, 18), "(doubles osc 1)", tiny);
+            GUI.Label(new Rect(rx + 90, y, 160, 18), "doubles osc 1", tiny);
         }
 
         PatchStats stats = weapon.Stats;
         ToneStats tone = stats.Tone;
-        DrawHarshBar(new Rect(rx, y + 24, body.xMax - rx, 6), tone.harshness);
-        string line1 = "harsh " + tone.harshness.ToString("0.00") + "   dmg ×" + tone.damageMultiplier.ToString("0.00")
-                     + "   range " + stats.Range.ToString("0.0") + " m";
-        string line2 = "crit " + (tone.critChance * 100f).ToString("0") + "%   pierce +" + tone.pierce
-                     + "   est. DPS " + estimatedDps.ToString("0") + (weapon.ModActive ? "   [VIBRATO]" : "");
-        GUI.Label(new Rect(rx, y + 32, body.xMax - rx, 16), line1, tiny);
-        GUI.Label(new Rect(rx, y + 46, body.xMax - rx, 16), line2, tiny);
+        DrawHarshBar(new Rect(rx, y + 23, body.xMax - rx, 10), tone.harshness);
+        DrawStats(new Rect(rx, y + 36, body.xMax - rx, 28), stats, tone);
         y += 68;
 
         // Row 3: knobs
@@ -491,31 +496,43 @@ public class RackHUD : MonoBehaviour
             DrawKnob(slot, i, new Rect(x + i * KnobCell, y, KnobCell, KnobBlock));
     }
 
+    // The weapon's numbers as a small two-row readout: name dim, value in LCD green
+    void DrawStats(Rect area, PatchStats stats, ToneStats tone) {
+        var cells = new[] {
+            ("DPS", estimatedDps.ToString("0")),
+            ("RANGE", stats.Range.ToString("0.0") + " m"),
+            ("CRIT", (tone.critChance * 100f).ToString("0") + "%"),
+            ("DMG", "x" + tone.damageMultiplier.ToString("0.00")),
+            ("SPEED", stats.ProjectileSpeed.ToString("0") + " m/s"),
+            ("PIERCE", "+" + tone.pierce),
+        };
+        float colWidth = area.width / 3f;
+        for (int i = 0; i < cells.Length; i++) {
+            float cx = area.x + (i % 3) * colWidth;
+            float cy = area.y + (i / 3) * 14f;
+            float nameWidth = HudDraw.TextWidth(statName, cells[i].Item1) + 4f;
+            GUI.Label(new Rect(cx, cy, nameWidth, 14f), cells[i].Item1, statName);
+            GUI.Label(new Rect(cx + nameWidth, cy, colWidth - nameWidth, 14f), cells[i].Item2, statValue);
+        }
+        if (weapon.ModActive)
+            Faceplate.Led(new Rect(area.xMax - 8f, area.y - 11f, 6f, 6f), Faceplate.Pa1, true);
+    }
+
     void DrawKnob(DeviceSlot slot, int i, Rect cell) {
         KnobDef def = slot.defs[i];
         Vector2 range = slot.Range(i);
         float value = slot.Base(i);
         float live = slot.live[i];
-        Vector2 center = new Vector2(cell.center.x, cell.y + KnobRadius + 4);
-
-        HudDraw.KnobArc(center, KnobRadius, 0f, 1f, KnobTrack, 3f);
-        if (range.y > range.x)
-            HudDraw.KnobArc(center, KnobRadius, def.Fraction(range.x), def.Fraction(range.y), KnobWindow, 3f);
-        else
-            HudDraw.Fill(new Rect(HudDraw.KnobPoint(center, KnobRadius, def.Fraction(range.x)) - Vector2.one * 2f, Vector2.one * 4f), KnobWindow);
-        HudDraw.Line(center, HudDraw.KnobPoint(center, KnobRadius - 3f, def.Fraction(value)), Color.white, 2f);
+        Vector2 center = new Vector2(Mathf.Round(cell.center.x), cell.y + 24f);
 
         bool modulated = IsLfoTarget(slot, i);
-        if (modulated) {
-            Vector2 dot = HudDraw.KnobPoint(center, KnobRadius + 5f, def.Fraction(live));
-            HudDraw.Fill(new Rect(dot.x - 3, dot.y - 3, 6, 6), LfoColor);
-        }
+        Faceplate.Knob(center, KnobRadius, def.Fraction(range.x), def.Fraction(range.y), def.Fraction(value), def.Fraction(live), modulated);
 
-        GUI.Label(new Rect(cell.x, center.y + KnobRadius - 2, cell.width, 16), def.label, smallCenter);
-        GUI.Label(new Rect(cell.x, center.y + KnobRadius + 12, cell.width, 16), def.Display(modulated ? live : value), modulated ? LfoLabel : smallCenter);
+        Faceplate.Engraved(new Rect(cell.x, center.y + 23f, cell.width, 14f), def.label.ToUpper(), knobLabel);
+        Faceplate.LcdLabel(new Vector2(center.x, center.y + 38f), def.Display(modulated ? live : value), modulated ? knobValueLfo : knobValue);
 
         Event e = Event.current;
-        Rect hit = new Rect(center.x - KnobRadius - 4, center.y - KnobRadius - 4, KnobRadius * 2 + 8, KnobRadius * 2 + 8);
+        Rect hit = new Rect(center.x - KnobRadius - 6, center.y - KnobRadius - 6, KnobRadius * 2 + 12, KnobRadius * 2 + 12);
         if (!hit.Contains(e.mousePosition) || drag != Drag.None)
             return;
         if (e.type == EventType.MouseDown && e.button == 0) {
@@ -531,17 +548,6 @@ public class RackHUD : MonoBehaviour
             slot.Set(i, value - Mathf.Sign(e.delta.y) * stepSize);
             weapon.KnobsChanged();
             e.Use();
-        }
-    }
-
-    GUIStyle lfoLabel;
-    GUIStyle LfoLabel {
-        get {
-            if (lfoLabel == null) {
-                lfoLabel = new GUIStyle(smallCenter);
-                lfoLabel.normal.textColor = LfoColor;
-            }
-            return lfoLabel;
         }
     }
 
@@ -561,13 +567,20 @@ public class RackHUD : MonoBehaviour
         }
     }
 
+    // Tone from pure (pale blue) to harsh (rust) as LED segments on an LCD
     void DrawHarshBar(Rect bar, float harshness) {
-        const int steps = 20;
+        float nameWidth = HudDraw.TextWidth(statName, "TONE") + 6f;
+        GUI.Label(new Rect(bar.x, bar.y - 2f, nameWidth, 14f), "TONE", statName);
+        Rect lcd = new Rect(bar.x + nameWidth, bar.y, bar.width - nameWidth, bar.height);
+        Faceplate.Lcd(lcd);
+        Color[] ramp = { Faceplate.Pa2, Faceplate.Pa1, Faceplate.Pa1, Faceplate.Pe2, Faceplate.Pe1, Faceplate.Pe1, Faceplate.Pe0, Faceplate.Ru2, Faceplate.Ru2, Faceplate.Ru2 };
+        const int steps = 10;
+        Rect inner = Faceplate.Inset(lcd, 2f);
+        float w = (inner.width - 2f * (steps - 1)) / steps;
         for (int i = 0; i < steps; i++) {
-            Color c = Color.Lerp(new Color(0.4f, 0.85f, 1f), new Color(1f, 0.35f, 0.45f), i / (float)(steps - 1));
-            HudDraw.Fill(new Rect(bar.x + bar.width * i / steps, bar.y, bar.width / steps + 1, bar.height), c);
+            bool on = (i + 0.5f) / steps <= harshness;
+            HudDraw.Fill(new Rect(inner.x + i * (w + 2f), inner.y, w, inner.height), on ? ramp[i] : Faceplate.Mo2);
         }
-        HudDraw.Fill(new Rect(bar.x + bar.width * harshness - 2, bar.y - 3, 4, bar.height + 6), Color.white);
     }
 
     void DrawEnvelopeGraph(Rect graph, EnvelopeParams env, EnvelopeRunner runner) {
@@ -599,18 +612,19 @@ public class RackHUD : MonoBehaviour
             default:                    t = a + d + hold + Mathf.Min(runner.StageTime, r); break;
         }
         Vector2 head = Point(t, runner.Level);
-        HudDraw.Fill(new Rect(head.x - 4, head.y - 4, 8, 8), Color.white);
+        HudDraw.Fill(new Rect(head.x - 4, head.y - 4, 8, 8), Faceplate.Le4);
     }
 
     static void Segment(Vector2 from, Vector2 to, bool active) {
-        HudDraw.Line(from, to, active ? Color.white : new Color(0.6f, 0.8f, 1f, 0.7f), active ? 3f : 2f);
+        HudDraw.Line(from, to, active ? Faceplate.Le4 : Faceplate.Le2, active ? 3f : 2f);
     }
 
     // ---------------------------------------------------------------- inventory
 
     float DrawInventory(float x, float top) {
         ModuleInventory inventory = weapon.Inventory;
-        GUI.Label(new Rect(x, top, 70, InventorySlotHeight), "Inventory\n" + inventory.Count + "/" + inventory.Capacity, small);
+        Faceplate.Engraved(new Rect(x, top + 2, 70, 16), "INVENTORY", small);
+        Faceplate.LcdLabel(new Vector2(x + 26f, top + 20f), inventory.Count + "/" + inventory.Capacity, knobValue);
         x += 74;
         if (inventoryRects.Length != inventory.Capacity)
             inventoryRects = new Rect[inventory.Capacity];
@@ -625,14 +639,18 @@ public class RackHUD : MonoBehaviour
 
             if (module != null && !beingDragged) {
                 ModuleDef def = weapon.Tuning.GetModule(module.kind);
-                HudDraw.Fill(rect, ModuleColor(module.kind));
-                HudDraw.Fill(new Rect(rect.x, rect.y, rect.width, 3), RarityInfo.DisplayColor(module.rarity));
-                GUI.Label(rect, def.displayName + "\n" + module.rarity + "  L" + module.level, smallCenter);
+                HudDraw.Fill(rect, Faceplate.Tw0);
+                HudDraw.Fill(new Rect(rect.x, rect.y, 4, rect.height), Faceplate.RarityColor(module.rarity));
+                if (weapon.SignalStages)
+                    HudDraw.Fill(new Rect(rect.xMax - 7, rect.y + 4, 4, 4), ModuleColor(module.kind));
+                GUI.Label(new Rect(rect.x + 10, rect.y + 3, rect.width - 14, 16), def.displayName.ToUpper(), header);
+                GUI.Label(new Rect(rect.x + 10, rect.y + 19, rect.width - 14, 14), module.rarity + " · L" + module.level, meta);
+                HudDraw.Outline(rect, hot ? DropOk : Faceplate.Tw3);
             }
             else {
-                HudDraw.Fill(rect, new Color(0f, 0f, 0f, 0.35f));
+                HudDraw.Fill(rect, new Color(Faceplate.Tw0.r, Faceplate.Tw0.g, Faceplate.Tw0.b, 0.45f));
+                HudDraw.Outline(rect, hot ? DropOk : Faceplate.Tw2);
             }
-            HudDraw.Outline(rect, hot ? DropOk : Dim);
 
             if (module != null && e.type == EventType.MouseDown && rect.Contains(e.mousePosition)) {
                 if (e.button == 0) {
@@ -763,15 +781,16 @@ public class RackHUD : MonoBehaviour
             return;
         ModuleDef def = weapon.Tuning.GetModule(module.kind);
         Rect rect = new Rect(mouse.x - 50, mouse.y - 14, 100, 28);
-        HudDraw.Fill(rect, ModuleColor(module.kind));
-        HudDraw.Outline(rect, RarityInfo.DisplayColor(module.rarity), 2f);
-        GUI.Label(rect, def.displayName, smallCenter);
+        Faceplate.Panel(rect, true, false);
+        HudDraw.Fill(new Rect(rect.x + 2, rect.y + 2, 4, rect.height - 4), Faceplate.RarityColor(module.rarity));
+        GUI.Label(new Rect(rect.x + 12, rect.y, rect.width - 14, rect.height), def.displayName.ToUpper(), header);
     }
 
     // ---------------------------------------------------------------- dev panel
 
     void DrawDevPanel(Rect area) {
-        GUILayout.BeginArea(area, GUI.skin.box);
+        Faceplate.Panel(area);
+        GUILayout.BeginArea(Faceplate.Inset(area, 12f));
         GUILayout.Label("DEV (" + devKey + ")", header);
         bool stages = GUILayout.Toggle(weapon.SignalStages, " Signal Stages rules (5 slots)", toggle);
         if (stages != weapon.SignalStages)
@@ -914,23 +933,27 @@ public class RackHUD : MonoBehaviour
 
     // A button lit while on; true when clicked
     bool Check(Rect rect, bool on, string label) {
-        Color previous = GUI.backgroundColor;
-        if (on)
-            GUI.backgroundColor = new Color(0.4f, 1f, 0.9f);
-        bool clicked = GUI.Button(rect, label, button);
-        GUI.backgroundColor = previous;
-        return clicked;
+        return GUI.Button(rect, label, on ? buttonLit : button);
     }
 
     void EnsureStyles() {
         if (small != null)
             return;
-        small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-        smallCenter = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
-        tiny = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
-        button = new GUIStyle(GUI.skin.button) { fontSize = 11 };
-        toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 11 };
-        header = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold };
-        chip = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        small = Faceplate.Label(11, Faceplate.Br5);
+        smallCenter = Faceplate.Label(11, Faceplate.Tw5, TextAnchor.MiddleCenter, true);
+        tiny = Faceplate.Label(11, Faceplate.Tw6, TextAnchor.UpperLeft, true);
+        button = Faceplate.Button(11);
+        buttonLit = Faceplate.Button(11, true);
+        toggle = Faceplate.Toggle(11);
+        header = Faceplate.Label(13, Faceplate.Br5);
+        chip = Faceplate.Label(12, Faceplate.Br5);
+        meta = Faceplate.Label(11, Faceplate.Tw6);
+        knobLabel = Faceplate.Label(10, Faceplate.Br5, TextAnchor.MiddleCenter);
+        knobValue = Faceplate.Readout(12, Faceplate.Le3, TextAnchor.MiddleCenter);
+        knobValueLfo = Faceplate.Readout(12, Faceplate.Pa2, TextAnchor.MiddleCenter);
+        statName = Faceplate.Readout(10, Faceplate.Tw5);
+        statValue = Faceplate.Readout(11, Faceplate.Le3);
+        lcdText = Faceplate.Readout(12, Faceplate.Le3);
+        flash = Faceplate.Label(14, Faceplate.Pe2);
     }
 }

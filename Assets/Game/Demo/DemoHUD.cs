@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Practice-scene overlay (IMGUI, so the scene needs no UI prefabs): the controls help box
-// and a "Show HUD" checkbox in the bottom-right corner (also on H). The synth, its rack
-// and the tone readout live in the always-on RackHUD strip.
+// Practice-scene overlay (IMGUI, Faceplate kit, so the scene needs no UI prefabs): the controls
+// help plate and a "Show HUD" switch in the bottom-right corner (also on H). The synth, its
+// rack and the tone readout live in the always-on RackHUD strip.
 public class DemoHUD : MonoBehaviour
 {
     [SerializeField] EnvelopeWeapon weapon;
@@ -18,7 +18,7 @@ public class DemoHUD : MonoBehaviour
     TrainingDummy[] dummies;
     Rect hudToggleScreenRect;  // GUI space (y down), unscaled pixels
     bool clickBlocked;
-    GUIStyle smallLabel, headerLabel, toggleStyle;
+    GUIStyle smallLabel, headerLabel, switchStyle, switchLabel;
 
     void Awake() {
         if (weapon == null)
@@ -59,16 +59,14 @@ public class DemoHUD : MonoBehaviour
     }
 
     // Layout is authored for a 1600x900 view and scaled to fit
-    const float RefWidth = 1600f, RefHeight = 900f;
-    const float Margin = 12f, Pad = 8f, HelpWidth = 360f;
-    static readonly GUIContent TempContent = new GUIContent();
+    const float Margin = 12f, Pad = 12f, HelpWidth = 380f;
 
     void OnGUI() {
         if (weapon == null)
             return;
         EnsureStyles();
 
-        float scale = Mathf.Clamp(Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight), 0.7f, 3f);
+        float scale = Faceplate.GuiScale();
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         float width = Screen.width / scale;
         float height = Screen.height / scale;
@@ -81,12 +79,13 @@ public class DemoHUD : MonoBehaviour
     }
 
     Rect DrawHudToggle(float width, float height) {
-        string text = " Show HUD (" + toggleHudKey + ")";
-        TempContent.text = text;
-        Vector2 size = toggleStyle.CalcSize(TempContent) + new Vector2(12f, 6f);
-        Rect area = new Rect(width - size.x - Margin, height - size.y - Margin, size.x, size.y);
-        GUI.Box(area, GUIContent.none);
-        showHud = GUI.Toggle(new Rect(area.x + 6, area.y + 3, size.x - 12, size.y - 6), showHud, text, toggleStyle);
+        string text = "SHOW HUD (" + toggleHudKey + ")";
+        float w = HudDraw.TextWidth(switchLabel, text) + 40f;
+        Rect area = new Rect(width - w - Margin, height - 30f - Margin, w, 30f);
+        if (GUI.Button(area, "", switchStyle))
+            showHud = !showHud;
+        Faceplate.Led(new Rect(area.x + 10f, area.center.y - 4f, 8f, 8f), Faceplate.Le3, showHud);
+        GUI.Label(new Rect(area.x + 26f, area.y, w - 30f, area.height), text, switchLabel);
         return area;
     }
 
@@ -104,12 +103,14 @@ public class DemoHUD : MonoBehaviour
         lines.AddRange(extraHelp);
 
         float inner = width - Pad * 2;
-        float h = Pad * 2 + HudDraw.TextHeight(headerLabel, helpTitle, inner);
+        float h = Pad * 2 + 26f;
         foreach (var line in lines)
             h += HudDraw.TextHeight(smallLabel, line, inner);
 
-        GUI.Box(new Rect(x, top, width, h), GUIContent.none);
-        float y = HudDraw.Text(x + Pad, top + Pad, inner, helpTitle, headerLabel);
+        Faceplate.Panel(new Rect(x, top, width, h));
+        Faceplate.Engraved(new Rect(x + Pad + 6f, top + Pad - 2f, inner, 20f), helpTitle.ToUpper(), headerLabel);
+        HudDraw.Fill(new Rect(x + Pad, top + Pad + 21f, inner, 1f), Faceplate.Br1);
+        float y = top + Pad + 26f;
         foreach (var line in lines)
             y = HudDraw.Text(x + Pad, y, inner, line, smallLabel);
     }
@@ -117,8 +118,9 @@ public class DemoHUD : MonoBehaviour
     void EnsureStyles() {
         if (smallLabel != null)
             return;
-        smallLabel = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-        headerLabel = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, wordWrap = true };
-        toggleStyle = new GUIStyle(GUI.skin.toggle) { fontSize = 12 };
+        smallLabel = Faceplate.Label(12, Faceplate.Tw7, TextAnchor.UpperLeft, true);
+        headerLabel = Faceplate.Label(14, Faceplate.Br5);
+        switchStyle = Faceplate.Button(12);
+        switchLabel = Faceplate.Label(12, Faceplate.Br5);
     }
 }

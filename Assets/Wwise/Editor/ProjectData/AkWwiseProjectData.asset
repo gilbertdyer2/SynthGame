@@ -24,7 +24,7 @@ MonoBehaviour:
     ParentPath: Virtual Acoustics/Default Work Unit
     guid: f32ebd0a68e3f44881c65bee42618a7e
     GuidInternal: 
-    m_lastTime: -8584082969614394316
+    m_lastTime: -8584063926092306486
     List: []
   AuxBusWwu:
   - PhysicalPath: Master-Mixer Hierarchy/Default Work Unit.wwu
@@ -38,7 +38,7 @@ MonoBehaviour:
     ParentPath: Master-Mixer Hierarchy/Default Work Unit
     guid: 45cf481a1b1e414b8c49292dd0a60d03
     GuidInternal: 
-    m_lastTime: -8584076914646104534
+    m_lastTime: -8584063926092711619
     List:
     - name: FX_Slot1
       guid: 1c2c54e9944853488bed2e958ee6fdbc
@@ -126,7 +126,7 @@ MonoBehaviour:
     ParentPath: SoundBanks/Default Work Unit
     guid: fce79b4e54767348b089a103b7ca44f9
     GuidInternal: 
-    m_lastTime: -8584076914646071991
+    m_lastTime: -8584063926092314734
     List:
     - name: Main
       guid: a08a01d3551a6241928edd825b04b56c
@@ -154,7 +154,7 @@ MonoBehaviour:
     ParentPath: Events/Default Work Unit
     guid: 86581dfd44adfe41beb41219e283ee46
     GuidInternal: 
-    m_lastTime: -8584082969614664506
+    m_lastTime: -8584063926092767106
     List:
     - name: FXSynth_Play
       guid: d4cfb9064d03f7488f024b1984e92eb8
@@ -417,7 +417,7 @@ MonoBehaviour:
     ParentPath: Game Parameters/Default Work Unit
     guid: 21f5905c9cec544592fc1de59bcf967e
     GuidInternal: 
-    m_lastTime: -8584076914646132999
+    m_lastTime: -8584063926092763434
     List:
     - name: FX_S1_K1
       guid: df9f209b63cce549ba4231391e50f194
@@ -1235,7 +1235,7 @@ MonoBehaviour:
     ParentPath: States/Default Work Unit
     guid: 7bd6f1d86a982340aa3e202c9d8cfb5f
     GuidInternal: 
-    m_lastTime: -8584082969614397929
+    m_lastTime: -8584063926092311086
     List: []
   SwitchWwu:
   - PhysicalPath: Switches/Default Work Unit.wwu
@@ -1249,7 +1249,7 @@ MonoBehaviour:
     ParentPath: Switches/Default Work Unit
     guid: d5d2dcda24b24b499f1b0f4d5aaa9541
     GuidInternal: 
-    m_lastTime: -8584082969614396725
+    m_lastTime: -8584063926092309851
     List: []
   TriggerWwu:
   - PhysicalPath: Triggers/Default Work Unit.wwu
@@ -1263,7 +1263,7 @@ MonoBehaviour:
     ParentPath: Triggers/Default Work Unit
     guid: e7ec853ea14c80428675715b36e71baf
     GuidInternal: 
-    m_lastTime: -8584082969614395546
+    m_lastTime: -8584063926092308458
     List: []
   ExpandedFileSystemItemIds: 
   ExpandedWaapiItemIds: 0b0000000c000000

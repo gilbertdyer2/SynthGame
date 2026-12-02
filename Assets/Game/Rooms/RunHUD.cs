@@ -1,18 +1,17 @@
 using UnityEngine;
 
-// Run overlay (IMGUI, like the practice HUD): health, dash readiness, room / wave,
-// death and run-complete screens, and the fade used between rooms.
+// Run overlay (IMGUI, Faceplate kit): a health plate with an LED ladder and the dash LEDs at
+// the top centre, the wave readout on an LCD strip under it, the death / run-complete plate,
+// and the fade used between rooms. Room numbers and names aren't shown during play.
 public class RunHUD : MonoBehaviour
 {
     [SerializeField] RunManager run;
     [SerializeField] PlayerController player;
 
-    const float RefWidth = 1600f, RefHeight = 900f;
-    static readonly Color HealthColor = new Color(0.9f, 0.25f, 0.3f);
-    static readonly Color HealthBack = new Color(0f, 0f, 0f, 0.6f);
-    static readonly Color DashColor = new Color(0.45f, 0.9f, 1f);
+    const float PlateWidth = 380f, PlateHeight = 74f, Top = 12f;
+    const int Segments = 20, DashSegments = 6;
 
-    GUIStyle label, title, big;
+    GUIStyle title, readout, readoutDim, status, big, detail, heal;
     float shownHealth = -1f;
 
     void Awake() {
@@ -27,92 +26,111 @@ public class RunHUD : MonoBehaviour
             return;
         EnsureStyles();
 
-        float scale = Mathf.Clamp(Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight), 0.7f, 3f);
+        float scale = Faceplate.GuiScale();
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         float width = Screen.width / scale;
         float height = Screen.height / scale;
 
-        DrawHealth(width);
-        DrawRoomInfo(width);
+        Rect plate = new Rect(Mathf.Round(width * 0.5f - PlateWidth * 0.5f), Top, PlateWidth, PlateHeight);
+        DrawHealth(plate);
+        DrawWaveStrip(new Rect(plate.center.x - 130f, plate.yMax + 8f, 260f, 22f));
         DrawCenterMessage(width, height);
 
-        if (run.Fade > 0f) {
-            Color previous = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, run.Fade);
-            GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.whiteTexture);
-            GUI.color = previous;
-        }
+        if (run.Fade > 0f)
+            HudDraw.Fill(new Rect(0, 0, width, height), new Color(0f, 0f, 0f, run.Fade));
     }
 
-    void DrawHealth(float width) {
+    void DrawHealth(Rect plate) {
         Health health = player.Health;
         if (health == null)
             return;
         float fraction = Mathf.Clamp01(health.Current / health.Max);
-        // The white "recent damage" chunk drains toward the real value
+        // Recently lost segments flash and drain toward the real value
         shownHealth = shownHealth < 0f ? fraction : Mathf.MoveTowards(shownHealth, fraction, Time.unscaledDeltaTime * 0.6f);
         if (fraction > shownHealth)
             shownHealth = fraction;
 
-        Rect bar = new Rect(width * 0.5f - 170, 14, 340, 20);
-        Fill(bar.x - 3, bar.y - 3, bar.width + 6, bar.height + 6, HealthBack);
-        Fill(bar.x, bar.y, bar.width * shownHealth, bar.height, new Color(1f, 1f, 1f, 0.8f));
-        Fill(bar.x, bar.y, bar.width * fraction, bar.height, HealthColor);
-        GUI.Label(bar, Mathf.CeilToInt(Mathf.Max(0f, health.Current)) + " / " + health.Max.ToString("0"), label);
+        Faceplate.Panel(plate);
+        float x = plate.x + 14f, right = plate.xMax - 14f;
+        Faceplate.Engraved(new Rect(x, plate.y + 6f, 120f, 18f), "HEALTH", title);
 
+        string number = Mathf.CeilToInt(Mathf.Max(0f, health.Current)).ToString();
+        string max = " / " + health.Max.ToString("0");
+        float nw = HudDraw.TextWidth(readout, number);
+        float numberWidth = nw + HudDraw.TextWidth(readoutDim, max) + 12f;
+        Rect lcd = new Rect(right - numberWidth, plate.y + 6f, numberWidth, 18f);
+        Faceplate.Lcd(lcd);
+        GUI.Label(new Rect(lcd.x + 6f, lcd.y, nw, lcd.height), number, readout);
+        GUI.Label(new Rect(lcd.x + 6f + nw, lcd.y, lcd.width, lcd.height), max, readoutDim);
         if (Time.time - run.LastHealTime < 1.5f)
-            GUI.Label(new Rect(bar.xMax + 8, bar.y, 80, bar.height), "+" + run.LastHeal.ToString("0"), label);
+            GUI.Label(new Rect(lcd.x - 60f, lcd.y, 54f, lcd.height), "+" + run.LastHeal.ToString("0"), heal);
 
-        // Dash pip
-        Rect dash = new Rect(width * 0.5f - 40, bar.yMax + 8, 80, 6);
-        Fill(dash.x - 2, dash.y - 2, dash.width + 4, dash.height + 4, HealthBack);
+        Faceplate.VuLadder(new Rect(x, plate.y + 28f, right - x, 22f), fraction, shownHealth, Segments);
+
+        // Dash: a row of jade LEDs that fill as it recharges
         float ready = player.DashCooldown01;
-        Fill(dash.x, dash.y, dash.width * ready, dash.height, ready >= 1f ? DashColor : new Color(DashColor.r, DashColor.g, DashColor.b, 0.45f));
+        Faceplate.Engraved(new Rect(x, plate.y + 53f, 50f, 16f), "DASH", status);
+        for (int i = 0; i < DashSegments; i++) {
+            var led = new Rect(x + 44f + i * 18f, plate.y + 58f, 14f, 6f);
+            bool on = (i + 1f) / DashSegments <= ready + 0.001f;
+            Faceplate.Led(led, ready >= 1f ? Faceplate.Jade : Faceplate.Le1, on);
+        }
     }
 
-    void DrawRoomInfo(float width) {
+    void DrawWaveStrip(Rect strip) {
         Room room = run.CurrentRoom;
         if (room == null)
             return;
-        string text;
         bool safe = room.WaveCount == 0;
-        if (safe)
-            text = room.DisplayName;
-        else
-            text = "Room " + run.CombatIndex + " / " + run.CombatRoomCount + "  ·  " + room.DisplayName;
-
-        string status = "";
+        string text = "";
         switch (room.State) {
-            case Room.Phase.Starting: status = "Get ready..."; break;
-            case Room.Phase.Fighting:
-                status = "Wave " + (room.WaveIndex + 1) + " / " + room.WaveCount + "   ·   " + room.AliveCount + " left";
-                break;
+            case Room.Phase.Starting: text = "GET READY"; break;
+            case Room.Phase.Fighting: text = "WAVE " + (room.WaveIndex + 1) + "/" + room.WaveCount + "  ·  " + room.AliveCount + " LEFT"; break;
             case Room.Phase.Cleared:
-                status = safe ? "Exit is open  →" : run.IsLastRoom ? "Cleared! Take the exit to finish  →" : "Room cleared  ·  exit is open  →";
+                text = safe ? "EXIT OPEN  →" : run.IsLastRoom ? "CLEARED  ·  TAKE THE EXIT TO FINISH  →" : "CLEARED  ·  EXIT OPEN  →";
                 break;
         }
-        GUI.Label(new Rect(width * 0.5f - 300, 54, 600, 22), text, title);
-        GUI.Label(new Rect(width * 0.5f - 300, 76, 600, 20), status, label);
+        if (text.Length == 0)
+            return;
+
+        int pips = safe ? 0 : room.WaveCount;
+        float textWidth = HudDraw.TextWidth(readout, text);
+        float w = textWidth + 20f + (pips > 0 ? pips * 14f + 8f : 0f);
+        var rect = new Rect(Mathf.Round(strip.center.x - w * 0.5f), strip.y, Mathf.Round(w), strip.height);
+        HudDraw.Fill(new Rect(rect.x, rect.y + 2f, rect.width, rect.height), new Color(0f, 0f, 0f, 0.5f));
+        HudDraw.Fill(rect, Faceplate.Br3);
+        Faceplate.Lcd(Faceplate.Inset(rect, 1f));
+        GUI.Label(new Rect(rect.x + 10f, rect.y, textWidth + 4f, rect.height), text, readout);
+        for (int i = 0; i < pips; i++) {
+            bool done = room.State == Room.Phase.Cleared || i < room.WaveIndex;
+            bool current = room.State == Room.Phase.Fighting && i == room.WaveIndex;
+            var pip = new Rect(rect.x + 18f + textWidth + i * 14f, rect.center.y - 4f, 8f, 8f);
+            Faceplate.Led(pip, current ? Faceplate.Br5 : Faceplate.Le3, done || current);
+        }
     }
 
     void DrawCenterMessage(float width, float height) {
-        string heading = null, detail = null;
+        string heading = null, text = null;
         if (run.State == RunManager.Phase.Dead) {
             heading = "YOU DIED";
-            detail = "Reached room " + run.CombatIndex + " / " + run.CombatRoomCount + " in " + FormatTime(run.RunTime) +
-                     "\nPress " + run.RestartKey + " to restart";
+            text = "Reached room " + run.CombatIndex + " / " + run.CombatRoomCount + " in " + FormatTime(run.RunTime) +
+                   "\nPress " + run.RestartKey + " to restart";
         }
         else if (run.State == RunManager.Phase.Complete) {
             heading = "RUN COMPLETE";
-            detail = "All " + run.CombatRoomCount + " rooms in " + FormatTime(run.RunTime) +
-                     "\nPress " + run.RestartKey + " to play again";
+            text = "All " + run.CombatRoomCount + " rooms in " + FormatTime(run.RunTime) +
+                   "\nPress " + run.RestartKey + " to play again";
         }
         if (heading == null)
             return;
 
-        Fill(0, height * 0.5f - 70, width, 140, new Color(0f, 0f, 0f, 0.65f));
-        GUI.Label(new Rect(0, height * 0.5f - 60, width, 60), heading, big);
-        GUI.Label(new Rect(0, height * 0.5f + 4, width, 50), detail, title);
+        HudDraw.Fill(new Rect(0, 0, width, height), new Color(Faceplate.Tw0.r, Faceplate.Tw0.g, Faceplate.Tw0.b, 0.45f));
+        var plate = new Rect(Mathf.Round(width * 0.5f - 280f), Mathf.Round(height * 0.5f - 90f), 560f, 170f);
+        Faceplate.Panel(plate);
+        Faceplate.Engraved(new Rect(plate.x, plate.y + 18f, plate.width, 56f), heading, big);
+        var lcd = new Rect(plate.x + 40f, plate.y + 92f, plate.width - 80f, 56f);
+        Faceplate.Lcd(lcd);
+        GUI.Label(lcd, text, detail);
     }
 
     static string FormatTime(float seconds) {
@@ -120,18 +138,15 @@ public class RunHUD : MonoBehaviour
         return (total / 60) + ":" + (total % 60).ToString("00");
     }
 
-    static void Fill(float x, float y, float w, float h, Color color) {
-        Color previous = GUI.color;
-        GUI.color = color;
-        GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
-        GUI.color = previous;
-    }
-
     void EnsureStyles() {
-        if (label != null)
+        if (title != null)
             return;
-        label = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-        title = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-        big = new GUIStyle(GUI.skin.label) { fontSize = 40, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        title = Faceplate.Label(14, Faceplate.Br5);
+        status = Faceplate.Label(11, Faceplate.Br5);
+        readout = Faceplate.Readout(15, Faceplate.Le3);
+        readoutDim = Faceplate.Readout(15, Faceplate.Le1);
+        heal = Faceplate.Readout(15, Faceplate.Le4, TextAnchor.MiddleRight);
+        big = Faceplate.Label(40, Faceplate.Br6, TextAnchor.MiddleCenter);
+        detail = Faceplate.Readout(17, Faceplate.Le3, TextAnchor.MiddleCenter);
     }
 }

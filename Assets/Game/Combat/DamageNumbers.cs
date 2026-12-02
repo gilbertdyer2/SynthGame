@@ -14,8 +14,6 @@ public class DamageNumbers : MonoBehaviour
     [SerializeField] float maxMergeAge = 0.5f;
     [SerializeField] float fontSize = 5f;
     [SerializeField] float critFontSize = 7f;
-    [SerializeField] Color normalColor = Color.white;
-    [SerializeField] Color critColor = new Color(1f, 0.82f, 0.2f);
     [SerializeField] float heightAboveTarget = 0.9f;
 
     class Popup
@@ -109,7 +107,8 @@ public class DamageNumbers : MonoBehaviour
         int shown = Mathf.Max(1, Mathf.RoundToInt(popup.amount));
         popup.text.text = popup.crit ? shown + "!" : shown.ToString();
         popup.text.fontSize = (popup.crit ? critFontSize : fontSize) * (popup.echo ? 0.75f : 1f);
-        popup.text.color = popup.tint ?? (popup.crit ? critColor : normalColor);
+        // Faceplate colours: pale brass, crits in bright LCD green
+        popup.text.color = popup.tint ?? (popup.crit ? Faceplate.Le4 : Faceplate.Br6);
         // Restart the pop so merged hits still read as new impacts
         popup.text.transform.localScale = Vector3.one * 1.4f;
     }

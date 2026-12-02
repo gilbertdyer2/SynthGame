@@ -331,8 +331,11 @@ public abstract class Enemy : MonoBehaviour
         frame.localPosition = View.Up * healthBarHeight;
         healthBar = new GameObject("Health Bar").transform;
         healthBar.SetParent(frame, false);
-        RuntimeArt.CreateSprite("Back", RuntimeArt.Square, new Color(0f, 0f, 0f, 0.6f), new Vector2(healthBarWidth + 0.06f, 0.16f), 30, healthBar);
-        healthFill = RuntimeArt.CreateSprite("Fill", RuntimeArt.Square, new Color(0.95f, 0.3f, 0.3f), new Vector2(healthBarWidth, 0.1f), 31, healthBar);
+        RuntimeArt.CreateSprite("Back", RuntimeArt.Square, new Color(Faceplate.Tw0.r, Faceplate.Tw0.g, Faceplate.Tw0.b, 0.85f), new Vector2(healthBarWidth + 0.08f, 0.18f), 30, healthBar);
+        healthFill = RuntimeArt.CreateSprite("Fill", RuntimeArt.Square, Faceplate.Rose, new Vector2(healthBarWidth, 0.1f), 31, healthBar);
+        // Dark ticks split the bar into LED segments (Faceplate look)
+        for (int i = 1; i < 8; i++)
+            RuntimeArt.CreateSprite("Tick", RuntimeArt.Square, Faceplate.Tw0, new Vector2(0.03f, 0.12f), 32, healthBar).transform.localPosition = new Vector3(-healthBarWidth * 0.5f + healthBarWidth * i / 8f, 0f, 0f);
         healthBar.gameObject.SetActive(false);
     }
 
