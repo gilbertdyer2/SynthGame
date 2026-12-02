@@ -24,7 +24,7 @@ public class DamagePool : MonoBehaviour
 
     public static DamagePool Spawn(Vector2 position, float radius, float totalDamage, float seconds, Color color, GameObject owner) {
         var renderer = RuntimeArt.CreateSprite("Reverb Pool", RuntimeArt.Circle, color, Vector2.one * radius * 2f, 1);
-        renderer.transform.position = position;
+        renderer.transform.position = Ground.On(position);
         var pool = renderer.gameObject.AddComponent<DamagePool>();
         int ticks = Mathf.Max(1, Mathf.RoundToInt(seconds / TickInterval));
         pool.radius = radius;

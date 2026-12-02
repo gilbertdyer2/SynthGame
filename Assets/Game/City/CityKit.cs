@@ -12,6 +12,8 @@ public enum EnemyKind { Grunt, Flyer, Shooter, Stomper, Mech }
 [Serializable]
 public class TierLook
 {
+    [Tooltip("Name of the CityKit palette to light with (empty = the kit's default, Mountain City)")]
+    public string palette = "";
     [Tooltip("Ramp steps per doubling of brightness")]
     public float rampK = 1.7f;
     [Tooltip("Shifts everything lighter (+) or darker (-) along the ramps")]
@@ -56,7 +58,7 @@ public class CityKit : ScriptableObject
 {
     public const string ResourcePath = "SynthGame/CityKit";
     public const int TileSize = 16;
-    public const int AtlasTiles = 16;
+    public const int AtlasTiles = 32;   // slots per atlas row (32 x 32 slots of 16 x 16 texels)
     public const int LutSteps = 16;       // columns: ramp shift -8 .. +7
     public const int LutRows = 64;
     // Two LUT rows past the lookbook's 50 colours: the attack-warning reds (rose neon blended
@@ -73,6 +75,73 @@ public class CityKit : ScriptableObject
         public string name;
         public string note;
         public int[] indices;
+    }
+
+    // Another set of colours over the same 50 names and ramps (e.g. the Room Kit's Soft Stone);
+    // a TierLook picks one by name and the ramp LUT is built from it
+    [Serializable]
+    public class Palette
+    {
+        public string name;
+        public Color32[] colors = new Color32[0];
+        public byte[] darker = new byte[0];
+        public byte[] lighter = new byte[0];
+        public bool[] emissive = new bool[0];
+    }
+
+    // Room Kit time of day (tools/room_kit/looks.js TIMES). Colours are palette indices; the
+    // sun is in room space (x, y on the ground, z up), already mirrored from the mock's axes.
+    [Serializable]
+    public class TimeOfDay
+    {
+        public string name;
+        public string label;
+        public Vector3 sun;
+        public Vector3 sunColor;
+        public Vector3 ambient;
+        [Tooltip("Palette indices, top of the sky to the bottom")]
+        public int[] sky = new int[0];
+        public float stars;
+        public int fogColor;
+        [Tooltip("How strongly lamps burn (0 = off by day)")]
+        public float lamps;
+        [Tooltip("Share of windows lit")]
+        public float lit;
+        [Tooltip("Palette indices of the far city layers, far to near")]
+        public int[] far = new int[0];
+    }
+
+    // Room Kit weather (looks.js WEATHERS): multipliers on the time's light, extra fog, wet / snow
+    [Serializable]
+    public class Weather
+    {
+        public string name;
+        public string label;
+        public float fogA;
+        public float fogKd = 1f;
+        public float ambient = 1f;
+        public float sun = 1f;
+        public bool wet;
+        public float snow;
+    }
+
+    // The Room Kit look's shading numbers (looks.js LOOKS.stone.shade)
+    [Serializable]
+    public class SoftShade
+    {
+        public float k = 1.45f;
+        public float bias = 0.1f;
+        public float tint = 0.7f;
+        public float aoK = 0.85f;
+        public float aoMin = 0.24f;
+        [Tooltip("Per-channel multipliers on ambient (and, at 40%, on the sun)")]
+        public Vector3 light = Vector3.one;
+        [Tooltip("Multiplies all fog")]
+        public float fog = 1f;
+        public float dither = 0.4f;
+        public float sat = 1f;
+        [Tooltip("Lit top edges one ramp step brighter")]
+        public bool edge = true;
     }
 
     [Serializable]
@@ -107,6 +176,8 @@ public class CityKit : ScriptableObject
         [HideInInspector] public byte[] pixels;   // palette indices, 255 = clear, row 0 = top
         [Tooltip("Collision radius when placed as a solid prop (0 = never solid)")]
         public float solidRadius;
+        [Tooltip("Pixels of the 270-line view per sprite pixel (lookbook sprites 2, Room Kit sprites 1)")]
+        public float pixelSize = 2f;
         public bool emissive;
     }
 
@@ -124,6 +195,8 @@ public class CityKit : ScriptableObject
     public byte[] lighter = new byte[0];
     public bool[] emissive = new bool[0];
     public List<Ramp> ramps = new List<Ramp>();
+    [Tooltip("Palettes besides the default (Mountain City) one above, by name")]
+    public List<Palette> palettes = new List<Palette>();
 
     [Header("Content")]
     public List<TileDef> tiles = new List<TileDef>();
@@ -135,6 +208,11 @@ public class CityKit : ScriptableObject
     public GameObject[] enemyPrefabs = new GameObject[5];
     [Tooltip("Rooms of the city run, in order (used by the City Demo scene builder)")]
     public List<RoomLayout> runRooms = new List<RoomLayout>();
+
+    [Header("Room Kit (Soft Stone)")]
+    public List<TimeOfDay> times = new List<TimeOfDay>();
+    public List<Weather> weathers = new List<Weather>();
+    public SoftShade roomKitShade = new SoftShade();
 
     static CityKit instance;
     public static CityKit Default {
@@ -150,6 +228,7 @@ public class CityKit : ScriptableObject
     Dictionary<string, int> blockIndex;
     Texture2D atlas;
     Texture2D lut;
+    readonly Dictionary<string, Texture2D> paletteLuts = new Dictionary<string, Texture2D>();
     Material blockMaterial;
     readonly Dictionary<int, Texture2D> spriteTextures = new Dictionary<int, Texture2D>();
     readonly Dictionary<int, Material> spriteMaterials = new Dictionary<int, Material>();
@@ -164,6 +243,7 @@ public class CityKit : ScriptableObject
         blockIndex = null;
         atlas = null;
         lut = null;
+        paletteLuts.Clear();
         blockMaterial = null;
         spriteTextures.Clear();
         spriteMaterials.Clear();
@@ -188,29 +268,67 @@ public class CityKit : ScriptableObject
 
     public Color32 ColorOf(int index) => index >= 0 && index < colors.Length ? colors[index] : new Color32(0, 0, 0, 0);
 
+    public const string DefaultPalette = "Mountain City";
+
     // Row = palette index, column = ramp shift + 8. Emissive rows don't shift and carry
     // alpha 1 so the shader skips lighting and fog for them.
     public Texture2D Lut {
         get {
-            if (lut == null) {
-                lut = new Texture2D(LutSteps, LutRows, TextureFormat.RGBA32, false, true) {
-                    name = "City Ramp LUT", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
-                };
-                var pixels = new Color32[LutSteps * LutRows];
-                for (int row = 0; row < LutRows; row++) {
-                    bool extra = row >= WarningDark && row < WarningDark + Extras.Length;
-                    bool glows = extra || row < emissive.Length && emissive[row];
-                    for (int column = 0; column < LutSteps; column++) {
-                        Color32 c = extra ? Extras[row - WarningDark] : ColorOf(glows ? row : Shift(row, column - LutSteps / 2));
-                        c.a = (byte)(glows ? 255 : 0);
-                        pixels[row * LutSteps + column] = c;
-                    }
-                }
-                lut.SetPixels32(pixels);
-                lut.Apply(false, false);
-            }
+            if (lut == null)
+                lut = BuildLut(DefaultPalette, colors, darker, lighter, emissive);
             return lut;
         }
+    }
+
+    // The named palette (null when the name is empty, the default's or unknown)
+    public Palette PaletteNamed(string name) =>
+        string.IsNullOrEmpty(name) || name == DefaultPalette ? null : palettes.Find(p => p != null && p.name == name);
+
+    // The ramp LUT of a palette by name; empty, the default's name or an unknown name give the default
+    public Texture2D LutFor(string palette) {
+        Palette p = PaletteNamed(palette);
+        if (p == null)
+            return Lut;
+        if (paletteLuts.TryGetValue(p.name, out Texture2D texture) && texture != null)
+            return texture;
+        texture = BuildLut(p.name, p.colors, p.darker, p.lighter, p.emissive);
+        paletteLuts[p.name] = texture;
+        return texture;
+    }
+
+    // A colour of a named palette (the default palette's when the name is empty or unknown)
+    public Color32 ColorOf(int index, string palette) {
+        Palette p = PaletteNamed(palette);
+        if (p == null)
+            return ColorOf(index);
+        return index >= 0 && index < p.colors.Length ? p.colors[index] : new Color32(0, 0, 0, 0);
+    }
+
+    static Texture2D BuildLut(string name, Color32[] cols, byte[] dark, byte[] light, bool[] glow) {
+        var texture = new Texture2D(LutSteps, LutRows, TextureFormat.RGBA32, false, true) {
+            name = "City Ramp LUT (" + name + ")", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
+        };
+        int Step(int index, int steps) {
+            if (index < 0 || index >= cols.Length)
+                return 0;
+            for (; steps < 0; steps++) index = index < dark.Length ? dark[index] : index;
+            for (; steps > 0; steps--) index = index < light.Length ? light[index] : index;
+            return index;
+        }
+        var pixels = new Color32[LutSteps * LutRows];
+        for (int row = 0; row < LutRows; row++) {
+            bool extra = row >= WarningDark && row < WarningDark + Extras.Length;
+            bool glows = extra || row < glow.Length && glow[row];
+            for (int column = 0; column < LutSteps; column++) {
+                int shifted = glows ? row : Step(row, column - LutSteps / 2);
+                Color32 c = extra ? Extras[row - WarningDark] : shifted >= 0 && shifted < cols.Length ? cols[shifted] : new Color32(0, 0, 0, 0);
+                c.a = (byte)(glows ? 255 : 0);
+                pixels[row * LutSteps + column] = c;
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, false);
+        return texture;
     }
 
     // GIMP / Aseprite palette
@@ -425,4 +543,51 @@ public class CityKit : ScriptableObject
     }
 
     public TierPreset Tier(string name) => tiers.Find(t => t.name == name);
+
+    // ---------------------------------------------------------------- Room Kit looks
+
+    public TimeOfDay TimeNamed(string name) => times.Find(t => t.name == name);
+    public Weather WeatherNamed(string name) => weathers.Find(w => w.name == name);
+
+    // A TierLook for the Room Kit's look at a time of day and weather, mapped from the mock's
+    // shading (tools/room_kit/scenes.js renderMsg + eng.js shade) as far as TierLook allows.
+    // Unknown names fall back to the first time / clear weather. Wet and snow are left to the caller.
+    public TierLook ComposeLook(string palette, string time, string weather) {
+        TimeOfDay t = TimeNamed(time) ?? (times.Count > 0 ? times[0] : new TimeOfDay { sun = new Vector3(0.3f, 0.3f, 0.8f), sunColor = Vector3.one, ambient = Vector3.one * 0.5f });
+        Weather w = WeatherNamed(weather) ?? new Weather();
+        SoftShade s = roomKitShade ?? new SoftShade();
+        Vector3 light = s.light;
+        Vector3 sunLift = Vector3.one + (light - Vector3.one) * 0.4f;
+        float fogK = s.fog;
+        var look = new TierLook {
+            palette = palette ?? "",
+            rampK = s.k,
+            rampBias = s.bias,
+            tint = s.tint,
+            aoMin = s.aoMin,
+            ambient = Vector3.Scale(t.ambient * w.ambient, light),
+            sunColor = Vector3.Scale(t.sunColor * w.sun, sunLift),
+            sunDirection = t.sun.sqrMagnitude > 1e-6f ? t.sun.normalized : new Vector3(0f, 0f, 1f),
+            // Fog is the room view's: base -0.3 (+ half the weather's), a height term from just under
+            // the floor and a weak depth term; the look's fog multiplier scales all of it
+            fogColor = (Color)ColorOf(t.fogColor, palette),
+            fogBase = (-0.3f + w.fogA * 0.5f) * fogK,
+            fogHeight = -0.6f,
+            fogHeightScale = 0.06f * fogK,
+            fogDepth = -30f,
+            fogDepthScale = 0.012f * w.fogKd * fogK,
+            fogMax = 0.85f * fogK,
+            floodHeight = -100f,
+            moteCount = 24,
+        };
+        look.fogColor.a = 1f;
+        var sky = new Color[Mathf.Max(1, t.sky.Length)];
+        for (int i = 0; i < sky.Length; i++) {
+            Color c = t.sky.Length > 0 ? (Color)ColorOf(t.sky[i], palette) : look.fogColor;
+            c.a = 1f;
+            sky[i] = c;
+        }
+        look.sky = sky;
+        return look;
+    }
 }

@@ -87,7 +87,7 @@ public class DamageNumbers : MonoBehaviour
         Popup popup = Take();
         popup.target = target;
         Vector3 basePosition = target != null ? target.position : (Vector3)info.point;
-        basePosition.z = 0f;
+        basePosition.z = Ground.ZAt(basePosition);
         popup.anchor = basePosition + new Vector3(Random.Range(-0.3f, 0.3f), 0f, 0f) + View.ScreenUp(heightAboveTarget);
         popup.amount = info.amount;
         popup.crit = info.isCrit;

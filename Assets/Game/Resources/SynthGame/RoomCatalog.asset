@@ -1,0 +1,832 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c453ca4dae38048af9bb709cda9fbd71, type: 3}
+  m_Name: RoomCatalog
+  m_EditorClassIdentifier: 
+  areas:
+  - id: low
+    name: Low city
+    blurb: 'Street music and jazz: plaster tenements, arcades, stairs worn by buskers.'
+    floor: paving
+    alt: paving
+    trim: stoneTop
+    parapet: plaster
+    retain: retain
+    facades:
+    - facade
+    - facadeDark
+    - facadeBrick
+    roofs:
+    - roofTar
+    - roofTar
+    - roofGarden
+    tree: fig
+    bush: moss
+    time: dusk
+    weather: clear
+    lit: 0.12
+    props:
+    - speakerPole
+    - bin
+    - bike
+    - caseOpen
+    kits:
+    - busker
+    - cafe
+    - laundry
+    - tram
+    density: 0.62
+  - id: terraces
+    name: Market terraces
+    blurb: 'Everyday life stacked up the slope: stalls, crates, laundry lines, warm
+      plaster.'
+    floor: paving
+    alt: boards
+    trim: stoneTop
+    parapet: plasterWarm
+    retain: retain
+    facades:
+    - facadeWarm
+    - facadeWarm
+    - facade
+    roofs:
+    - roofGarden
+    - roofTar
+    tree: fig
+    bush: fern
+    time: morning
+    weather: mist
+    lit: 0.06
+    props:
+    - pot
+    - crate
+    - barrel
+    - bike
+    - lantern
+    kits:
+    - laundry
+    - crates
+    - busker
+    - cafe
+    density: 0.58
+  - id: gardens
+    name: Civic gardens
+    blurb: 'Nicer plazas: gravel walks, hedges, fountains, bandshells, a glasshouse.'
+    floor: gravel
+    alt: paving
+    trim: stoneTop
+    parapet: plaster
+    retain: retain
+    facades:
+    - facade
+    - facadeWarm
+    roofs:
+    - roofGarden
+    - roofGarden
+    - roofTar
+    tree: leaf
+    bush: leaf
+    time: overcast
+    weather: clear
+    lit: 0.05
+    props:
+    - bannerG
+    - pot
+    - chairRow
+    - stand
+    kits:
+    - rehearsal
+    - cafe
+    - garden
+    density: 0.3
+  - id: concert
+    name: Concert district
+    blurb: 'Grand and quiet: marble, colonnades, opera stairs, first snow.'
+    floor: marbleTile
+    alt: stoneTop
+    trim: stoneTop
+    parapet: marble
+    retain: marble
+    facades:
+    - facadeMarble
+    - facadeMarble
+    - facade
+    roofs:
+    - roofTar
+    - roofGarden
+    tree: leaf
+    bush: moss
+    time: overcast
+    weather: snow
+    lit: 0.2
+    props:
+    - bannerV
+    - statue
+    - stand
+    - bannerV
+    kits:
+    - rehearsal
+    - tram
+    - cafe
+    density: 0.45
+  types:
+  - id: plaza
+    name: Plaza
+    enabled: 1
+    cls: 79
+    tension: 0.15
+    length: {x: 16, y: 19}
+    width: {x: 16, y: 19}
+    weight: 3
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: "A neighbourhood square: benches under trees, a fountain or a statue in
+      the middle, the caf\xE9s long shut."
+    play: Space to move and to read big attacks; the centrepiece is the one thing
+      to circle.
+    variants: []
+    variantChance: 0.5
+  - id: terrace
+    name: Long terrace
+    enabled: 1
+    cls: 79
+    tension: 0.3
+    length: {x: 10, y: 12}
+    width: {x: 19, y: 23}
+    weight: 2
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A long shelf on the hillside: planters and benches against the wall behind,
+      a parapet and the view in front.'
+    play: The fight comes along the shelf, so you keep turning to one flank or the
+      other.
+    variants: []
+    variantChance: 0.5
+  - id: court
+    name: Courtyard
+    enabled: 1
+    cls: 77
+    tension: 0.45
+    length: {x: 13, y: 15}
+    width: {x: 13, y: 15}
+    weight: 2
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A courtyard between buildings: shopfronts on two sides, a well, washing
+      on the line.'
+    play: Corners matter; the well is the one thing to put between you and a charge.
+    variants: []
+    variantChance: 0.5
+  - id: street
+    name: Street
+    enabled: 1
+    cls: 77
+    tension: 0.5
+    length: {x: 19, y: 23}
+    width: {x: 10, y: 11}
+    weight: 2
+    areas:
+    - low
+    - terraces
+    - concert
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A climbing street: a road down the middle, kiosks and benches on the
+      pavements.'
+    play: The road is open ground; the pavements hold the clutter.
+    variants: []
+    variantChance: 0.5
+  - id: market
+    name: Market lanes
+    enabled: 1
+    cls: 77
+    tension: 0.5
+    length: {x: 15, y: 18}
+    width: {x: 15, y: 18}
+    weight: 2
+    areas:
+    - terraces
+    - low
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: Stall rows under coloured awnings along the back, crates everywhere, one
+      lane through the middle.
+    play: Enemies shelter behind counters; notes fly over the low ones.
+    variants: []
+    variantChance: 0.5
+  - id: water
+    name: Water court
+    enabled: 1
+    cls: 77
+    tension: 0.4
+    length: {x: 15, y: 17}
+    width: {x: 15, y: 17}
+    weight: 1.5
+    areas:
+    - gardens
+    - low
+    - terraces
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'An old water garden: two channels with footbridges, reeds growing out
+      of the stone.'
+    play: Channels stop your feet but not your notes; fights bunch up at the footbridges.
+    variants: []
+    variantChance: 0.5
+  - id: rooftops
+    name: Rooftops
+    enabled: 1
+    cls: 77
+    tension: 0.55
+    length: {x: 15, y: 17}
+    width: {x: 14, y: 16}
+    weight: 1.5
+    areas:
+    - low
+    - terraces
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'The flat roofs of a block, at different heights, joined by planks: water
+      tanks, AC units, washing.'
+    play: Short drops and planks between roofs; the gaps are where you lose ground.
+    variants: []
+    variantChance: 0.5
+  - id: ledge
+    name: Ledge climb
+    enabled: 1
+    cls: 84
+    tension: 0.85
+    length: {x: 19, y: 22}
+    width: {x: 6, y: 7}
+    weight: 2.5
+    areas: []
+    rise: 3
+    straight: 1
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A narrow walkway climbing along a wall in three short flights, the drop
+      beside you.
+    play: 'The tightest climb: you fight on the steps with nowhere wide to go.'
+    variants: []
+    variantChance: 0.5
+  - id: stairhall
+    name: Stair fight
+    enabled: 1
+    cls: 84
+    tension: 0.7
+    length: {x: 14, y: 16}
+    width: {x: 11, y: 13}
+    weight: 1
+    areas: []
+    rise: 4.5
+    straight: 1
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A grand public stair with two landings and planters at the sides.
+    play: 'Fight upward: the shooter holds the top while the small ones pour down.'
+    variants: []
+    variantChance: 0.5
+  - id: bridge
+    name: Bridge
+    enabled: 1
+    cls: 84
+    tension: 0.6
+    length: {x: 18, y: 22}
+    width: {x: 6, y: 7}
+    weight: 1.5
+    areas: []
+    rise: 0
+    straight: 1
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A footbridge over the gap between two terraces, lamps on the railings.
+    play: Open on both sides and narrow underfoot; flyers love it.
+    variants: []
+    variantChance: 0.5
+  - id: overlook
+    name: Overlook
+    enabled: 1
+    cls: 79
+    tension: 0.05
+    length: {x: 9, y: 11}
+    width: {x: 16, y: 19}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A small terrace at the edge with a bench and a coin telescope pointed
+      at the crown.
+    play: 'No fight: a breath, and a look at where you are going.'
+    variants: []
+    variantChance: 0.5
+  - id: buskers
+    name: Busker's Steps
+    enabled: 1
+    cls: 79
+    tension: 0.25
+    length: {x: 16, y: 18}
+    width: {x: 16, y: 18}
+    weight: 1
+    areas:
+    - low
+    - terraces
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'The busking corner: a low stage, an abandoned upright piano, open cases
+      still holding coins.'
+    play: The stage is a perch at the back; the piano answers your notes.
+    variants: []
+    variantChance: 0.5
+  - id: bandshell
+    name: Bandshell
+    enabled: 1
+    cls: 79
+    tension: 0.2
+    length: {x: 17, y: 19}
+    width: {x: 17, y: 19}
+    weight: 1
+    areas:
+    - gardens
+    - concert
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A shell stage in the park with rows of chairs still facing it.
+    play: The lawn is open; the chairs line the sides.
+    variants: []
+    variantChance: 0.5
+  - id: melody
+    name: Melody door
+    enabled: 1
+    cls: 83
+    tension: 0.1
+    length: {x: 9, y: 10}
+    width: {x: 11, y: 12}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A quiet court with a stone door etched with a melody.
+    play: Echo the melody to open an alcove with a reward. Optional.
+    variants: []
+    variantChance: 0.5
+  - id: safe
+    name: Safe zone
+    enabled: 1
+    cls: 83
+    tension: 0
+    length: {x: 10, y: 11}
+    width: {x: 12, y: 13}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A warm room seen as a cutaway: recording studio, record shop, luthier
+      or glasshouse, with the workbench inside.'
+    play: Never a fight. Rest, retune, and a resident who speaks in notes.
+    variants: []
+    variantChance: 0.5
+  - id: reward
+    name: Reward landing
+    enabled: 1
+    cls: 83
+    tension: 0.1
+    length: {x: 7, y: 8}
+    width: {x: 8, y: 9}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A small landing with the reward on a plinth, a bench and two trees.
+    play: A short breath before the next climb.
+    variants: []
+    variantChance: 0.5
+  - id: miniboss
+    name: Miniboss plaza
+    enabled: 1
+    cls: 79
+    tension: 0.2
+    length: {x: 20, y: 22}
+    width: {x: 20, y: 22}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 1
+    end: 1
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: "The area's main square: a stopped tram, a clock tower base, caf\xE9 tables,
+      planters in a ring."
+    play: The big fight of the area, with room to circle.
+    variants: []
+    variantChance: 0.5
+  - id: amphi
+    name: The amphitheater
+    enabled: 1
+    cls: 79
+    tension: 0.2
+    length: {x: 22, y: 24}
+    width: {x: 24, y: 26}
+    weight: 0
+    areas:
+    - concert
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 1
+    end: 1
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'The open-air amphitheater at the crown: tiers rise behind the stage,
+      the whole city below.'
+    play: The finale, and the last human.
+    variants: []
+    variantChance: 0.5
+  - id: alley
+    name: Alley
+    enabled: 1
+    cls: 84
+    tension: 0.8
+    length: {x: 13, y: 16}
+    width: {x: 5.5, y: 6.5}
+    weight: 2
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A narrow lane between buildings: shopfronts close on one side, a parapet
+      on the other.'
+    play: 'Close quarters: everything comes at you down one line.'
+    variants: []
+    variantChance: 0.5
+  - id: grand
+    name: Grand square
+    enabled: 1
+    cls: 79
+    tension: 0.1
+    length: {x: 25, y: 29}
+    width: {x: 23, y: 27}
+    weight: 0.7
+    areas:
+    - low
+    - gardens
+    - concert
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: "A civic square two screens across: a stopped tram along one side, caf\xE9
+      tables, a clock tower base."
+    play: 'The biggest breath in a stretch: room to run, and the most enemies at
+      once.'
+    variants: []
+    variantChance: 0.5
+  - id: arcade
+    name: Covered arcade
+    enabled: 1
+    cls: 84
+    tension: 0.75
+    length: {x: 16, y: 20}
+    width: {x: 6, y: 7}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 1
+    spawnScale: 1
+    about: 'A covered shopping arcade: shop windows down one side, tiled floor, benches
+      in the middle.'
+    play: A long, narrow fight with the shop windows at your back.
+    variants: []
+    variantChance: 0.5
+  - id: stairwell
+    name: Stairwell
+    enabled: 1
+    cls: 84
+    tension: 0.8
+    length: {x: 11, y: 13}
+    width: {x: 7, y: 8}
+    weight: 1
+    areas: []
+    rise: 3.4
+    straight: 1
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 1
+    spawnScale: 1
+    about: 'A tenement stairwell: tiled walls, a handrail, one flight and a landing.'
+    play: Close quarters on the steps; the fight comes down at you.
+    variants: []
+    variantChance: 0.5
+  - id: backrooms
+    name: Back rooms
+    enabled: 1
+    cls: 84
+    tension: 0.7
+    length: {x: 11, y: 13}
+    width: {x: 10, y: 12}
+    weight: 1
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 1
+    spawnScale: 1
+    about: 'Storerooms behind the shops: partition walls, shelves, crates stacked
+      high.'
+    play: Short sightlines; enemies come round the partitions.
+    variants: []
+    variantChance: 0.5
+  - id: club
+    name: Bar and stage
+    enabled: 1
+    cls: 77
+    tension: 0.55
+    length: {x: 13, y: 15}
+    width: {x: 12, y: 14}
+    weight: 1
+    areas:
+    - low
+    - terraces
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'A bar with a small stage: round tables, the counter along the back wall,
+      lamps still warm.'
+    play: Close and dim. Tables break up the floor, and the stage is a step up in
+      the corner.
+    variants: []
+    variantChance: 0.5
+  - id: shop
+    name: Corner shop
+    enabled: 1
+    cls: 84
+    tension: 0.7
+    length: {x: 11, y: 13}
+    width: {x: 9, y: 10}
+    weight: 1
+    areas:
+    - terraces
+    - low
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'A corner shop: shelves of tins and jars, a counter, crates in the aisle.'
+    play: A short, close fight in the aisles between the counters.
+    variants: []
+    variantChance: 0.5
+  - id: hall
+    name: Assembly hall
+    enabled: 1
+    cls: 79
+    tension: 0.3
+    length: {x: 16, y: 18}
+    width: {x: 15, y: 17}
+    weight: 1
+    areas:
+    - gardens
+    - concert
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'An assembly hall: tall windows, a wooden floor, rows of chairs pushed
+      to the walls.'
+    play: Open and bright inside; the chairs line the edges.
+    variants: []
+    variantChance: 0.5
+  - id: concourse
+    name: Station concourse
+    enabled: 1
+    cls: 79
+    tension: 0.25
+    length: {x: 20, y: 23}
+    width: {x: 15, y: 17}
+    weight: 1
+    areas:
+    - low
+    - concert
+    - terraces
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'A station concourse: a long hall with tall windows, the departure board
+      still up, benches in rows.'
+    play: A big indoor breath; pillars stand only along the walls.
+    variants: []
+    variantChance: 0.5
+  - id: glasshouse
+    name: Glasshouse
+    enabled: 1
+    cls: 77
+    tension: 0.45
+    length: {x: 15, y: 17}
+    width: {x: 13, y: 15}
+    weight: 1
+    areas:
+    - gardens
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 1
+    end: 0
+    hidden: 0
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'An overgrown glasshouse: planting beds, a gravel path, a piano among
+      the palms.'
+    play: The beds stop your feet; the glass roof hides nothing.
+    variants: []
+    variantChance: 0.5
+  - id: landing
+    name: Landing
+    enabled: 1
+    cls: 67
+    tension: 0.3
+    length: {x: 6, y: 7}
+    width: {x: 6.5, y: 7.5}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 0
+    combat: 0
+    end: 0
+    hidden: 1
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: A small flat landing between flights.
+    play: A flat rest between flights.
+    variants: []
+    variantChance: 0.5

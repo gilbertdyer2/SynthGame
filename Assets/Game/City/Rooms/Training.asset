@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Training Room
   tier: Line 2
   look:
+    palette: 
     rampK: 1.65
     rampBias: -0.1
     tint: 0.72

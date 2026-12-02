@@ -143,6 +143,8 @@ public static class CityMockImporter
     static void Import(bool rooms) {
         var mock = JsonUtility.FromJson<Mock>(File.ReadAllText(JsonPath));
         CityKit kit = ImportKit(mock);
+        // The kit was rewritten from the lookbook alone: add the Room Kit's tiles and sprites back
+        RoomKitImporter.ApplyTo(kit);
         if (rooms) {
             Directory.CreateDirectory(RoomFolder);
             var run = new List<RoomLayout>();

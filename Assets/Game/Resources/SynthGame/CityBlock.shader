@@ -2,10 +2,15 @@
 //   uv0     position inside the face's 16 x 16 tile, in texels
 //   uv1     atlas slot, vine amount (0..1), metres below the wall's top, wall height
 //   colour  r = occlusion, g = contact grime (1 at the foot of a wall), b / a = lit roof edges
-// Lighting is the palette-ramp model in CityRamp.hlsl.
+// Lighting is the palette-ramp model in CityRamp.hlsl. _Dissolve (per renderer, a
+// MaterialPropertyBlock) dithers geometry away: the generated city fades the roof and front walls
+// of the building you are in, and the camera-side block of an alley, this way.
 Shader "SynthGame/CityBlock"
 {
-    Properties { }
+    Properties
+    {
+        _Dissolve ("Dissolve", Range(0, 1)) = 0
+    }
 
     SubShader
     {
@@ -13,6 +18,10 @@ Shader "SynthGame/CityBlock"
 
         HLSLINCLUDE
         #include "CityRamp.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+        float _Dissolve;
+        CBUFFER_END
 
         struct Attributes
         {
@@ -60,6 +69,8 @@ Shader "SynthGame/CityBlock"
 
             half4 frag(Varyings i) : SV_Target
             {
+                if (_Dissolve > 0.001)
+                    clip(CityBayer(i.positionWS) - _Dissolve);
                 float3 normal = normalize(i.normalWS);
                 bool top = normal.z < -0.5;
                 float3 local = i.positionWS - _CityOrigin.xyz;
@@ -67,13 +78,23 @@ Shader "SynthGame/CityBlock"
 
                 int2 texel = (int2)clamp(floor(i.uv), 0, 15);
                 int slot = (int)(i.data.x + 0.5);
-                int index = (int)(LOAD_TEXTURE2D(_CityAtlas, int2((slot & 15) * 16, (slot >> 4) * 16) + texel).r * 255.0 + 0.5);
+                int index = (int)(LOAD_TEXTURE2D(_CityAtlas, int2((slot & 31) * 16, (slot >> 5) * 16) + texel).r * 255.0 + 0.5);
                 float bonus = 0;
 
                 if (top)
                 {
                     // Tops sit one step up the ramp, their near edges one more
                     bonus = 1 + (max(i.color.b, i.color.a) > 0.76 ? 1 : 0);
+                    // Weather on the ground: settled snow, wet sheen
+                    if (_CityWeather.x > 0.001)
+                    {
+                        float2 p = i.positionWS.xy;
+                        float n = CityNoise(p.x * 2.4, p.y * 2.4, 77) * 0.7 + CityNoise(p.x * 0.5, p.y * 0.5, 78) * 0.3 + (CityBayer(i.positionWS) - 0.5) * 0.5;
+                        if (n > 0.62 - _CityWeather.x * 0.22)
+                            index = CityHash((int)floor(p.x * 8), (int)floor(p.y * 8), 5) < 0.85 ? CITY_CO5 : CITY_TW7;
+                    }
+                    if (_CityWeather.y > 0.5 && CityNoise(i.positionWS.x * 1.4, i.positionWS.y * 1.4, 31) > 0.7)
+                        bonus += 1;
                 }
                 else
                 {
@@ -139,7 +160,7 @@ Shader "SynthGame/CityBlock"
                 return CityShadowClip(TransformObjectToWorld(v.positionOS.xyz), TransformObjectToWorldNormal(v.normalOS));
             }
 
-            half4 frag() : SV_Target { return 0; }
+            half4 frag() : SV_Target { clip(0.5 - _Dissolve); return 0; }
             ENDHLSL
         }
 
@@ -156,7 +177,7 @@ Shader "SynthGame/CityBlock"
             #pragma fragment frag
 
             float4 vert(Attributes v) : SV_POSITION { return TransformObjectToHClip(v.positionOS.xyz); }
-            half4 frag() : SV_Target { return 0; }
+            half4 frag() : SV_Target { clip(0.5 - _Dissolve); return 0; }
             ENDHLSL
         }
     }

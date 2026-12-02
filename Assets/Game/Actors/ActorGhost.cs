@@ -31,7 +31,8 @@ public class ActorGhost : MonoBehaviour
                 continue;
             var copy = new GameObject(part.name);
             copy.transform.SetParent(ghost.transform, false);
-            copy.transform.SetPositionAndRotation(part.position, part.rotation);
+            // Ghosts are taken outside rendering, where actors stand at height 0: put them on the floor
+            copy.transform.SetPositionAndRotation(part.position + new Vector3(0f, 0f, Ground.ZAt(part.position)), part.rotation);
             copy.transform.localScale = part.lossyScale;
             copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
             var renderer = copy.AddComponent<MeshRenderer>();

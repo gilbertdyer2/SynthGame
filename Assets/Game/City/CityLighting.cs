@@ -14,9 +14,12 @@ public static class CityLighting
     static int count;
     static Light sun;
 
+    // Set while something other than a voxel room owns the look (the generated city)
+    public static bool External;
+
     public static void Apply(CityKit kit, TierLook look, Transform room, IList<RoomLayout.PointLight> lights) {
         Shader.SetGlobalTexture("_CityAtlas", kit.Atlas);
-        Shader.SetGlobalTexture("_CityLut", kit.Lut);
+        Shader.SetGlobalTexture("_CityLut", kit.LutFor(look.palette));
         Shader.SetGlobalVector("_CityRamp", new Vector4(look.rampK, look.rampBias, look.tint, look.aoMin));
         Shader.SetGlobalVector("_CityAmbient", look.ambient);
         Shader.SetGlobalVector("_CitySunColor", look.sunColor);
@@ -64,14 +67,14 @@ public static class CityLighting
     // Scenes without a voxel room (the lit-cube demo scenes) still have actor models in them:
     // give the city shaders a neutral look, lit from the scene's own key light
     public static void ApplyFallback() {
-        if (VoxelRoom.Active != null)
+        if (VoxelRoom.Active != null || External)
             return;
         CityKit kit = CityKit.Default;
         if (kit == null)
             return;
         var look = new TierLook();
         Shader.SetGlobalTexture("_CityAtlas", kit.Atlas);
-        Shader.SetGlobalTexture("_CityLut", kit.Lut);
+        Shader.SetGlobalTexture("_CityLut", kit.LutFor(look.palette));
         Shader.SetGlobalVector("_CityRamp", new Vector4(look.rampK, look.rampBias, look.tint, look.aoMin));
         Shader.SetGlobalVector("_CityAmbient", look.ambient);
         Shader.SetGlobalVector("_CitySunColor", look.sunColor);

@@ -8,6 +8,8 @@ using UnityEngine.Rendering.Universal;
 //      pass). The actor shader reads it to darken a part where a nearer part overlaps it.
 //   2. after the opaques, a full-screen pass turns every pixel that touches an actor but has
 //      none on it into the one-pixel dark outline (ActorOutline.shader).
+//   3. last, the player wherever the world hides it, as a jade checker (ActorHidden.shader):
+//      buildings and walls of the climbing city can stand between you and the camera.
 // Both work on the low-resolution target, so the outline is exactly one pixel of the pixel
 // grid. Cameras without a pixel view (scene view, headless tests) get neither.
 public sealed class ActorOutline
@@ -18,7 +20,9 @@ public sealed class ActorOutline
 
     readonly DepthPass depthPass = new DepthPass();
     readonly OutlinePass outlinePass = new OutlinePass();
+    readonly HiddenPass hiddenPass = new HiddenPass();
     Material material;
+    Material hidden;
 
     // Call from RenderPipelineManager.beginCameraRendering for every camera
     public void Enqueue(Camera camera, bool pixelWorld) {
@@ -37,18 +41,29 @@ public sealed class ActorOutline
         ScriptableRenderer renderer = camera.GetUniversalAdditionalCameraData().scriptableRenderer;
         renderer.EnqueuePass(depthPass);
         renderer.EnqueuePass(outlinePass);
+        if (hidden == null) {
+            var shader = Resources.Load<Shader>("SynthGame/ActorHidden");
+            if (shader != null)
+                hidden = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        }
+        if (hidden != null && hiddenPass.Collect()) {
+            hiddenPass.material = hidden;
+            renderer.EnqueuePass(hiddenPass);
+        }
     }
 
     public void Dispose() {
         Shader.SetGlobalFloat(DepthOn, 0f);
         depthPass.Dispose();
-        if (material != null) {
+        foreach (Material m in new[] { material, hidden }) {
+            if (m == null) continue;
             if (Application.isPlaying)
-                Object.Destroy(material);
+                Object.Destroy(m);
             else
-                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(m);
         }
         material = null;
+        hidden = null;
     }
 
     sealed class DepthPass : ScriptableRenderPass
@@ -110,6 +125,45 @@ public sealed class ActorOutline
                 return;
             CommandBuffer cmd = CommandBufferPool.Get("Actor Outline");
             cmd.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3);
+            context.ExecuteCommandBuffer(cmd);
+            CommandBufferPool.Release(cmd);
+        }
+    }
+
+    sealed class HiddenPass : ScriptableRenderPass
+    {
+        public Material material;
+        readonly System.Collections.Generic.List<Renderer> renderers = new System.Collections.Generic.List<Renderer>();
+        PlayerController owner;
+
+        public HiddenPass() {
+            renderPassEvent = RenderPassEvent.AfterRenderingOpaques + 1;
+        }
+
+        // The player's model parts (none = nothing to draw)
+        public bool Collect() {
+            PlayerController player = PlayerController.Instance;
+            if (player == null || !Application.isPlaying)
+                return false;
+            if (player != owner || renderers.Count == 0) {
+                owner = player;
+                renderers.Clear();
+                foreach (MeshRenderer r in player.GetComponentsInChildren<MeshRenderer>()) {
+                    if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "SynthGame/CityActor")
+                        renderers.Add(r);
+                }
+            }
+            return renderers.Count > 0;
+        }
+
+        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData) {
+            if (material == null)
+                return;
+            CommandBuffer cmd = CommandBufferPool.Get("Player Behind Walls");
+            foreach (Renderer r in renderers) {
+                if (r != null && r.enabled && r.gameObject.activeInHierarchy)
+                    cmd.DrawRenderer(r, material, 0, 0);
+            }
             context.ExecuteCommandBuffer(cmd);
             CommandBufferPool.Release(cmd);
         }

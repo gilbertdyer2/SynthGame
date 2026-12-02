@@ -86,8 +86,11 @@ public class VoxelRoom : MonoBehaviour
     public void Activate() {
         if (layout == null || Kit == null)
             return;
+        if (CityLighting.External && Application.isPlaying)
+            return;
         Active = this;
-        CityLighting.Apply(Kit, layout.look, transform, layout.lights);
+        // A time or weather picked in the pause menu relights the room in its own palette
+        CityLighting.Apply(Kit, Application.isPlaying ? Atmosphere.Adjust(Kit, layout.look) : layout.look, transform, layout.lights);
     }
 
     // ---------------------------------------------------------------- build
@@ -255,8 +258,11 @@ public class VoxelRoom : MonoBehaviour
         }
     }
 
-    public static Vector2 SpriteSize(CityKit.SpriteDef def) =>
-        new Vector2(def.width * CityKit.SpritePixel, def.height * CityKit.SpritePixel * View.UprightStretch);
+    // World size of a prop sprite: each sprite pixel is `pixelSize` pixels of the 270-line view
+    public static Vector2 SpriteSize(CityKit.SpriteDef def) {
+        float pixel = (def.pixelSize > 0f ? def.pixelSize : 2f) / PixelView.PixelsPerMetre;
+        return new Vector2(def.width * pixel, def.height * pixel * View.UprightStretch);
+    }
 
     void BuildProps() {
         Transform root = Child("Props", built);

@@ -19,7 +19,7 @@ public class Telegraph : MonoBehaviour
     public static Telegraph Disc(Vector2 position, float radius, Color color) {
         var telegraph = Create("Telegraph Disc", color, 0.06f);
         telegraph.radius = radius;
-        telegraph.transform.position = position;
+        telegraph.transform.position = Ground.On(position);
         telegraph.outline.useWorldSpace = false;
         telegraph.outline.loop = true;
         Shapes.Circle(telegraph.outline, radius, 48);
@@ -63,7 +63,7 @@ public class Telegraph : MonoBehaviour
 
     public void SetDots(Vector2[] points) {
         for (int i = 0; i < dots.Length && i < points.Length; i++)
-            dots[i].transform.position = points[i];
+            dots[i].transform.position = Ground.On(points[i]);
     }
 
     static Telegraph Create(string name, Color color, float width) {
@@ -82,6 +82,9 @@ public class Telegraph : MonoBehaviour
 
     public void SetWedge(Vector2 center, Vector2 direction, float angleDegrees) {
         const int segments = 16;
+        // Points are world XY; the telegraph object carries the floor's height
+        outline.useWorldSpace = false;
+        transform.position = new Vector3(0f, 0f, Ground.ZAt(center));
         Shapes.Wedge(outline, center, direction, radius, angleDegrees, segments);
         if (fan == null)
             return;
@@ -107,6 +110,8 @@ public class Telegraph : MonoBehaviour
     }
 
     public void SetLine(Vector2 from, Vector2 to) {
+        outline.useWorldSpace = false;
+        transform.position = new Vector3(0f, 0f, Ground.ZAt(from));
         outline.positionCount = 2;
         outline.SetPosition(0, from);
         outline.SetPosition(1, to);

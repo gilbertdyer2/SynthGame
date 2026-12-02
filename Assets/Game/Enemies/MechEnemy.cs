@@ -195,7 +195,7 @@ public class MechEnemy : Enemy
         Show(MechRig.Mode.Spin, u, forward);
 
         if (disc != null) {
-            disc.transform.position = Position;
+            disc.transform.position = Ground.On(Position);
             disc.SetProgress(Anim.Seg(u, 0.1f, MechRig.SpinStart));
             if (u >= MechRig.SpinStop + 0.1f) {
                 Untrack(disc);

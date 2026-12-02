@@ -1,20 +1,26 @@
 using UnityEngine;
 
-// Escape pauses the game and shows the settings: resume, music volume, synth volume (IMGUI,
-// Faceplate kit: a rack unit with brass fader caps). Freezes time and blocks the weapon's
-// input while open.
+// Escape pauses the game and shows the settings: resume, music volume, synth volume, time of day
+// and weather (Atmosphere), and in the generated city its seed with a new-stretch button (IMGUI,
+// Faceplate kit: a rack unit with brass fader caps). Freezes time and blocks the weapon's input
+// while open.
 public class PauseMenu : MonoBehaviour
 {
     [SerializeField] KeyCode key = KeyCode.Escape;
     [SerializeField] SynthPlayerInput playerInput;
 
-    const float Width = 460f, Height = 250f;
+    const float Width = 520f, Height = 400f;
     const int FaderSegments = 24;
 
-    GUIStyle title, label, value, button, hint, track, thumb;
+    GUIStyle title, label, value, button, hint, track, thumb, small;
     float timeScaleBefore = 1f;
 
     public bool Open { get; private set; }
+    public static PauseMenu Current { get; private set; }
+
+    void OnEnable() {
+        Current = this;
+    }
 
     void Update() {
         if (Input.GetKeyDown(key))
@@ -62,11 +68,48 @@ public class PauseMenu : MonoBehaviour
         GameSettings.MusicVolume = Fader(new Rect(plate.x + 30f, y, plate.width - 60f, 30f), "MUSIC", GameSettings.MusicVolume);
         GameSettings.SynthVolume = Fader(new Rect(plate.x + 30f, y + 44f, plate.width - 60f, 30f), "SYNTH", GameSettings.SynthVolume);
 
+        // the world: time of day and weather (T / Y outside the menu)
+        Atmosphere atmosphere = Atmosphere.Instance;
+        if (atmosphere != null) {
+            float wy = y + 96f;
+            string time = Stepper(new Rect(plate.x + 30f, wy, plate.width - 60f, 30f), "TIME", atmosphere.ShownTime, Atmosphere.TimeNames);
+            string weather = Stepper(new Rect(plate.x + 30f, wy + 40f, plate.width - 60f, 30f), "WEATHER", atmosphere.ShownWeather, Atmosphere.WeatherNames);
+            if (time != atmosphere.ShownTime || weather != atmosphere.ShownWeather)
+                atmosphere.Set(time, weather);
+        }
+        RunManager run = RunManager.Instance;
+        if (run != null && run.Generated != null) {
+            float gy = y + 182f;
+            StretchSettings s = run.LastSettings;
+            AreaDef area = s != null ? RoomCatalog.Default.Area(s.area) : null;
+            GUI.Label(new Rect(plate.x + 30f, gy, 260f, 30f), (area != null ? area.name : "City") + "  ·  seed " + run.LastSeed, small);
+            if (GUI.Button(new Rect(plate.xMax - 30f - 150f, gy, 150f, 30f), "NEW STRETCH", button)) {
+                StretchSettings next = s != null ? s.Clone() : new StretchSettings();
+                next.seed = 0;
+                SetOpen(false);
+                run.StartGenerated(next);
+            }
+        }
+
         var resume = new Rect(plate.center.x - 80f, plate.yMax - 64f, 160f, 34f);
         if (GUI.Button(resume, "      RESUME", button))
             SetOpen(false);
         Faceplate.Led(new Rect(resume.x + 26f, resume.center.y - 4f, 8f, 8f), Faceplate.Le3, true);
-        GUI.Label(new Rect(plate.x, plate.yMax - 26f, plate.width, 18f), "Esc to resume", hint);
+        GUI.Label(new Rect(plate.x, plate.yMax - 26f, plate.width, 18f), "Esc to resume  ·  T / Y cycle time and weather in play", hint);
+    }
+
+    // A row that steps through names: < name >; "" shows as the area's own
+    string Stepper(Rect row, string name, string current, string[] names) {
+        Faceplate.Engraved(new Rect(row.x, row.y, 90f, row.height), name, label);
+        var lcd = new Rect(row.x + 136f, row.y + 2f, row.width - 136f - 46f, row.height - 4f);
+        Faceplate.Lcd(lcd);
+        GUI.Label(lcd, string.IsNullOrEmpty(current) ? "ROOM'S OWN" : Atmosphere.Label(current).ToUpperInvariant(), value);
+        int i = System.Array.IndexOf(names, current);
+        if (GUI.Button(new Rect(row.x + 96f, row.y + 2f, 34f, row.height - 4f), "<", button))
+            return names[(i - 1 + names.Length * 2) % names.Length];
+        if (GUI.Button(new Rect(lcd.xMax + 6f, row.y + 2f, 34f, row.height - 4f), ">", button))
+            return names[(i + 1 + names.Length) % names.Length];
+        return current;
     }
 
     // A fader: LCD track with LED segments, a brass cap you drag
@@ -99,6 +142,7 @@ public class PauseMenu : MonoBehaviour
         value = Faceplate.Readout(14, Faceplate.Le3, TextAnchor.MiddleCenter);
         button = Faceplate.Button(15);
         hint = Faceplate.Label(11, Faceplate.Tw6, TextAnchor.MiddleCenter);
+        small = Faceplate.Label(13, Faceplate.Br4);
         track = new GUIStyle { fixedHeight = 0f };
         thumb = new GUIStyle { fixedWidth = 16f, fixedHeight = 28f };
     }

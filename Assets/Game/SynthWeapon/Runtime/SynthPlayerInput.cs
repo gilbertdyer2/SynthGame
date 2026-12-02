@@ -33,8 +33,8 @@ public class SynthPlayerInput : MonoBehaviour
 
         Camera cam = aimCamera != null ? aimCamera : Camera.main;
         if (cam != null) {
-            // The camera is tilted: aim at where the cursor's ray meets the ground plane
-            Vector2 cursor = View.GroundPoint(cam, Input.mousePosition);
+            // The camera is tilted: aim at where the cursor's ray meets the plane the player stands on
+            Vector2 cursor = View.GroundPoint(cam, Input.mousePosition, StandOnGround.HeightOf(transform));
             weapon.AimDirection = cursor - (Vector2)transform.position;
         }
     }

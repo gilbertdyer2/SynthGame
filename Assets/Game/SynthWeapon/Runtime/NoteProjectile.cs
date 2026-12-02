@@ -178,13 +178,23 @@ public class NoteProjectile : MonoBehaviour, IStageSignal
             return;
 
         lastPosition = next;
-        transform.position = View.Lift(next, View.ShotHeight);
+        transform.position = ShotPoint(next, dt);
         if (trace != null)
-            trace.Feed(next);
+            trace.Feed(next, transform.position.z);
         if (travelled >= settings.range) {
             PlacePool(next);
             Despawn();
         }
+    }
+
+    // Shot height over raised floors: it keeps the height it was played at and eases toward the
+    // floor below (a note played off a terrace glides down instead of dropping a step)
+    float floorHeight = float.NaN;
+    Vector3 ShotPoint(Vector2 ground, float dt) {
+        float floor = Ground.HeightAt(ground);
+        floorHeight = float.IsNaN(floorHeight) ? Ground.HeightAt(lastPosition) : floorHeight;
+        floorHeight = Mathf.MoveTowards(floorHeight, floor, (floor > floorHeight ? 14f : 5f) * Mathf.Max(dt, 0.001f));
+        return new Vector3(ground.x, ground.y, -(floorHeight + View.ShotHeight));
     }
 
     bool Steered => settings.stage != null && (settings.stage.turn != 0f || settings.stage.seekRadius > 0f);

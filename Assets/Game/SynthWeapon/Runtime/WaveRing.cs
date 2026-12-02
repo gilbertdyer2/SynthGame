@@ -37,7 +37,7 @@ public class WaveRing : MonoBehaviour
         var go = new GameObject("Wave Ring");
         // Drawn at full resolution over the pixel world (see PixelView)
         go.layer = PixelView.OverlayLayer;
-        go.transform.position = new Vector3(position.x, position.y, -0.03f);
+        go.transform.position = new Vector3(position.x, position.y, Ground.ZAt(position) - 0.03f);
         var ring = go.AddComponent<WaveRing>();
         ring.radius = radius;
         ring.amplitude = Mathf.Clamp(radius * 0.12f, 0.04f, 0.09f);

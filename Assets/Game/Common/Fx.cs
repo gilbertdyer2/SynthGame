@@ -38,7 +38,7 @@ public static class Fx
         var line = RuntimeArt.CreateLine("Fx Ring", color, width, 35);
         line.loop = true;
         line.useWorldSpace = false;
-        line.transform.position = position;
+        line.transform.position = Ground.On(position);
         Shapes.Circle(line, 1f, 40);
         var fade = line.gameObject.AddComponent<FxFade>();
         fade.Init(lifetime, Vector2.zero, 1f);

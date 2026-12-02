@@ -59,9 +59,10 @@ public class ActorDebris : MonoBehaviour
         transform.position += velocity * dt;
         transform.Rotate(spin * dt, Space.World);
         Vector3 centre = transform.TransformPoint(pivotOffset);
-        if (centre.z > -rest && velocity.z > 0f) {
+        float floorZ = Ground.ZAt(centre);
+        if (centre.z > floorZ - rest && velocity.z > 0f) {
             // On the ground: one soft bounce, then it settles
-            transform.position += new Vector3(0f, 0f, -rest - centre.z);
+            transform.position += new Vector3(0f, 0f, floorZ - rest - centre.z);
             velocity = new Vector3(velocity.x * 0.45f, velocity.y * 0.45f, velocity.z > 2.5f ? -velocity.z * 0.3f : 0f);
             spin *= 0.4f;
         }

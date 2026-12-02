@@ -5,6 +5,8 @@ using UnityEngine;
 // A linear run: lobby, then each room in order. Taking an open exit door fades to the
 // next room; dying or finishing shows a summary and R restarts from the lobby.
 // An optional training room sits outside the run (StartTraining; the city demo's launch menu).
+// The generated city (StartGenerated) is one seamless stretch instead: its rooms come from a
+// StretchWorld, you walk from one to the next, and the run ends when the finale is cleared.
 public class RunManager : MonoBehaviour
 {
     public enum Phase { Playing, Transition, Dead, Complete }
@@ -21,20 +23,31 @@ public class RunManager : MonoBehaviour
     [SerializeField] bool debugKeys = true;
     [Tooltip("Optional room outside the run: open floor with training dummies")]
     [SerializeField] Room trainingRoom;
+    [Tooltip("Where the generated city's stretch is built (well away from the scene's own rooms)")]
+    [SerializeField] Vector3 generatedOrigin = new Vector3(0f, 1600f, 0f);
+
+    StretchWorld generated;
+    List<Room> sceneRooms;
 
     public static RunManager Instance { get; private set; }
 
     public Phase State { get; private set; }
     public int RoomIndex { get; private set; }
-    public Room CurrentRoom => RoomIndex >= 0 && RoomIndex < rooms.Count ? rooms[RoomIndex] : null;
+    public Room CurrentRoom => generated != null ? generated.CurrentRoom : RoomIndex >= 0 && RoomIndex < rooms.Count ? rooms[RoomIndex] : null;
     public IReadOnlyList<Room> Rooms => rooms;
     // Rooms with waves (lobbies and safe zones don't count)
     public int CombatRoomCount => CombatRoomsThrough(rooms.Count - 1);
     // Which combat room the current one is, counting from 1
     public int CombatIndex => CombatRoomsThrough(RoomIndex);
-    public bool IsLastRoom => RoomIndex >= rooms.Count - 1;
+    public bool IsLastRoom => generated != null ? CurrentRoom != null && CurrentRoom == generated.Finale : RoomIndex >= rooms.Count - 1;
     public bool InTraining { get; private set; }
     public bool HasTraining => trainingRoom != null;
+    public bool HasSceneRun => sceneRooms != null && sceneRooms.Count > 0;
+    // The generated city, while one is being played
+    public StretchWorld Generated => generated;
+    public StretchSettings LastSettings { get; private set; }
+    public int LastSeed { get; private set; }
+    public event System.Action<StretchWorld> GeneratedBuilt;
 
     int CombatRoomsThrough(int last) {
         int count = 0;
@@ -56,6 +69,7 @@ public class RunManager : MonoBehaviour
         Instance = this;
         if (player == null)
             player = FindObjectOfType<PlayerController>();
+        sceneRooms = new List<Room>(rooms);
     }
 
     void OnEnable() {
@@ -89,6 +103,11 @@ public class RunManager : MonoBehaviour
     void Update() {
         if (State == Phase.Playing)
             RunTime += Time.deltaTime;
+        if (generated != null && State == Phase.Playing) {
+            RoomIndex = generated.CurrentRoom != null ? rooms.IndexOf(generated.CurrentRoom) : -1;
+            if (generated.FinaleCleared)
+                State = Phase.Complete;
+        }
 
         if ((State == Phase.Dead || State == Phase.Complete) && Input.GetKeyDown(restartKey))
             Restart();
@@ -97,6 +116,7 @@ public class RunManager : MonoBehaviour
     }
 
     void StartRun() {
+        ClearGenerated();
         InTraining = false;
         RunTime = 0f;
         foreach (var room in rooms)
@@ -111,6 +131,7 @@ public class RunManager : MonoBehaviour
         if (trainingRoom == null)
             return;
         StopAllCoroutines();
+        ClearGenerated();
         Fade = 0f;
         foreach (var room in rooms)
             room.ResetRoom();
@@ -137,7 +158,68 @@ public class RunManager : MonoBehaviour
 
     public void Restart() {
         StopAllCoroutines();
+        if (generated != null && LastSettings != null) {
+            StretchSettings again = LastSettings.Clone();
+            again.seed = LastSeed;
+            StartCoroutine(FadeThen(() => StartGenerated(again)));
+            return;
+        }
         StartCoroutine(FadeThen(StartRun));
+    }
+
+    // ---------------------------------------------------------------- the generated city
+
+    // Generates a stretch with these settings (seed 0 = a new one) and starts walking it
+    public void StartGenerated(StretchSettings settings) {
+        StopAllCoroutines();
+        Fade = 0f;
+        ClearGenerated();
+        foreach (var room in rooms)
+            room.ResetRoom();
+        LastSettings = settings.Clone();
+        LastSeed = settings.ResolveSeed();
+        Stretch stretch = StretchGenerator.Generate(settings, RoomCatalog.Default, LastSeed);
+        generated = StretchWorld.Build(stretch, generatedOrigin);
+        SwapRooms(new List<Room>(generated.Rooms));
+        InTraining = false;
+        RunTime = 0f;
+        EnemyProjectile.ClearAll();
+        player.Revive();
+        player.InputBlocked = false;
+        RoomIndex = -1;
+        player.Teleport(generated.StartPosition);
+        if (followCamera != null)
+            followCamera.SnapToTarget();
+        State = Phase.Playing;
+        GeneratedBuilt?.Invoke(generated);
+    }
+
+    void ClearGenerated() {
+        if (generated == null)
+            return;
+        SwapRooms(sceneRooms ?? new List<Room>());
+        Destroy(generated.gameObject);
+        generated = null;
+        EnemyProjectile.ClearAll();
+    }
+
+    // Moves the run onto another list of rooms (events follow)
+    void SwapRooms(List<Room> next) {
+        foreach (var room in rooms) {
+            if (room == null) continue;
+            room.Cleared -= OnRoomCleared;
+            if (room.ExitDoor != null)
+                room.ExitDoor.Entered -= OnDoorEntered;
+        }
+        rooms = next;
+        if (!isActiveAndEnabled)
+            return;
+        foreach (var room in rooms) {
+            if (room == null) continue;
+            room.Cleared += OnRoomCleared;
+            if (room.ExitDoor != null)
+                room.ExitDoor.Entered += OnDoorEntered;
+        }
     }
 
     void GoTo(int index) {

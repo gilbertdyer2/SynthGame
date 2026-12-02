@@ -63,6 +63,7 @@ public abstract class Enemy : MonoBehaviour
     protected const float PlayerRadius = 0.45f;
 
     protected virtual void Awake() {
+        StandOnGround.Ensure(gameObject);
         rb = GetComponent<Rigidbody2D>();
         health = GetComponent<Health>();
         damageable = GetComponent<Damageable>();

@@ -72,6 +72,27 @@ public static class SymphonyCI
 
         // -symphonyRoom N frames the Nth city room instead of the scene's start
         var roomIndex = int.Parse(Arg("-symphonyRoom", "-1"));
+
+        // -symphonyStretch "seed[:area[:flow[:open]]]" builds a generated city stretch and frames its
+        // room N (-symphonyRoom); open = an indoor room or alley id (1000 + connector) shown cut away
+        var stretchArg = Arg("-symphonyStretch");
+        if (stretchArg != null)
+        {
+            var f = stretchArg.Split(':');
+            var settings = new StretchSettings { seed = int.Parse(f[0]), area = f.Length > 1 ? f[1] : "low", flow = f.Length > 2 ? f[2] : "breathing" };
+            var stretch = StretchGenerator.Generate(settings);
+            var world = StretchWorld.Build(stretch, new Vector3(0f, 1600f, 0f));
+            var room = stretch.rooms[Mathf.Clamp(roomIndex, 0, stretch.rooms.Count - 1)];
+            Vector2 focus = world.ToGround(room.Rect.Cx, room.Rect.Cy);
+            var shift = Arg("-symphonyOffset");
+            if (shift != null) { var o = shift.Split(','); focus += new Vector2(float.Parse(o[0]), float.Parse(o[1])); }
+            world.Preview(focus, room.z);
+            if (f.Length > 3) world.PreviewOpen(int.Parse(f[3]));
+            cam.transform.position = new Vector3(focus.x, focus.y, -room.z) - View.CameraForward * 60f;
+            Log($"stretch seed {settings.seed} {settings.area} {settings.flow}: {stretch.rooms.Count} rooms, framed room {room.index} ({room.type}, z {room.z:0.0}); " +
+                string.Join(", ", stretch.rooms.Select(r => r.index + ":" + r.type)));
+            roomIndex = -1;
+        }
         var rooms = UnityEngine.Object.FindObjectsOfType<VoxelRoom>().OrderBy(r => r.transform.position.x).ToArray();
         if (roomIndex >= 0 && roomIndex < rooms.Length)
         {

@@ -30,7 +30,7 @@ public class SignalPool : MonoBehaviour, IStageSignal
 
     public static SignalPool Spawn(Vector2 position, Vector2 heading, SignalSpec spec, StageLook look, Color color, SignalStageRunner runner) {
         var renderer = RuntimeArt.CreateSprite("Signal Pool", RuntimeArt.Circle, color, Vector2.one * spec.radius * 2f, 1);
-        renderer.transform.position = position;
+        renderer.transform.position = Ground.On(position);
         var pool = renderer.gameObject.AddComponent<SignalPool>();
         pool.spec = spec;
         pool.look = look;
@@ -86,7 +86,7 @@ public class SignalPool : MonoBehaviour, IStageSignal
                     position += to.normalized * Mathf.Min(to.magnitude, runner.Tuning.phaserCreep * dt);
             }
         }
-        transform.position = position;
+        transform.position = Ground.On(position);
     }
 
     void Tick() {

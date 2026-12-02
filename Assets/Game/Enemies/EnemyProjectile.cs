@@ -116,8 +116,13 @@ public class EnemyProjectile : MonoBehaviour
             }
         }
         travelled += distance;
-        transform.position = View.Lift(from + step, Mathf.Lerp(height, CruiseHeight, Mathf.Clamp01(travelled / SinkDistance)));
+        Vector2 at = from + step;
+        float floor = Ground.HeightAt(at);
+        floorHeight = float.IsNaN(floorHeight) ? Ground.HeightAt(from) : Mathf.MoveTowards(floorHeight, floor, (floor > floorHeight ? 14f : 5f) * Time.deltaTime);
+        transform.position = new Vector3(at.x, at.y, -(floorHeight + Mathf.Lerp(height, CruiseHeight, Mathf.Clamp01(travelled / SinkDistance))));
     }
+
+    float floorHeight = float.NaN;
 
     void Pop(Vector2 point) {
         Fx.Burst(point, new Color(popColor.r, popColor.g, popColor.b, 0.9f), 5, 2.5f, 0.12f, 0.2f);

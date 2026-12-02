@@ -30,7 +30,7 @@ public class SignalEcho : MonoBehaviour, IStageSignal
 
     public static SignalEcho Spawn(Vector2 position, SignalSpec spec, StageLook look, Color color, SignalStageRunner runner, Transform anchor) {
         var go = new GameObject("Signal Echo");
-        go.transform.position = position;
+        go.transform.position = Ground.On(position);
         var echo = go.AddComponent<SignalEcho>();
         echo.spec = spec;
         echo.look = look;
@@ -51,7 +51,7 @@ public class SignalEcho : MonoBehaviour, IStageSignal
         age += Time.deltaTime;
         if (!fired) {
             if (anchor != null)
-                transform.position = (Vector2)anchor.position + anchorOffset;
+                transform.position = Ground.On((Vector2)anchor.position + anchorOffset);
             if (age >= spec.delay)
                 Strike();
             return;

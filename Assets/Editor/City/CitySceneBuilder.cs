@@ -6,7 +6,8 @@ using UnityEngine;
 using static SceneBuildKit;
 
 // Builds Assets/Scenes/City_Demo.unity: a run through the rooms listed in the CityKit (the
-// eight lookbook areas, river to summit, plus any rooms added to the list). Each room is just
+// eight lookbook areas, river to summit, plus any rooms added to the list), and the generated city
+// (RunManager.StartGenerated builds a stretch at runtime from the launch menu's City run). Each room is just
 // a Room + VoxelRoom pointing at its RoomLayout; the room itself is built from the layout when
 // the scene loads, so layout edits don't need a rebuild, only changes to the room list do.
 // Also builds a one-room scene for trying a layout from the Room Editor. The city demo opens
@@ -97,12 +98,14 @@ public static class CitySceneBuilder
         GameObject player = CreatePlayer(start, tuning, out EnvelopeWeapon weapon);
         Camera camera = CreateCamera(player.transform);
 
-        CreateHUD(weapon, only != null ? "ROOM TEST" : "MOUNTAIN CITY", new[] {
-            "Defeat every wave to unlock the exit",
+        CreateHUD(weapon, only != null ? "ROOM TEST" : "THE LAST HUB", new[] {
+            "City run: walk into a room to start its fight; red veils seal it until it is cleared",
             "Z: zoom the view in / out",
+            "T / Y: cycle time of day / weather (or Esc > time, weather)",
             "K: (debug) defeat all enemies in the room",
-            "M: launch menu (city run / training room)",
+            "M: launch menu (city run, its settings, lookbook rooms, training room)",
         });
+        new GameObject("Atmosphere").AddComponent<Atmosphere>();
 
         var run = new GameObject("RunManager").AddComponent<RunManager>();
         SetField(run, "player", player.GetComponent<PlayerController>());

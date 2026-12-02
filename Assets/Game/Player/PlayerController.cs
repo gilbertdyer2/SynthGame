@@ -88,6 +88,7 @@ public class PlayerController : MonoBehaviour
     public event Action Died;
 
     void Awake() {
+        StandOnGround.Ensure(gameObject);
         body = GetComponent<Rigidbody2D>();
         hitbox = GetComponent<Collider2D>();
         health = GetComponent<Health>();
@@ -277,6 +278,8 @@ public class PlayerController : MonoBehaviour
         body.position = position;
         transform.position = position;
         body.velocity = Vector2.zero;
+        if (TryGetComponent(out StandOnGround stand))
+            stand.Snap();
     }
 
     // Which way the model faces (the aim while playing, otherwise the way it last ran or dashed)

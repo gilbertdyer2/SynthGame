@@ -59,25 +59,27 @@ public static class View
     // Height at which projectiles fly (presentation only: hits are swept on the ground plane)
     public const float ShotHeight = 0.6f;
 
-    public static Vector3 Lift(Vector2 ground, float height) => new Vector3(ground.x, ground.y, -height);
+    // A point `height` above the floor under `ground` (the floor is raised where Ground says so)
+    public static Vector3 Lift(Vector2 ground, float height) => new Vector3(ground.x, ground.y, -(Ground.HeightAt(ground) + height));
 
     // World offset that appears `screenHeight` units above a ground point on screen
     // (the same as local y inside an upright frame)
     public static Vector3 ScreenUp(float screenHeight) => Up * (screenHeight * UprightStretch);
 
-    // Where a ray meets the ground plane (z = 0); falls back to the ray origin when parallel
-    public static Vector2 GroundPoint(Ray ray) {
+    // Where a ray meets the ground plane (z = 0, or the plane `height` metres up); falls back to
+    // the ray origin when parallel
+    public static Vector2 GroundPoint(Ray ray, float height = 0f) {
         if (Mathf.Abs(ray.direction.z) < 1e-5f)
             return ray.origin;
-        float t = -ray.origin.z / ray.direction.z;
+        float t = (-height - ray.origin.z) / ray.direction.z;
         return ray.origin + ray.direction * t;
     }
 
     // Screen position (e.g. the mouse) to the ground. Cameras that render the low-resolution
     // pixel view convert through their PixelView, since their own pixels aren't screen pixels.
-    public static Vector2 GroundPoint(Camera camera, Vector2 screenPosition) {
+    public static Vector2 GroundPoint(Camera camera, Vector2 screenPosition, float height = 0f) {
         PixelView pixels = PixelView.For(camera);
-        return GroundPoint(pixels != null ? pixels.ScreenRay(screenPosition) : camera.ScreenPointToRay(screenPosition));
+        return GroundPoint(pixels != null ? pixels.ScreenRay(screenPosition) : camera.ScreenPointToRay(screenPosition), height);
     }
 
     // Turns a transform into an upright frame: its local XY becomes a vertical plane facing the

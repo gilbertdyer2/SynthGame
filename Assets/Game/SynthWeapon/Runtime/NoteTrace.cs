@@ -10,6 +10,7 @@ public class NoteTrace : MonoBehaviour
     struct Point
     {
         public Vector2 position;
+        public float z;
         public float distance;
         public float time;
     }
@@ -102,10 +103,10 @@ public class NoteTrace : MonoBehaviour
     }
 
     // The note's current ground position; extends the trace
-    public void Feed(Vector2 position) {
+    public void Feed(Vector2 position, float z = float.NaN) {
         if (released)
             return;
-        var head = new Point { position = position, time = Time.time };
+        var head = new Point { position = position, time = Time.time, z = float.IsNaN(z) ? View.Lift(position, View.ShotHeight).z : z };
         int count = points.Count;
         if (count == 0) {
             points.Add(head);
@@ -160,9 +161,9 @@ public class NoteTrace : MonoBehaviour
             return;
 
         float density = Density;
-        float z = View.Lift(Vector2.zero, View.ShotHeight).z;
         for (int i = 0; i < count; i++) {
             Point p = points[i];
+            float z = p.z;
             Vector2 tangent = points[Mathf.Min(i + 1, count - 1)].position - points[Mathf.Max(i - 1, 0)].position;
             tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector2.right;
             Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;

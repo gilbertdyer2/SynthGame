@@ -16,6 +16,9 @@
 #define CITY_MO2 17
 #define CITY_MO3 18
 #define CITY_MO4 19
+// Snow on the ground (co5 / tw7)
+#define CITY_CO5 26
+#define CITY_TW7 7
 
 TEXTURE2D(_CityAtlas);
 TEXTURE2D(_CityLut);
@@ -34,6 +37,9 @@ float _CityPixelsPerMetre;
 float4 _CityLightPos[CITY_MAX_LIGHTS];   // xyz world, w radius
 float4 _CityLightCol[CITY_MAX_LIGHTS];   // rgb x intensity
 float _CityLightCount;
+float4 _CityInteriorRect;     // world xy min / max of the interior the player is in
+float4 _CityInteriorParams;   // height min, height max, steps darker outside it (0 = off), unused
+float4 _CityWeather;          // snow amount, wet (1), unused, unused
 
 static const float CITY_BAYER[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
@@ -102,6 +108,16 @@ float3 CityPointLights(float3 positionWS, float3 normalWS, float wrap, float occ
 half3 CityShade(int index, float3 light, float bonus, float3 positionWS)
 {
     float bayer = CityBayer(positionWS);
+    if (_CityInteriorParams.z > 0.001)
+    {
+        // Inside a building: the world outside it sinks into shadow
+        float h = -positionWS.z;
+        bool inside = positionWS.x >= _CityInteriorRect.x && positionWS.x <= _CityInteriorRect.z
+                   && positionWS.y >= _CityInteriorRect.y && positionWS.y <= _CityInteriorRect.w
+                   && h >= _CityInteriorParams.x && h <= _CityInteriorParams.y;
+        if (!inside)
+            bonus -= floor(_CityInteriorParams.z + bayer);
+    }
     float lum = max(0.04, dot(light, float3(0.3, 0.5, 0.2)));
     float steps = clamp(floor(log2(lum) * _CityRamp.x + _CityRamp.y + bayer), -5, 2) + bonus;
     float4 ramp = LOAD_TEXTURE2D(_CityLut, int2((int)clamp(steps + 8, 0, 15), index));

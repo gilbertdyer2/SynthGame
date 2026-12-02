@@ -88,7 +88,8 @@ public class FollowCamera : MonoBehaviour
 
     // Camera position that frames the target's ground point
     Vector3 Goal() {
-        Vector3 ground = new Vector3(target.position.x, target.position.y, 0f);
+        // The floor the target stands on (raised floors: its own height)
+        Vector3 ground = new Vector3(target.position.x, target.position.y, -StandOnGround.HeightOf(target));
         Quaternion rotation = View.CameraRotation;
         Vector3 offset = Vector3.zero;
         if (framing != Vector2.zero && TryGetComponent(out Camera camera) && camera.orthographic) {
