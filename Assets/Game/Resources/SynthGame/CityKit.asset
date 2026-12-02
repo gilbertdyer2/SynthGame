@@ -1429,6 +1429,91 @@ MonoBehaviour:
     sideX: rk/retain
     sideY: rk/retain
     liquid: 0
+  - name: rk/retain / rk/gravel top
+    top: rk/gravel
+    sideX: rk/retain
+    sideY: rk/retain
+    liquid: 0
+  - name: rk/marble / rk/marbleTile top
+    top: rk/marbleTile
+    sideX: rk/marble
+    sideY: rk/marble
+    liquid: 0
+  - name: rk/boards
+    top: rk/boards
+    sideX: rk/boards
+    sideY: rk/boards
+    liquid: 0
+  - name: rk/riser / rk/stoneTop top
+    top: rk/stoneTop
+    sideX: rk/riser
+    sideY: rk/riser
+    liquid: 0
+  - name: rk/plaster / rk/stoneTop top
+    top: rk/stoneTop
+    sideX: rk/plaster
+    sideY: rk/plaster
+    liquid: 0
+  - name: rk/plasterWarm / rk/stoneTop top
+    top: rk/stoneTop
+    sideX: rk/plasterWarm
+    sideY: rk/plasterWarm
+    liquid: 0
+  - name: rk/brick / rk/stoneTop top
+    top: rk/stoneTop
+    sideX: rk/brick
+    sideY: rk/brick
+    liquid: 0
+  - name: rk/marble / rk/stoneTop top
+    top: rk/stoneTop
+    sideX: rk/marble
+    sideY: rk/marble
+    liquid: 0
+  - name: rk/stoneTop / rk/soil top
+    top: rk/soil
+    sideX: rk/stoneTop
+    sideY: rk/stoneTop
+    liquid: 0
+  - name: rk/hedge / rk/flowerbed top
+    top: rk/flowerbed
+    sideX: rk/hedge
+    sideY: rk/hedge
+    liquid: 0
+  - name: rk/hedge
+    top: rk/hedge
+    sideX: rk/hedge
+    sideY: rk/hedge
+    liquid: 0
+  - name: rk/plaster / rk/roofTar top
+    top: rk/roofTar
+    sideX: rk/plaster
+    sideY: rk/plaster
+    liquid: 0
+  - name: rk/plasterWarm / rk/roofGarden top
+    top: rk/roofGarden
+    sideX: rk/plasterWarm
+    sideY: rk/plasterWarm
+    liquid: 0
+  - name: rk/tileWall / rk/tileFloor top
+    top: rk/tileFloor
+    sideX: rk/tileWall
+    sideY: rk/tileWall
+    liquid: 0
+  - name: rk/shelvesWall / rk/boards top
+    top: rk/boards
+    sideX: rk/shelvesWall
+    sideY: rk/shelvesWall
+    liquid: 0
+  - name: rk/poster / rk/kioskTop top
+    top: rk/kioskTop
+    sideX: rk/poster
+    sideY: rk/poster
+    liquid: 0
+  - name: rk/riser / rk/pool top
+    top: rk/pool
+    sideX: rk/riser
+    sideY: rk/riser
+    liquid: 0
   sprites:
   - name: bush/reeds 12x9 #300
     width: 12

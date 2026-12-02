@@ -78,7 +78,41 @@ public partial class StretchGenerator
         var g = new StretchGenerator(settings, catalog, seed);
         g.Run();
         g.st.walk = WalkMap.Build(g.st);
+        KeepSpawnsReachable(g.st);
         return g.st;
+    }
+
+    // Every enemy has to be one you can walk up to (a pocket behind cover or a roof no plank
+    // reaches would make its room impossible to clear): unreachable spawns move to the nearest
+    // reachable floor of their room, or go
+    static void KeepSpawnsReachable(Stretch st) {
+        WalkMap w = st.walk;
+        if (w == null || st.spawns.Count == 0)
+            return;
+        int[] reach = w.Reach(GenSpace.ToGround(st.StartPoint.x, st.StartPoint.y));
+        bool Good(int i, int j, int room) => w.InGrid(i, j) && reach[w.Index(i, j)] >= 0 && w.OwnerOf(i, j) == room && w.KindOf(i, j) == WalkMap.Kind.Floor;
+        for (int n = st.spawns.Count - 1; n >= 0; n--) {
+            GenSpawn s = st.spawns[n];
+            var (ci, cj) = w.CellOfGen(s.x, s.y);
+            if (Good(ci, cj, s.room))
+                continue;
+            bool moved = false;
+            for (int r = 1; r <= 24 && !moved; r++) {
+                for (int di = -r; di <= r && !moved; di++) {
+                    for (int dj = -r; dj <= r && !moved; dj++) {
+                        if (Mathf.Abs(di) != r && Mathf.Abs(dj) != r) continue;
+                        // a cell with floor all round, so the enemy fits
+                        if (!Good(ci + di, cj + dj, s.room) || !Good(ci + di + 1, cj + dj, s.room) || !Good(ci + di - 1, cj + dj, s.room)
+                            || !Good(ci + di, cj + dj + 1, s.room) || !Good(ci + di, cj + dj - 1, s.room)) continue;
+                        Vector2 c = w.CenterGen(ci + di, cj + dj);
+                        s.x = c.x; s.y = c.y; s.z = w.HeightOf(ci + di, cj + dj);
+                        moved = true;
+                    }
+                }
+            }
+            if (!moved)
+                st.spawns.RemoveAt(n);
+        }
     }
 
     // ---------------------------------------------------------------- small helpers

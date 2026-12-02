@@ -57,12 +57,22 @@ public class RoomGeneratorWindow : EditorWindow
     }
 
     void OnEnable() {
+        EditorApplication.playModeStateChanged += OnPlayMode;
         catalog = AssetDatabase.LoadAssetAtPath<RoomCatalog>(CatalogPath);
         settings = StretchSettings.Load();
         if (settings.seed == 0) settings.seed = 1;
     }
 
-    void OnDisable() => ClearPreview();
+    void OnDisable() {
+        EditorApplication.playModeStateChanged -= OnPlayMode;
+        ClearPreview();
+    }
+
+    // the preview is an editor object: never carry it into play mode
+    void OnPlayMode(PlayModeStateChange change) {
+        if (change == PlayModeStateChange.ExitingEditMode)
+            ClearPreview();
+    }
 
     void OnGUI() {
         if (catalog == null) {
@@ -269,8 +279,10 @@ public class RoomGeneratorWindow : EditorWindow
     }
 
     void ClearPreview() {
-        if (previewWorld != null)
+        if (previewWorld != null) {
+            previewWorld.DestroyMeshes();
             DestroyImmediate(previewWorld.gameObject);
+        }
         previewWorld = null;
         preview = null;
         previewRoom = -1;

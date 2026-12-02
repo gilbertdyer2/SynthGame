@@ -73,8 +73,13 @@ public class StretchWorld : MonoBehaviour
         var world = go.AddComponent<StretchWorld>();
         world.kit = kit != null ? kit : CityKit.Default;
         world.Stretch = st;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         world.BuildAll();
         go.SetActive(true);
+        int vertices = 0;
+        foreach (Mesh m in world.meshes) vertices += m != null ? m.vertexCount : 0;
+        Debug.Log($"Stretch built (seed {st.settings.seed}, {st.area?.name}, {st.settings.flow}): {st.rooms.Count} rooms, {world.rooms.Count} fights, " +
+                  $"{st.boxes.Count} boxes, {st.sprites.Count} sprites, {vertices / 1000}k vertices, {world.GetComponentsInChildren<BoxCollider2D>(true).Length} colliders in {clock.ElapsedMilliseconds} ms");
         return world;
     }
 
@@ -115,10 +120,16 @@ public class StretchWorld : MonoBehaviour
         }
     }
 
-    void OnDestroy() {
+    void OnDestroy() => DestroyMeshes();
+
+    // The meshes are built at runtime and owned here (editor previews call this before destroying)
+    public void DestroyMeshes() {
         foreach (Mesh m in meshes) {
-            if (m != null) Destroy(m);
+            if (m == null) continue;
+            if (Application.isPlaying) Destroy(m);
+            else DestroyImmediate(m);
         }
+        meshes.Clear();
     }
 
     // Floor height under a world ground point (0 outside the stretch)

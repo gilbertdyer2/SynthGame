@@ -46,8 +46,21 @@ public class StretchMesher
     readonly Dictionary<GroupKey, Builder> groups = new Dictionary<GroupKey, Builder>();
     readonly Dictionary<string, int> tileCache = new Dictionary<string, int>();
     readonly float clipBelow;
-    // Solid boxes by 4 m cell, for the hidden-face test
+    // Solid boxes by 4 m cell, for the hidden-face test; everything that stands up, for contact shade
     readonly Dictionary<long, List<GenBox>> solids = new Dictionary<long, List<GenBox>>();
+    readonly Dictionary<long, List<GenBox>> standing = new Dictionary<long, List<GenBox>>();
+    const float ShadeWidth = 0.5f, ShadeDark = 0.5f;
+
+    static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
+
+    static void Index(Dictionary<long, List<GenBox>> grid, GenBox b, float pad) {
+        for (int i = Mathf.FloorToInt((b.x0 - pad) / 4f); i <= Mathf.FloorToInt((b.x1 + pad) / 4f); i++) {
+            for (int j = Mathf.FloorToInt((b.y0 - pad) / 4f); j <= Mathf.FloorToInt((b.y1 + pad) / 4f); j++) {
+                if (!grid.TryGetValue(Key(i, j), out var list)) grid[Key(i, j)] = list = new List<GenBox>();
+                list.Add(b);
+            }
+        }
+    }
 
     public StretchMesher(CityKit kit, Stretch st) {
         this.kit = kit;
@@ -55,15 +68,13 @@ public class StretchMesher
         foreach (StretchRoom r in st.rooms) low = Mathf.Min(low, r.z);
         clipBelow = (low == float.MaxValue ? 0f : low) - 16f;
         foreach (GenBox b in st.boxes) {
-            if (b.vis >= 0 || b.shadowOnly || b.z1 - b.z0 < 1f || b.x1 - b.x0 < .4f || b.y1 - b.y0 < .4f)
+            if (b.shadowOnly || (b.vis >= 0 && b.visOpen))
                 continue;
-            for (int i = Mathf.FloorToInt(b.x0 / 4f); i <= Mathf.FloorToInt(b.x1 / 4f); i++) {
-                for (int j = Mathf.FloorToInt(b.y0 / 4f); j <= Mathf.FloorToInt(b.y1 / 4f); j++) {
-                    long key = ((long)i << 32) ^ (uint)j;
-                    if (!solids.TryGetValue(key, out var list)) solids[key] = list = new List<GenBox>();
-                    list.Add(b);
-                }
-            }
+            if (b.z1 - b.z0 >= .3f && b.x1 - b.x0 > .1f && b.y1 - b.y0 > .1f && b.vis < 0)
+                Index(standing, b, 0f);
+            if (b.vis >= 0 || b.z1 - b.z0 < 1f || b.x1 - b.x0 < .4f || b.y1 - b.y0 < .4f)
+                continue;
+            Index(solids, b, 0f);
         }
     }
 
@@ -133,8 +144,10 @@ public class StretchMesher
         float z0 = Mathf.Max(b.z0, clipBelow);
         if (z0 >= b.z1) z0 = b.z1 - 0.01f;
         Builder builder = For(b, (b.x0 + b.x1) * .5f, (b.y0 + b.y1) * .5f);
-        if (!string.IsNullOrEmpty(b.top))
+        if (!string.IsNullOrEmpty(b.top)) {
             Top(builder, b, seed);
+            ContactShade(builder, b, seed);
+        }
         if (!string.IsNullOrEmpty(b.sx) && !Hidden(b, true))
             Side(builder, b, seed, true, z0);
         if (!string.IsNullOrEmpty(b.sy) && !Hidden(b, false))
@@ -147,7 +160,7 @@ public class StretchMesher
             return false;
         float px = b.x1, py = b.y1;
         int i = Mathf.FloorToInt((xFace ? px + .01f : (b.x0 + b.x1) * .5f) / 4f), j = Mathf.FloorToInt((xFace ? (b.y0 + b.y1) * .5f : py + .01f) / 4f);
-        if (!solids.TryGetValue(((long)i << 32) ^ (uint)j, out var list))
+        if (!solids.TryGetValue(Key(i, j), out var list))
             return false;
         foreach (GenBox o in list) {
             if (o == b || o.z1 < b.z1 - .01f || o.z0 > Mathf.Max(b.z0, clipBelow) + .01f)
@@ -162,6 +175,62 @@ public class StretchMesher
     }
 
     static Vector3 W(float x, float y, float z) => new Vector3(x, -y, -z);
+
+    // Ambient shade on a top face round the foot of everything standing on it (walls, planters,
+    // kiosks, the cliff of a higher terrace): strips that darken toward the thing, like the mock's
+    // box occlusion. Drawn a hair above the top with the same tiles, so only the shading differs.
+    void ContactShade(Builder q, GenBox b, int seed) {
+        if (b.x1 - b.x0 < .3f || b.y1 - b.y0 < .3f || b.noShadow && b.z1 - b.z0 < .05f)
+            return;
+        float z = b.z1;
+        var seen = new HashSet<GenBox>();
+        int layer = 0;
+        for (int i = Mathf.FloorToInt((b.x0 - ShadeWidth) / 4f); i <= Mathf.FloorToInt((b.x1 + ShadeWidth) / 4f); i++) {
+            for (int j = Mathf.FloorToInt((b.y0 - ShadeWidth) / 4f); j <= Mathf.FloorToInt((b.y1 + ShadeWidth) / 4f); j++) {
+                if (!standing.TryGetValue(Key(i, j), out var list)) continue;
+                foreach (GenBox o in list) {
+                    if (o == b || !seen.Add(o)) continue;
+                    if (o.z0 > z + .15f || o.z1 < z + .3f) continue;
+                    if (!(o.x0 < b.x1 + ShadeWidth && o.x1 > b.x0 - ShadeWidth && o.y0 < b.y1 + ShadeWidth && o.y1 > b.y0 - ShadeWidth)) continue;
+                    float lift = .0006f + .0002f * (layer++ % 6);
+                    // four strips round the foot: west, east, north, south of o (generator space)
+                    ShadeRect(q, b, seed, z + lift, o.x0 - ShadeWidth, o.y0, o.x0, o.y1, 0, o.x0);
+                    ShadeRect(q, b, seed, z + lift, o.x1, o.y0, o.x1 + ShadeWidth, o.y1, 0, o.x1);
+                    ShadeRect(q, b, seed, z + lift, o.x0, o.y0 - ShadeWidth, o.x1, o.y0, 1, o.y0);
+                    ShadeRect(q, b, seed, z + lift, o.x0, o.y1, o.x1, o.y1 + ShadeWidth, 1, o.y1);
+                }
+            }
+        }
+    }
+
+    // One strip of shade, clipped to the top of b; darkest along `edge` (an x when axis is 0, a y when 1)
+    void ShadeRect(Builder q, GenBox b, int seed, float z, float x0, float y0, float x1, float y1, int axis, float edge) {
+        x0 = Mathf.Max(x0, b.x0); x1 = Mathf.Min(x1, b.x1);
+        y0 = Mathf.Max(y0, b.y0); y1 = Mathf.Min(y1, b.y1);
+        if (x1 - x0 < .02f || y1 - y0 < .02f) return;
+        var normal = new Vector3(0f, 0f, -1f);
+        for (int cu = Mathf.FloorToInt(x0 / TileMetres); cu * TileMetres < x1; cu++) {
+            float a = Mathf.Max(x0, cu * TileMetres), c = Mathf.Min(x1, (cu + 1) * TileMetres);
+            if (c - a < .005f) continue;
+            for (int cv = Mathf.FloorToInt(y0 / TileMetres); cv * TileMetres < y1; cv++) {
+                float d = Mathf.Max(y0, cv * TileMetres), e = Mathf.Min(y1, (cv + 1) * TileMetres);
+                if (e - d < .005f) continue;
+                int slot = CellSlot(b.top, b, cu, cv, seed);
+                int start = q.vertices.Count;
+                for (int k = 0; k < 4; k++) {
+                    float u = k == 1 || k == 2 ? c : a, v = k >= 2 ? e : d;
+                    q.vertices.Add(W(u, v, z));
+                    q.normals.Add(normal);
+                    q.uvs.Add(new Vector2((u - cu * TileMetres) * TexelsPerMetre, 16f - (v - cv * TileMetres) * TexelsPerMetre));
+                    q.data.Add(new Vector4(slot, 0f, 0f, 0f));
+                    float dist = Mathf.Abs((axis == 0 ? u : v) - edge) / ShadeWidth;
+                    float occ = Mathf.Lerp(ShadeDark, 1f, Mathf.Clamp01(dist));
+                    q.colors.Add(new Color32((byte)(occ * 255f), 0, 0, 0));
+                }
+                Triangles(q, start, normal);
+            }
+        }
+    }
 
     void Top(Builder q, GenBox b, int seed) {
         float z = b.z1;

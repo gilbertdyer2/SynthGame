@@ -508,7 +508,13 @@ public partial class StretchGenerator
         foreach (Edge e in new[] { Edge.X0, Edge.Y0 }) {
             foreach (var (a, b) in FreeSegs(R, e, pad)) {
                 float h = Mathf.Min(6.5f, CapFor(R, e, a, b));
-                if (h < 1.5f) continue;
+                if (h < 1.5f) {
+                    // a room stands right behind: a low wall keeps the corner without hiding it
+                    GRect low = e == Edge.X0 ? new GRect(R.x0, a, R.x0 + .4f, b) : new GRect(a, R.y0, b, R.y0 + .4f);
+                    Box(new GenBox { z0 = R.z - .1f, z1 = R.z + 1f, top = A.trim, sx = A.parapet, sy = A.parapet, grime = false }.At(low));
+                    R.obs.Add(new Blocker(low, BlockKind.Low));
+                    continue;
+                }
                 GenBox w = e == Edge.X0
                     ? new GenBox { x0 = R.x0, y0 = a, x1 = R.x0 + thick, y1 = b, z0 = R.z - .1f, z1 = R.z + h, top = A.trim, sx = pick(A.facades), sy = A.parapet, wins = wins, lit = R.lit, vines = .5f, shops = true }
                     : new GenBox { x0 = a, y0 = R.y0, x1 = b, y1 = R.y0 + thick, z0 = R.z - .1f, z1 = R.z + h, top = A.trim, sx = A.parapet, sy = pick(A.facades), wins = wins, lit = R.lit, vines = .5f, shops = true };
@@ -662,11 +668,6 @@ public partial class StretchGenerator
             float zz = keepEntry ? z : z + hs[k];
             Box(new GenBox { z0 = Bot, z1 = zz, top = "roofTar", sx = pick(A.facades), sy = pick(A.facades), wins = .3f, lit = R.lit, grime = false, room = R.index }.At(p));
             R.roofs.Add(new HeightRect { rect = p, z = zz });
-            if (r.Next() < .7f) {
-                float axx = rf(p.x0 + 1f, p.x1 - 2f), ayy = rf(p.y0 + 1f, p.y1 - 2f);
-                if (!NearOpen(R, axx, ayy, 2f))
-                    Solid(R, new GenBox { x0 = axx, y0 = ayy, x1 = axx + .9f, y1 = ayy + .6f, z0 = zz, z1 = zz + .6f, top = "stoneTop", sx = "ac", sy = "plaster" });
-            }
         }
         List<HeightRect> roofs = R.roofs;
         R.floor = (x, y) => {
@@ -674,13 +675,23 @@ public partial class StretchGenerator
                 if (q.rect.Contains(x, y)) return q.z;
             return z - 4f;
         };
-        // planks and little steps across the gaps
+        // planks across the gaps, each in the middle of the edge the two roofs share, so every roof is reached
         R.planks = new List<HeightRect>();
+        float top = (R.y0 + my - g / 2f) / 2f, bottom = (my + g / 2f + R.y1) / 2f, left = (R.x0 + mx - g / 2f) / 2f, right = (mx + g / 2f + R.x1) / 2f;
         foreach (GRect q in new[] {
-            new GRect(mx - g / 2f - .1f, my - 4f, mx + g / 2f + .1f, my - 2.8f), new GRect(mx - g / 2f - .1f, my + 2.8f, mx + g / 2f + .1f, my + 4f),
-            new GRect(mx - 4f, my - g / 2f - .1f, mx - 2.8f, my + g / 2f + .1f), new GRect(mx + 2.8f, my - g / 2f - .1f, mx + 4f, my + g / 2f + .1f) }) {
+            new GRect(mx - g / 2f - .1f, top - .6f, mx + g / 2f + .1f, top + .6f), new GRect(mx - g / 2f - .1f, bottom - .6f, mx + g / 2f + .1f, bottom + .6f),
+            new GRect(left - .6f, my - g / 2f - .1f, left + .6f, my + g / 2f + .1f), new GRect(right - .6f, my - g / 2f - .1f, right + .6f, my + g / 2f + .1f) }) {
             Box(new GenBox { z0 = z + .45f, z1 = z + .6f, top = "boards", sx = "boards", sy = "boards", grime = false }.At(q));
             R.planks.Add(new HeightRect { rect = q, z = z + .6f });
+        }
+        // an AC unit on most roofs, clear of the planks and the doorways
+        foreach (HeightRect roof in R.roofs) {
+            if (r.Next() >= .7f) continue;
+            GRect p = roof.rect;
+            float axx = rf(p.x0 + 1f, p.x1 - 2f), ayy = rf(p.y0 + 1f, p.y1 - 2f);
+            var unit = new GRect(axx, ayy, axx + .9f, ayy + .6f);
+            if (NearOpen(R, axx, ayy, 2f) || R.planks.Exists(k => k.rect.Overlaps(unit, 1.4f))) continue;
+            Solid(R, new GenBox { z0 = roof.z, z1 = roof.z + .6f, top = "stoneTop", sx = "ac", sy = "plaster" }.At(unit));
         }
         R.feature = "four roofs";
         Parapets(R, .5f);

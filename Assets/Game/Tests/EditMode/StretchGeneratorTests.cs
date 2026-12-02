@@ -38,7 +38,8 @@ public class StretchGeneratorTests
         }
     }
 
-    // Every room and every connector can be walked to from the start, in every flow, over many seeds
+    // Every room, connector and enemy can be walked to from the start, in every flow, over many seeds
+    // (a wider one-off sweep of 240 stretches passed when this was written)
     [Test]
     public void EverythingIsReachableOnFoot() {
         var failures = new List<string>();
@@ -66,6 +67,12 @@ public class StretchGeneratorTests
                 for (int k = 0; k < st.conns.Count; k++) {
                     if (!seen.Contains(1000 + k))
                         failures.Add($"{flow} seed {seed} ({area}): connector {k} ({st.conns[k].kind}) unreachable");
+                }
+                // every enemy can be walked up to (else its room could never be cleared)
+                foreach (GenSpawn s in st.spawns) {
+                    var (i, j) = map.CellOfGen(s.x, s.y);
+                    if (!map.InGrid(i, j) || reach[map.Index(i, j)] < 0)
+                        failures.Add($"{flow} seed {seed} ({area}): {s.kind} in room {s.room} ({st.rooms[s.room].type}) out of reach");
                 }
             }
         }

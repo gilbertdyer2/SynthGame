@@ -138,12 +138,24 @@ public static class RoomKitImporter
             light = new Vector3(d.light[0], d.light[1], d.light[2]), fog = d.fog, dither = d.dither, sat = d.sat, edge = d.edge,
         };
 
+        // Soft Stone blocks for the Room Editor's palette, so authored rooms can be built in the
+        // generated city's materials (block ids are append-only; existing ones are reused)
+        kit.ClearCaches();
+        foreach (var (top, side) in SoftStoneBlocks)
+            kit.FindOrAddBlock("rk/" + top, "rk/" + side, "rk/" + side);
         kit.ClearCaches();
         EditorUtility.SetDirty(kit);
         Debug.Log("Room Kit imported: palette " + string.Join(", ", data.palettes.Select(p => p.name)) + ", " + data.tiles.Length + " tiles (atlas slots to " +
                   slot + "), " + data.sprites.Length + " sprites, " + kit.times.Count + " times, " + kit.weathers.Count + " weathers");
         return true;
     }
+
+    static readonly (string top, string side)[] SoftStoneBlocks = {
+        ("paving", "retain"), ("gravel", "retain"), ("marbleTile", "marble"), ("boards", "boards"), ("stoneTop", "riser"),
+        ("stoneTop", "plaster"), ("stoneTop", "plasterWarm"), ("stoneTop", "brick"), ("stoneTop", "marble"), ("soil", "stoneTop"),
+        ("flowerbed", "hedge"), ("hedge", "hedge"), ("roofTar", "plaster"), ("roofGarden", "plasterWarm"), ("tileFloor", "tileWall"),
+        ("boards", "shelvesWall"), ("kioskTop", "poster"), ("pool", "riser"),
+    };
 
     static Color32 Hex(string hex) {
         ColorUtility.TryParseHtmlString(hex, out Color colour);
