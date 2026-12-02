@@ -26,6 +26,25 @@ public static class Ground
 
     public static float HeightAt(Vector2 ground) => provider != null ? provider(ground) : 0f;
 
+    // Where something that ignores collisions (noclip) stands: off the walkable floor it settles on
+    // the level's surfaces the way gravity would. `current` is the height it is at now.
+    static System.Func<Vector2, float, float> surface;
+    static Object surfaceOwner;
+
+    public static void SetSurfaceProvider(Object who, System.Func<Vector2, float, float> surfaceAt) {
+        surfaceOwner = who;
+        surface = surfaceAt;
+    }
+
+    public static void ClearSurface(Object who) {
+        if (surfaceOwner == who) {
+            surfaceOwner = null;
+            surface = null;
+        }
+    }
+
+    public static float SurfaceAt(Vector2 ground, float current) => surface != null ? surface(ground, current) : HeightAt(ground);
+
     // World Z of the floor under a ground point
     public static float ZAt(Vector2 ground) => -HeightAt(ground);
 

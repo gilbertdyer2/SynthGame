@@ -320,7 +320,7 @@ public abstract class Enemy : MonoBehaviour
 
         if (healthBar != null) {
             float fraction = Mathf.Clamp01(health.Current / health.Max);
-            healthBar.gameObject.SetActive(fraction < 0.999f && !IsDead);
+            healthBar.gameObject.SetActive(fraction < 0.999f && !IsDead && !HudVisibility.Hidden);
             healthFill.transform.localScale = new Vector3(healthBarWidth * fraction, 0.1f, 1f);
             healthFill.transform.localPosition = new Vector3(-healthBarWidth * (1f - fraction) * 0.5f, 0f, 0f);
         }

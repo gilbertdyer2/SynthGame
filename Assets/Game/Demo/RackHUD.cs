@@ -10,8 +10,8 @@ using UnityEngine;
 //    drag from the inventory into a gap to equip, or onto a module to swap.
 //    Right-click stashes / equips; shift+right-click on the inventory discards
 //  - an LFO's target button cycles which knob of the next device it moves
-//  - F1 opens the dev panel: spawn modules, levels +/-, full knob ranges, pause while open,
-//    and the Signal Stages rules switch
+//  - F1 opens the dev panel: noclip (and its speed), no damage, Hide HUD (also F2), spawn
+//    modules, levels +/-, full knob ranges, pause while open, the Signal Stages rules switch
 //  - under the stage rules headers are coloured by role (Note / Hit / Split / Spawn / Modifier /
 //    Routing) and a readout above the inventory shows the rack as stages, its gain and voices
 public class RackHUD : MonoBehaviour
@@ -20,6 +20,7 @@ public class RackHUD : MonoBehaviour
     [SerializeField] SynthPlayerInput playerInput;
     [SerializeField] KeyCode expandKey = KeyCode.Tab;
     [SerializeField] KeyCode devKey = KeyCode.F1;
+    [SerializeField] KeyCode hideHudKey = KeyCode.F2;
     [SerializeField] bool expanded = true;
     [SerializeField] bool devPanel;
     [SerializeField] bool pauseWhileExpanded;
@@ -30,7 +31,7 @@ public class RackHUD : MonoBehaviour
     const float KnobCell = 60f, KnobRadius = 15f, KnobBlock = 80f;
     const float SynthWidth = 500f, PlaceholderWidth = 110f;
     const float InventorySlotWidth = 116f, InventorySlotHeight = 38f;
-    const float DevWidth = 320f, DevHeight = 600f;
+    const float DevWidth = 320f, DevHeight = 690f;
     // The demo HUD's "Show HUD" toggle lives in the bottom-right corner
     const float ReservedRight = 170f;
 
@@ -108,6 +109,8 @@ public class RackHUD : MonoBehaviour
             expanded = !expanded;
         if (Input.GetKeyDown(devKey))
             devPanel = !devPanel;
+        if (Input.GetKeyDown(hideHudKey))
+            HudVisibility.Toggle();
         SetPaused(pauseWhileExpanded && expanded);
 
         // Clicks on the rack shouldn't also play a note. Decide while the buttons are up and
@@ -164,6 +167,16 @@ public class RackHUD : MonoBehaviour
 
         Event e = Event.current;
         mouse = e.mousePosition;
+
+        // Hide HUD: no strip (the dev panel still opens on F1, to bring it back)
+        if (HudVisibility.Hidden) {
+            blockRect = Rect.zero;
+            if (devPanel) {
+                devRect = new Rect(width - DevWidth - Margin, 60, DevWidth, DevHeight);
+                DrawDevPanel(devRect);
+            }
+            return;
+        }
 
         if (expanded)
             DrawExpanded(height);
@@ -792,6 +805,7 @@ public class RackHUD : MonoBehaviour
         Faceplate.Panel(area);
         GUILayout.BeginArea(Faceplate.Inset(area, 12f));
         GUILayout.Label("DEV (" + devKey + ")", header);
+        DrawPlayerCheats();
         bool stages = GUILayout.Toggle(weapon.SignalStages, " Signal Stages rules (5 slots)", toggle);
         if (stages != weapon.SignalStages)
             weapon.SignalStages = stages;
@@ -832,6 +846,33 @@ public class RackHUD : MonoBehaviour
         GUILayout.Space(6);
         DrawMusicPlayer();
         GUILayout.EndArea();
+    }
+
+    static readonly float[] NoclipSpeeds = { 1f, 2f, 4f };
+
+    // Noclip, no damage, Hide HUD
+    void DrawPlayerCheats() {
+        PlayerController player = weapon.GetComponent<PlayerController>();
+        if (player != null) {
+            bool noclip = GUILayout.Toggle(player.Noclip, " Noclip: through walls, no damage, no fights", toggle);
+            if (noclip != player.Noclip)
+                player.Noclip = noclip;
+            if (player.Noclip) {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("   speed", small, GUILayout.Width(60f));
+                foreach (float speed in NoclipSpeeds) {
+                    bool on = Mathf.Approximately(player.NoclipSpeed, speed);
+                    if (Choice(GUILayoutUtility.GetRect(50f, 20f), on, "x" + speed.ToString("0")))
+                        player.NoclipSpeed = speed;
+                }
+                GUILayout.EndHorizontal();
+            }
+            player.GodMode = GUILayout.Toggle(player.GodMode, " No damage", toggle);
+        }
+        bool hide = GUILayout.Toggle(HudVisibility.Hidden, " Hide HUD (" + hideHudKey + ")", toggle);
+        if (hide != HudVisibility.Hidden)
+            HudVisibility.Set(hide);
+        GUILayout.Space(6);
     }
 
     // Dev music player: switch tracks and watch which melody note the next shot will play

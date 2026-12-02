@@ -64,6 +64,10 @@ public class DemoHUD : MonoBehaviour
     void OnGUI() {
         if (weapon == null)
             return;
+        if (HudVisibility.Hidden) {
+            hudToggleScreenRect = Rect.zero;
+            return;
+        }
         EnsureStyles();
 
         float scale = Faceplate.GuiScale();

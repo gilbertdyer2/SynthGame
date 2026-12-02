@@ -59,6 +59,8 @@ public class DamageNumbers : MonoBehaviour
 
     // tint overrides the normal/crit colour, e.g. red for damage taken by the player
     public static void Show(DamageInfo info, Transform target, Color? tint = null) {
+        if (HudVisibility.Hidden)
+            return;
         Instance.Spawn(info, target, tint);
     }
 

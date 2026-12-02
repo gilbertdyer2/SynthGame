@@ -110,6 +110,7 @@ public class StretchWorld : MonoBehaviour
             return;
         Active = this;
         Ground.SetProvider(this, HeightAt);
+        Ground.SetSurfaceProvider(this, SurfaceAt);
         CityLighting.External = true;
         Atmosphere.Changed += Relight;
         Relight();
@@ -117,6 +118,7 @@ public class StretchWorld : MonoBehaviour
 
     void OnDisable() {
         Ground.Clear(this);
+        Ground.ClearSurface(this);
         Atmosphere.Changed -= Relight;
         if (Active == this) {
             Active = null;
@@ -535,6 +537,101 @@ public class StretchWorld : MonoBehaviour
         RoomCleared?.Invoke(room);
     }
 
+    // ---------------------------------------------------------------- noclip
+
+    // Where a noclipping player stands: on the walk map wherever it has a floor, elsewhere on the
+    // city's surfaces as gravity would have it (the highest top no more than a step above your
+    // current height, so you drop off ledges and stay at street level inside a building; the
+    // lowest top above you only when there is nothing below)
+    public float SurfaceAt(Vector2 ground, float current) {
+        WalkMap walk = Stretch?.walk;
+        if (walk == null)
+            return current;
+        Vector2 local = ground - (Vector2)transform.position;
+        if (walk.KindAt(local) != WalkMap.Kind.None)
+            return walk.HeightAt(local, current);
+        Surfaces();
+        Vector2 gen = GenSpace.FromGround(local);
+        int i = Mathf.FloorToInt((gen.x - surfaceX0) / SurfaceCell), j = Mathf.FloorToInt((gen.y - surfaceY0) / SurfaceCell);
+        if (i < 0 || j < 0 || i >= surfaceNx || j >= surfaceNy)
+            return current;
+        float below = float.NegativeInfinity, above = float.PositiveInfinity;
+        int n = (j * surfaceNx + i) * SurfaceSlots;
+        for (int k = 0; k < SurfaceSlots; k++) {
+            float h = surfaceTops[n + k];
+            if (float.IsNaN(h)) continue;
+            if (h <= current + 0.75f) below = Mathf.Max(below, h);
+            else above = Mathf.Min(above, h);
+        }
+        if (!float.IsNegativeInfinity(below)) return below;
+        if (!float.IsPositiveInfinity(above)) return above;
+        return current;
+    }
+
+    const float SurfaceCell = 0.5f;
+    const int SurfaceSlots = 6;
+    float[] surfaceTops;
+    float surfaceX0, surfaceY0;
+    int surfaceNx, surfaceNy;
+
+    // The tops of everything solid, per 0.5 m cell (built on first use: only noclip needs it)
+    void Surfaces() {
+        if (surfaceTops != null) return;
+        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+        foreach (GenBox b in Stretch.boxes) {
+            if (b.shadowOnly || b.visOpen) continue;
+            x0 = Mathf.Min(x0, b.x0); y0 = Mathf.Min(y0, b.y0); x1 = Mathf.Max(x1, b.x1); y1 = Mathf.Max(y1, b.y1);
+        }
+        surfaceX0 = x0; surfaceY0 = y0;
+        surfaceNx = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / SurfaceCell));
+        surfaceNy = Mathf.Max(1, Mathf.CeilToInt((y1 - y0) / SurfaceCell));
+        surfaceTops = new float[surfaceNx * surfaceNy * SurfaceSlots];
+        for (int n = 0; n < surfaceTops.Length; n++) surfaceTops[n] = float.NaN;
+        foreach (GenBox b in Stretch.boxes) {
+            if (b.shadowOnly || b.visOpen || b.z1 - b.z0 < 0.05f) continue;
+            int a0 = Mathf.Max(0, Mathf.CeilToInt((b.x0 - x0) / SurfaceCell - 0.5f)), a1 = Mathf.Min(surfaceNx - 1, Mathf.FloorToInt((b.x1 - x0) / SurfaceCell - 0.5f));
+            int c0 = Mathf.Max(0, Mathf.CeilToInt((b.y0 - y0) / SurfaceCell - 0.5f)), c1 = Mathf.Min(surfaceNy - 1, Mathf.FloorToInt((b.y1 - y0) / SurfaceCell - 0.5f));
+            for (int j = c0; j <= c1; j++) {
+                for (int i = a0; i <= a1; i++)
+                    AddSurface((j * surfaceNx + i) * SurfaceSlots, b.z1);
+            }
+        }
+    }
+
+    // Keeps up to SurfaceSlots distinct tops per cell; when full, the middle one makes way
+    // (the ground and the highest roofs matter most)
+    void AddSurface(int n, float h) {
+        int free = -1;
+        for (int k = 0; k < SurfaceSlots; k++) {
+            float v = surfaceTops[n + k];
+            if (float.IsNaN(v)) { if (free < 0) free = k; continue; }
+            if (Mathf.Abs(v - h) < 0.05f) return;
+        }
+        if (free >= 0) { surfaceTops[n + free] = h; return; }
+        int lo = 0, hi = 0;
+        for (int k = 1; k < SurfaceSlots; k++) {
+            if (surfaceTops[n + k] < surfaceTops[n + lo]) lo = k;
+            if (surfaceTops[n + k] > surfaceTops[n + hi]) hi = k;
+        }
+        for (int k = 0; k < SurfaceSlots; k++) {
+            if (k != lo && k != hi) { surfaceTops[n + k] = h; return; }
+        }
+    }
+
+    // The nearest floor you can walk on (world ground), within `range` metres
+    public bool NearestWalkable(Vector2 ground, float range, out Vector2 floor) {
+        floor = ground;
+        WalkMap walk = Stretch?.walk;
+        if (walk == null) return false;
+        Vector2 local = ground - (Vector2)transform.position;
+        if (walk.Walkable(local) && walk.KindAt(local + new Vector2(.3f, 0f)) == WalkMap.Kind.Floor && walk.KindAt(local - new Vector2(.3f, 0f)) == WalkMap.Kind.Floor
+            && walk.KindAt(local + new Vector2(0f, .3f)) == WalkMap.Kind.Floor && walk.KindAt(local - new Vector2(0f, .3f)) == WalkMap.Kind.Floor)
+            return true;
+        if (!walk.NearestFloor(local, range, out Vector2 found)) return false;
+        floor = found + (Vector2)transform.position;
+        return true;
+    }
+
     // A walkable point near the middle of a room (world ground), for tests and debug teleports
     public Vector2 FloorPointIn(StretchRoom R) {
         Vector2 centre = GenSpace.ToGround(R.Rect.Cx, R.Rect.Cy);
@@ -583,7 +680,7 @@ public class StretchWorld : MonoBehaviour
             if (roomOf.TryGetValue(owner, out Room room)) {
                 CurrentRoom = room;
                 bool inside = gen.x > R.x0 + EngageInset && gen.x < R.x1 - EngageInset && gen.y > R.y0 + EngageInset && gen.y < R.y1 - EngageInset;
-                if (inside && room.State == Room.Phase.Idle && !player.IsDead) {
+                if (inside && room.State == Room.Phase.Idle && !player.IsDead && !player.Noclip) {
                     room.Enter();
                     if (veilsOf.TryGetValue(owner, out var veils)) {
                         foreach (Veil v in veils) v.Raise(true);

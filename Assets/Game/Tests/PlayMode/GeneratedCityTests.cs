@@ -113,6 +113,97 @@ public class GeneratedCityTests
         yield return WaitUntil(() => run.State == RunManager.Phase.Complete, 5f, "the run to complete");
     }
 
+    // Noclip (dev panel): through walls, no fights, drawn on the surface below, back on the floor after
+    [UnityTest]
+    public IEnumerator NoclipPassesThroughWallsAndSettlesOnSurfaces() {
+        yield return Load(4);
+        StretchWorld world = run.Generated;
+        WalkMap walk = world.Stretch.walk;
+        Vector2 origin = world.transform.position;
+        player.Noclip = true;
+        Assert.That(player.IsInvulnerable, Is.True, "no damage in noclip");
+
+        // inside a thick wall: a solid body would be pushed out, a noclipping one stays
+        Vector2 wall = Vector2.zero;
+        bool found = false;
+        for (int j = 2; j < walk.ny - 2 && !found; j++) {
+            for (int i = 2; i < walk.nx - 2 && !found; i++) {
+                bool thick = true;
+                for (int d = -1; d <= 1 && thick; d++)
+                    for (int e = -1; e <= 1 && thick; e++)
+                        thick = walk.KindOf(i + d, j + e) == WalkMap.Kind.Tall;
+                if (thick) {
+                    Vector2 c = walk.CenterGen(i, j);
+                    wall = GenSpace.ToGround(c.x, c.y) + origin;
+                    found = true;
+                }
+            }
+        }
+        Assert.That(found, "a wall to stand in");
+        {
+            player.Teleport(wall);
+            for (int k = 0; k < 10; k++) yield return new WaitForFixedUpdate();
+            Assert.That(Vector2.Distance(player.transform.position, wall), Is.LessThan(0.05f), "nothing pushes a noclipping player out of a wall");
+        }
+
+        // a fight room you walk into in noclip doesn't start
+        Room room = world.Rooms[0];
+        player.Teleport(world.FloorPointIn(world.StretchRoomOf(room)));
+        for (int k = 0; k < 10; k++) yield return null;
+        Assert.That(room.State, Is.EqualTo(Room.Phase.Idle), "no fights in noclip");
+
+        // over the drop beside a room: drawn on a surface below, never above where it was
+        StretchRoom R = null;
+        Vector2 off = Vector2.zero;
+        foreach (Room candidate in world.Rooms) {
+            StretchRoom q = world.StretchRoomOf(candidate);
+            foreach (Vector2 p in new[] { new Vector2(q.x1 + 2.5f, q.Rect.Cy), new Vector2(q.Rect.Cx, q.y1 + 2.5f), new Vector2(q.x1 + 2.5f, q.y0 + 1f), new Vector2(q.x0 + 1f, q.y1 + 2.5f) }) {
+                Vector2 g = world.ToGround(p.x, p.y);
+                if (walk.KindAt(g - origin) == WalkMap.Kind.None && walk.KindAt(g - origin + Vector2.one) == WalkMap.Kind.None) {
+                    R = q;
+                    off = g;
+                    break;
+                }
+            }
+            if (R != null) break;
+        }
+        Assert.That(R, Is.Not.Null, "somewhere off the walkable floor");
+        {
+            player.Teleport(world.FloorPointIn(R));
+            yield return null;
+            float before = StandOnGround.HeightOf(player.transform);
+            player.Teleport(off);
+            for (int k = 0; k < 30; k++) yield return null;
+            float h = StandOnGround.HeightOf(player.transform);
+            Assert.That(float.IsNaN(h) || float.IsInfinity(h), Is.False);
+            Assert.That(h, Is.LessThanOrEqualTo(before + 0.8f), "settles like gravity: not up onto something tall");
+        }
+
+        // off again: back on walkable floor
+        player.Teleport(off);
+        player.Noclip = false;
+        yield return new WaitForFixedUpdate();
+        Assert.That(walk.KindAt((Vector2)player.transform.position - origin), Is.EqualTo(WalkMap.Kind.Floor), "noclip off puts you back on the floor");
+        Assert.That(player.Hitbox.isTrigger, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator HideHudHidesNumbersAndTheRangeRing() {
+        yield return Load(4);
+        try {
+            HudVisibility.Set(true);
+            yield return null;
+            int before = DamageNumbers.Instance.transform.childCount;
+            DamageNumbers.Show(new DamageInfo { amount = 12f, point = player.transform.position }, player.transform);
+            Assert.That(DamageNumbers.Instance.transform.childCount, Is.EqualTo(before), "no damage numbers while the HUD is hidden");
+            RangeIndicator ring = player.GetComponentInChildren<RangeIndicator>();
+            if (ring != null)
+                Assert.That(ring.GetComponent<LineRenderer>().enabled, Is.False, "the range ring is part of the HUD");
+        } finally {
+            HudVisibility.Set(false);
+        }
+    }
+
     [UnityTest]
     public IEnumerator ARaisedVeilBlocksItsOpening() {
         yield return Load(11);

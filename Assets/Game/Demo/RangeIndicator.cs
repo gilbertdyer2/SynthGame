@@ -23,11 +23,20 @@ public class RangeIndicator : MonoBehaviour
     void OnEnable() {
         if (weapon != null)
             weapon.PatchChanged += Redraw;
+        HudVisibility.Changed += ShowOrHide;
+        ShowOrHide();
     }
 
     void OnDisable() {
         if (weapon != null)
             weapon.PatchChanged -= Redraw;
+        HudVisibility.Changed -= ShowOrHide;
+    }
+
+    // Part of the HUD: hidden with it
+    void ShowOrHide() {
+        if (line != null)
+            line.enabled = !HudVisibility.Hidden;
     }
 
     void Start() {

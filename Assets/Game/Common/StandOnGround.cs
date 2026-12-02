@@ -18,6 +18,9 @@ public class StandOnGround : MonoBehaviour
 
     float height;
     bool settled;
+
+    // Replaces the floor height (noclip: Ground.SurfaceAt); gets the position and the current height
+    public System.Func<Vector2, float, float> HeightSource { get; set; }
     readonly List<Transform> children = new List<Transform>();
 
     // Metres above the ground plane the actor is drawn at
@@ -51,7 +54,7 @@ public class StandOnGround : MonoBehaviour
     }
 
     void LateUpdate() {
-        float target = Ground.HeightAt(transform.position);
+        float target = HeightSource != null ? HeightSource(transform.position, settled ? height : Ground.HeightAt(transform.position)) : Ground.HeightAt(transform.position);
         if (!settled || Mathf.Abs(target - height) > 2.5f)
             height = target;
         else

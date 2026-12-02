@@ -73,7 +73,16 @@ public class PlayerController : MonoBehaviour
     public bool InputBlocked { get; set; }
     // Testing / debug: ignore all damage
     public bool GodMode { get; set; }
-    public bool IsInvulnerable => GodMode || IsDashing || graceLeft > 0f || hurtLeft > 0f;
+    public bool IsInvulnerable => GodMode || Noclip || IsDashing || graceLeft > 0f || hurtLeft > 0f;
+    // Debug: move through everything (walls, ledges, veils, the edge of the world), take no damage,
+    // start no fights; drawn on whatever surface is under you (Ground.SurfaceAt)
+    public bool Noclip {
+        get => noclip;
+        set => SetNoclip(value);
+    }
+    // Walking speed multiplier while noclipping
+    public float NoclipSpeed { get; set; } = 2f;
+    bool noclip, hitboxWasTrigger;
     public float DashCooldown01 => IsDashing ? 0f : 1f - Mathf.Clamp01(cooldownLeft / Mathf.Max(0.01f, dashCooldown));
     public float DashDistance => dashDistance;
     public float DashDuration => dashDuration;
@@ -193,8 +202,8 @@ public class PlayerController : MonoBehaviour
                 EndDash();
         }
         else {
-            Vector2 target = moveInput * moveSpeed;
-            float rate = target.sqrMagnitude > 0.01f ? acceleration : deceleration;
+            Vector2 target = moveInput * moveSpeed * (noclip ? Mathf.Max(1f, NoclipSpeed) : 1f);
+            float rate = (target.sqrMagnitude > 0.01f ? acceleration : deceleration) * (noclip ? Mathf.Max(1f, NoclipSpeed) : 1f);
             body.velocity = Vector2.MoveTowards(body.velocity, target, rate * dt);
         }
 
@@ -271,6 +280,41 @@ public class PlayerController : MonoBehaviour
             health.ResetHealth();
         if (synthInput != null)
             synthInput.enabled = true;
+    }
+
+    void SetNoclip(bool value) {
+        if (value == noclip)
+            return;
+        noclip = value;
+        if (hitbox != null) {
+            // a trigger body passes through every collider; casts still find it, damage is off
+            if (value) hitboxWasTrigger = hitbox.isTrigger;
+            hitbox.isTrigger = value || hitboxWasTrigger;
+        }
+        StandOnGround stand = StandOnGround.Ensure(gameObject);
+        stand.HeightSource = value ? (System.Func<Vector2, float, float>)Ground.SurfaceAt : null;
+        if (!value)
+            Teleport(SafeSpot(body.position));
+    }
+
+    // Back on solid footing after noclip: the nearest walkable floor of the level, or the nearest
+    // spot clear of obstacles
+    Vector2 SafeSpot(Vector2 from) {
+        StretchWorld world = StretchWorld.Active;
+        if (world != null && world.NearestWalkable(from, 40f, out Vector2 walkable))
+            return walkable;
+        float radius = hitbox is CircleCollider2D circle ? circle.radius : 0.45f;
+        if (!Obstacles.OverlapCircle(from, radius))
+            return from;
+        for (float r = 0.5f; r < 12f; r += 0.5f) {
+            for (int k = 0; k < 16; k++) {
+                float a = k / 16f * Mathf.PI * 2f;
+                Vector2 p = from + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                if (!Obstacles.OverlapCircle(p, radius))
+                    return p;
+            }
+        }
+        return from;
     }
 
     public void Teleport(Vector2 position) {

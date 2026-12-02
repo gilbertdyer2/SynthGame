@@ -31,10 +31,13 @@ public class RunHUD : MonoBehaviour
         float width = Screen.width / scale;
         float height = Screen.height / scale;
 
-        Rect plate = new Rect(Mathf.Round(width * 0.5f - PlateWidth * 0.5f), Top, PlateWidth, PlateHeight);
-        DrawHealth(plate);
-        DrawWaveStrip(new Rect(plate.center.x - 130f, plate.yMax + 8f, 260f, 22f));
-        DrawCenterMessage(width, height);
+        // Hide HUD (dev panel, F2) leaves only the fade between rooms
+        if (!HudVisibility.Hidden) {
+            Rect plate = new Rect(Mathf.Round(width * 0.5f - PlateWidth * 0.5f), Top, PlateWidth, PlateHeight);
+            DrawHealth(plate);
+            DrawWaveStrip(new Rect(plate.center.x - 130f, plate.yMax + 8f, 260f, 22f));
+            DrawCenterMessage(width, height);
+        }
 
         if (run.Fade > 0f)
             HudDraw.Fill(new Rect(0, 0, width, height), new Color(0f, 0f, 0f, run.Fade));
