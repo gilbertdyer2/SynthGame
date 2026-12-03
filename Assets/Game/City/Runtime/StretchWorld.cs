@@ -60,7 +60,7 @@ public class StretchWorld : MonoBehaviour
     float interior;
     GRect interiorRect;
     float interiorFloor, interiorTop;
-    float fogHeight;
+    Vector3 fogAt, fogVelocity;
     bool fogInit;
     float clearedLift;
 
@@ -800,7 +800,9 @@ public class StretchWorld : MonoBehaviour
         nearest.Sort((p, q) => ((Vector2)p.position - at).sqrMagnitude.CompareTo(((Vector2)q.position - at).sqrMagnitude));
         if (nearest.Count > MaxLights) nearest.RemoveRange(MaxLights, nearest.Count - MaxLights);
         CityLighting.Apply(kit, look, transform, nearest);
-        Shader.SetGlobalVector("_CityOrigin", new Vector4(ground.x, ground.y, transform.position.z - height, 0f));
+        fogAt = new Vector3(ground.x, ground.y, transform.position.z - height);
+        fogInit = true;
+        Shader.SetGlobalVector("_CityFogOrigin", fogAt);
         Shader.SetGlobalVector("_CityInteriorParams", Vector4.zero);
         foreach (Shape s in shapes.Values)
             SetOpen(s, 0f);
@@ -830,10 +832,19 @@ public class StretchWorld : MonoBehaviour
             }
             CityLighting.Apply(kit, shown, transform, nearest);
         }
-        // fog stays anchored to the floor you stand on
-        float floor = StandOnGround.HeightOf(player);
-        fogHeight = fogInit ? Mathf.Lerp(fogHeight, floor, Time.deltaTime * 2f) : floor;
+        // Fog is measured from the room you are in (its middle, its floor) and eases to the next one
+        // when you move on. It must not follow the player every frame: its dithered levels would
+        // crawl across the floors as you walk.
+        Vector3 target = fogAt;
+        StretchRoom R = CurrentStretchRoom;
+        if (R != null) {
+            Vector2 c = ToGround(R.Rect.Cx, R.Rect.Cy);
+            target = new Vector3(c.x, c.y, transform.position.z - R.z);
+        } else if (!fogInit) {
+            target = new Vector3(ground.x, ground.y, transform.position.z - StandOnGround.HeightOf(player));
+        }
+        fogAt = fogInit ? Vector3.SmoothDamp(fogAt, target, ref fogVelocity, 0.8f, Mathf.Infinity, Time.deltaTime) : target;
         fogInit = true;
-        Shader.SetGlobalVector("_CityOrigin", new Vector4(ground.x, ground.y, transform.position.z - fogHeight, 0f));
+        Shader.SetGlobalVector("_CityFogOrigin", fogAt);
     }
 }

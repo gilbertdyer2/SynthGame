@@ -195,7 +195,8 @@ public class StretchMesher
                     if (o == b || !seen.Add(o)) continue;
                     if (o.z0 > z + .15f || o.z1 < z + .3f) continue;
                     if (!(o.x0 < b.x1 + ShadeWidth && o.x1 > b.x0 - ShadeWidth && o.y0 < b.y1 + ShadeWidth && o.y1 > b.y0 - ShadeWidth)) continue;
-                    float lift = .0006f + .0002f * (layer++ % 6);
+                    // a few millimetres up: at ~1.6 km from the origin floats can't tell 1 mm apart
+                    float lift = .002f + .0004f * (layer++ % 6);
                     // four strips round the foot: west, east, north, south of o (generator space)
                     ShadeRect(q, b, seed, z + lift, o.x0 - ShadeWidth, o.y0, o.x0, o.y1, 0, o.x0);
                     ShadeRect(q, b, seed, z + lift, o.x1, o.y0, o.x1 + ShadeWidth, o.y1, 0, o.x1);
@@ -251,8 +252,8 @@ public class StretchMesher
         // The near edges (+x, +y in generator space) catch the light: thin strips flagged for the shader
         if (b.x1 - b.x0 > .3f && b.y1 - b.y0 > .3f) {
             int cu = Mathf.FloorToInt((b.x1 - .01f) / TileMetres), cv = Mathf.FloorToInt((b.y1 - .01f) / TileMetres);
-            Quad(q, normal, CellSlot(b.top, b, cu, Mathf.FloorToInt(b.y0 / TileMetres), seed), (u, v) => W(u, v, z + .001f), b.x1 - EdgeBand, b.x1, b.y0, b.y1, cu * TileMetres, Mathf.FloorToInt(b.y0 / TileMetres) * TileMetres, true, new Color32(255, 0, 255, 0), 0f, 0f, 0f);
-            Quad(q, normal, CellSlot(b.top, b, Mathf.FloorToInt(b.x0 / TileMetres), cv, seed), (u, v) => W(u, v, z + .001f), b.x0, b.x1 - EdgeBand, b.y1 - EdgeBand, b.y1, Mathf.FloorToInt(b.x0 / TileMetres) * TileMetres, cv * TileMetres, true, new Color32(255, 0, 0, 255), 0f, 0f, 0f);
+            Quad(q, normal, CellSlot(b.top, b, cu, Mathf.FloorToInt(b.y0 / TileMetres), seed), (u, v) => W(u, v, z + .005f), b.x1 - EdgeBand, b.x1, b.y0, b.y1, cu * TileMetres, Mathf.FloorToInt(b.y0 / TileMetres) * TileMetres, true, new Color32(255, 0, 255, 0), 0f, 0f, 0f);
+            Quad(q, normal, CellSlot(b.top, b, Mathf.FloorToInt(b.x0 / TileMetres), cv, seed), (u, v) => W(u, v, z + .005f), b.x0, b.x1 - EdgeBand, b.y1 - EdgeBand, b.y1, Mathf.FloorToInt(b.x0 / TileMetres) * TileMetres, cv * TileMetres, true, new Color32(255, 0, 0, 255), 0f, 0f, 0f);
         }
     }
 

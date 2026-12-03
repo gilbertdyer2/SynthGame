@@ -139,7 +139,7 @@ public partial class StretchGenerator
     }
 
     void Decal(StretchRoom R, float x, float y, float w, float d, string tex) =>
-        Box(new GenBox { x0 = x - w / 2f, y0 = y - d / 2f, x1 = x + w / 2f, y1 = y + d / 2f, z0 = R.z - .02f, z1 = R.z + .004f, top = tex, noShadow = true, grime = false });
+        Box(new GenBox { x0 = x - w / 2f, y0 = y - d / 2f, x1 = x + w / 2f, y1 = y + d / 2f, z0 = R.z - .02f, z1 = R.z + .014f, top = tex, noShadow = true, grime = false });
 
     void Fountain(StretchRoom R, float cx, float cy, float s) {
         float z = R.z, h = s / 2f;
@@ -162,7 +162,7 @@ public partial class StretchGenerator
                 new GRect(R.x0 + .6f, R.y0 + .6f, R.x1 - .6f, R.y0 + 1.1f), new GRect(R.x0 + .6f, R.y1 - 1.1f, R.x1 - .6f, R.y1 - .6f),
                 new GRect(R.x0 + .6f, R.y0 + 1.1f, R.x0 + 1.1f, R.y1 - 1.1f), new GRect(R.x1 - 1.1f, R.y0 + 1.1f, R.x1 - .6f, R.y1 - 1.1f),
             };
-            foreach (GRect s in strips) Box(new GenBox { z0 = z - .02f, z1 = z + .003f, top = A.floor == "gravel" ? "paving" : "stoneTop", noShadow = true, grime = false }.At(s));
+            foreach (GRect s in strips) Box(new GenBox { z0 = z - .02f, z1 = z + .010f, top = A.floor == "gravel" ? "paving" : "stoneTop", noShadow = true, grime = false }.At(s));
         }
         for (int k = 0; k < 3; k++) {
             Edge e = pick(new[] { Edge.X0, Edge.Y0 });
@@ -175,7 +175,7 @@ public partial class StretchGenerator
             if (near) continue;
             Vector2 at = EdgeAt(R, e, p, rf(.6f, 1.6f));
             float w = rf(1.6f, 3.2f), d = rf(1f, 2.2f);
-            Box(new GenBox { x0 = at.x, y0 = at.y, x1 = at.x + (e == Edge.X0 ? d : w), y1 = at.y + (e == Edge.X0 ? w : d), z0 = z - .02f, z1 = z + .006f, top = area == "gardens" ? "flowerbed" : "mossTop", noShadow = true, grime = false });
+            Box(new GenBox { x0 = at.x, y0 = at.y, x1 = at.x + (e == Edge.X0 ? d : w), y1 = at.y + (e == Edge.X0 ? w : d), z0 = z - .02f, z1 = z + .018f, top = area == "gardens" ? "flowerbed" : "mossTop", noShadow = true, grime = false });
             if (r.Next() < .6f) Bush(at.x + .6f, at.y + .6f, z, ri(8, 12), ri(3, 5), A.bush);
         }
         for (int k = 0; k < 6; k++) {
@@ -193,7 +193,7 @@ public partial class StretchGenerator
         string tex = A.floor == "gravel" ? "paving" : area == "concert" ? "stoneTop" : "worn";
         Vector2 s0 = R.entryPt.Value;
         void Seg(float x0, float y0, float x1, float y1) =>
-            Box(new GenBox { x0 = Mathf.Min(x0, x1) - w / 2f, y0 = Mathf.Min(y0, y1) - w / 2f, x1 = Mathf.Max(x0, x1) + w / 2f, y1 = Mathf.Max(y0, y1) + w / 2f, z0 = z - .02f, z1 = z + .002f, top = tex, noShadow = true, grime = false });
+            Box(new GenBox { x0 = Mathf.Min(x0, x1) - w / 2f, y0 = Mathf.Min(y0, y1) - w / 2f, x1 = Mathf.Max(x0, x1) + w / 2f, y1 = Mathf.Max(y0, y1) + w / 2f, z0 = z - .02f, z1 = z + .006f, top = tex, noShadow = true, grime = false });
         foreach (Opening o in R.open) {
             if (o.edge == R.entryEdge) continue;
             Vector2 ex = EdgeAt(R, o.edge, (o.a0 + o.a1) / 2f, 1f);
@@ -708,8 +708,9 @@ public partial class StretchGenerator
         for (int k = 0; k < n; k++) {
             float a = L0 - seg * (k + 1), b = L0 - seg * k, zz = z + rise * k;
             R.segs.Add(new Seg(a, b, zz));
+            float b2 = k > 0 ? b - 1.35f : b;   // the steps up from the segment below take its first 1.35 m
             Box(new GenBox { z0 = Bot, z1 = zz, top = A.floor, sx = A.retain, sy = A.retain, grime = false, seed = R.index * 7 + k, room = R.index }
-                .At(ax == 'x' ? new GRect(a, R.y0, b, R.y1) : new GRect(R.x0, a, R.x1, b)));
+                .At(ax == 'x' ? new GRect(a, R.y0, b2, R.y1) : new GRect(R.x0, a, R.x1, b2)));
             if (k > 0) {
                 for (int s = 0; s < 3; s++) {
                     float p = b - (s + 1) * .45f;

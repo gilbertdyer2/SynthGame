@@ -283,7 +283,11 @@ the Room Kit mock (`tools/room_kit/gen.js`, its design notes in `tools/room_kit/
   veils (`StretchSettings.veils`: all openings, exit only, off); clearing lowers them; clearing the finale
   completes the run. The building you are in (and an alley's camera-side block, or any shape hiding you)
   dissolves through `_Dissolve` (CityBlock, per renderer) while the world outside it darkens
-  (`_CityInteriorRect/Params` in `CityRamp.hlsl`); fog stays anchored to the floor you stand on.
+  (`_CityInteriorRect/Params` in `CityRamp.hlsl`). Fog is measured from `_CityFogOrigin`: the room you are in
+  (its middle and floor), eased to the next room as you move on; it must never follow the player per frame or
+  its dithered levels crawl over the floors. `_CityOrigin` (vines, flood line) stays at the stretch's origin.
+  Stacked floor layers (paths, mosaics, edge strips, contact shade) sit at least 4 mm apart: the stretch is built
+  ~1.6 km from the scene origin, where floats can't separate millimetres and close layers z-fight.
 - **Walkable height** everywhere: `Ground.HeightAt` (0 unless a level registers a provider). Actors keep their
   root at z = 0 (an interpolated `Rigidbody2D` must never be moved in Z) and `StandOnGround` lifts their children
   to the floor only while the frame renders. `View.Lift`, shots (they ease down off a terrace), telegraphs, rings,
@@ -427,7 +431,7 @@ automatically). It prints a short summary and the path of the full log:
 - EditMode covers the model (tone, envelope runner, effects + order + LFOs, the Signal Stages rules (`SignalStageTests`), rack/inventory/knob
   windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer), the view convention, the
   city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
-  the Room Editor's edit operations, the Room Kit import), the generator (`StretchGeneratorTests`: deterministic per
+  the Room Editor's edit operations, the Room Kit import, the Wwise pitch curves (`WwiseTuningTests`)), the generator (`StretchGeneratorTests`: deterministic per
   seed, every flow / area / climb generates, every room and connector reachable on foot over many seeds, spawns on
   free floor, disabled types never appear; `RoomVariantTests`: a baked room comes back as a variant), and the enemy models (`ActorModelTests`: mesh winding, palette, every
   prefab posing all its parts at every damage stage, agreed sizes, what the stages take off, pose curves; the
@@ -455,6 +459,11 @@ automatically). It prints a short summary and the path of the full log:
   can't take an RTPC) are created by `tools/wwise_rack_setup.py` over WAAPI. Change its tables,
   run it against a `WwiseConsole.sh waapi-server` (Authoring closed), then regenerate banks.
   Its per-effect knob order must match `ModuleDef.Defaults()`.
+- **Pitch**: `*_FreqRTCP` is the note in Hz (game parameters 20–8000; values outside are clamped) bound to each Synth
+  One's Base Frequency through a **linear, 1:1** RTPC curve (Curve `Flags` 1). Wwise gives frequency properties
+  log-scaled curves by default (`Flags` 5), which bend every pitch between the endpoints even when they match
+  (440 Hz came out at ~171 Hz, octaves stretched; the projectile's curve also topped out at 58.5 Hz, so fired
+  notes droned at ~53 Hz). Keep them linear; `WwiseTuningTests` reads the work units to check.
 - RTPC families `Synth_*` (held voice), `Projectile_*`, `Impact_*`; e.g. `_FreqRTCP`,
   `_Osc1/2_Waveform`, `_Osc1/2_Fine` (cents + 7200), `_Osc1/2_PWM`, `_VolumeRTCP` (0–100).
   Volume RTPCs default to 50 in Wwise, so always set them before posting.
@@ -466,7 +475,9 @@ automatically). It prints a short summary and the path of the full log:
 - `Impact_Synth`'s voice never ends on its own; `SynthAudio.PlayImpact` stops it explicitly.
 - `Kick_Impact` is excluded from the banks (Inclusion = False).
 - Edit `.wwu` files only with Wwise Authoring closed. Regenerate banks with:
-  `"/Applications/Audiokinetic/Wwise 2023.1.4.8496/Wwise.app/Contents/Tools/WwiseConsole.sh" generate-soundbank WwiseSynthTest_WwiseProject/WwiseSynthTest_WwiseProject.wproj --platform Mac Windows`
+  `"/Applications/Audiokinetic/Wwise 2023.1.4.8496/Wwise.app/Contents/Tools/WwiseConsole.sh" generate-soundbank "$PWD/WwiseSynthTest_WwiseProject/WwiseSynthTest_WwiseProject.wproj" --platform Mac Windows`
+  (an **absolute** `.wproj` path: with a relative one the console, running under Wine, can't find `Originals/` and
+  writes a bank without the Icicle sound, reporting `MissingOriginalFile`)
   and commit the regenerated `GeneratedSoundBanks/`.
 
 ## Conventions

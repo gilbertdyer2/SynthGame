@@ -30,6 +30,7 @@ public static class CityLighting
         Shader.SetGlobalVector("_CityFogA", new Vector4(look.fogBase, look.fogHeight, look.fogHeightScale, look.fogMax));
         Shader.SetGlobalVector("_CityFogB", new Vector4(look.fogDepth, look.fogDepthScale, look.floodHeight, 0f));
         Shader.SetGlobalVector("_CityOrigin", room.position);
+        Shader.SetGlobalVector("_CityFogOrigin", room.position);
         if (PixelView.For(Camera.main) == null) {
             // No pixel camera (scene view, tests): anchor the dither to the game's view axes
             Shader.SetGlobalVector("_CityCamRight", View.CameraRotation * Vector3.right);
@@ -90,6 +91,7 @@ public static class CityLighting
         Shader.SetGlobalVector("_CityFogA", Vector4.zero);
         Shader.SetGlobalVector("_CityFogB", new Vector4(0f, 0f, -100f, 0f));
         Shader.SetGlobalVector("_CityOrigin", Vector4.zero);
+        Shader.SetGlobalVector("_CityFogOrigin", Vector4.zero);
         if (PixelView.For(Camera.main) == null) {
             Shader.SetGlobalVector("_CityCamRight", View.CameraRotation * Vector3.right);
             Shader.SetGlobalVector("_CityCamUp", View.CameraRotation * Vector3.up);

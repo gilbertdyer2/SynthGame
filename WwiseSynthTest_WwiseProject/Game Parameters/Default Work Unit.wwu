@@ -9,9 +9,9 @@
 						<GameParameter Name="Synth_VolumeRTCP" ID="{03811EC8-27E8-4B87-82FD-FC3DC5CF1CA1}"/>
 						<GameParameter Name="Synth_FreqRTCP" ID="{B0006D60-089E-4772-A6C1-B10D8629A06B}">
 							<PropertyList>
-								<Property Name="InitialValue" Type="Real64" Value="500"/>
-								<Property Name="Max" Type="Real64" Value="1000"/>
-								<Property Name="Min" Type="Real64" Value="50"/>
+								<Property Name="InitialValue" Type="Real64" Value="330"/>
+								<Property Name="Max" Type="Real64" Value="8000"/>
+								<Property Name="Min" Type="Real64" Value="20"/>
 							</PropertyList>
 						</GameParameter>
 						<GameParameter Name="Synth_Osc1_Waveform" ID="{105629B4-361B-4AE6-921B-3594E1BC207F}"/>
@@ -46,9 +46,9 @@
 						<GameParameter Name="Projectile_FreqModMix" ID="{4D4D052B-5D66-4F29-89B3-48361F1A8B82}"/>
 						<GameParameter Name="Projectile_FreqRTCP" ID="{C917B8B8-3433-43BD-95CB-2DDCCB6C495F}">
 							<PropertyList>
-								<Property Name="InitialValue" Type="Real64" Value="500"/>
-								<Property Name="Max" Type="Real64" Value="1000"/>
-								<Property Name="Min" Type="Real64" Value="50"/>
+								<Property Name="InitialValue" Type="Real64" Value="330"/>
+								<Property Name="Max" Type="Real64" Value="8000"/>
+								<Property Name="Min" Type="Real64" Value="20"/>
 							</PropertyList>
 						</GameParameter>
 						<GameParameter Name="Projectile_Osc1_Fine" ID="{DB41292C-677B-43D9-B322-288C5E8E45EC}">
@@ -77,9 +77,9 @@
 						<GameParameter Name="Impact_FreqModMix" ID="{244371BF-9BCF-4685-A64D-DF4ACA3F4BB3}"/>
 						<GameParameter Name="Impact_FreqRTCP" ID="{5A167CEE-A6EB-4C78-AD14-C96F4D56F2DE}">
 							<PropertyList>
-								<Property Name="InitialValue" Type="Real64" Value="500"/>
-								<Property Name="Max" Type="Real64" Value="1000"/>
-								<Property Name="Min" Type="Real64" Value="50"/>
+								<Property Name="InitialValue" Type="Real64" Value="330"/>
+								<Property Name="Max" Type="Real64" Value="8000"/>
+								<Property Name="Min" Type="Real64" Value="20"/>
 							</PropertyList>
 						</GameParameter>
 						<GameParameter Name="Impact_Osc1_Fine" ID="{FE4A076F-6AD2-48DC-A9AE-123C2CA3D88E}">

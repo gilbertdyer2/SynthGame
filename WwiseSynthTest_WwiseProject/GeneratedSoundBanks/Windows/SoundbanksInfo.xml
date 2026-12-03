@@ -9,7 +9,7 @@
 	</RootPaths>
 	<DialogueEvents/>
 	<SoundBanks>
-		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{ACC75D4E-512E-394A-4E85-DB2AD981296C}">
+		<SoundBank Id="1355168291" Type="User" Language="SFX" Hash="{24BEEDB4-CD9C-E00A-B467-A9F0FAE98963}">
 			<ShortName>Init</ShortName>
 			<Path>Init.bnk</Path>
 			<Plugins>
@@ -71,7 +71,7 @@
 				<GameParameter Id="4272525823" Name="Projectile_Osc2_Volume"/>
 			</GameParameters>
 		</SoundBank>
-		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{2688DF80-A3B5-79C9-82F9-C9767ECED84F}">
+		<SoundBank Id="3161908922" Type="User" Language="SFX" Hash="{7E875380-E128-130F-1574-7BFDE8196A6E}">
 			<ShortName>Main</ShortName>
 			<Path>Main.bnk</Path>
 			<Media>
@@ -191,5 +191,5 @@
 			</GameParameters>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{46509DCA-F077-2722-A083-F0C2CE5E77DA}</FileHash>
+	<FileHash>{7601F4DF-5889-0613-0D29-F118A5FE1D10}</FileHash>
 </SoundBanksInfo>

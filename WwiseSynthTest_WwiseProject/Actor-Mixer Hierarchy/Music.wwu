@@ -174,17 +174,17 @@
 														<Custom>
 															<Curve Name="" ID="{61525200-E5E3-4A2A-BD11-A199937FB83A}">
 																<PropertyList>
-																	<Property Name="Flags" Type="int32" Value="5"/>
+																	<Property Name="Flags" Type="int32" Value="1"/>
 																</PropertyList>
 																<PointList>
 																	<Point>
-																		<XPos>50</XPos>
-																		<YPos>50</YPos>
+																		<XPos>20</XPos>
+																		<YPos>20</YPos>
 																		<Flags>5</Flags>
 																	</Point>
 																	<Point>
-																		<XPos>1000</XPos>
-																		<YPos>58.539</YPos>
+																		<XPos>8000</XPos>
+																		<YPos>8000</YPos>
 																		<Flags>37</Flags>
 																	</Point>
 																</PointList>
@@ -764,17 +764,17 @@
 														<Custom>
 															<Curve Name="" ID="{14D5F612-A08C-4859-9676-3518DCEA0B9B}">
 																<PropertyList>
-																	<Property Name="Flags" Type="int32" Value="5"/>
+																	<Property Name="Flags" Type="int32" Value="1"/>
 																</PropertyList>
 																<PointList>
 																	<Point>
-																		<XPos>50</XPos>
-																		<YPos>50</YPos>
+																		<XPos>20</XPos>
+																		<YPos>20</YPos>
 																		<Flags>5</Flags>
 																	</Point>
 																	<Point>
-																		<XPos>1000</XPos>
-																		<YPos>1000</YPos>
+																		<XPos>8000</XPos>
+																		<YPos>8000</YPos>
 																		<Flags>37</Flags>
 																	</Point>
 																</PointList>
@@ -1315,17 +1315,17 @@
 																<Custom>
 																	<Curve Name="" ID="{38EDD320-0BD9-4913-A961-83DAA2A8F840}">
 																		<PropertyList>
-																			<Property Name="Flags" Type="int32" Value="5"/>
+																			<Property Name="Flags" Type="int32" Value="1"/>
 																		</PropertyList>
 																		<PointList>
 																			<Point>
-																				<XPos>50</XPos>
-																				<YPos>50</YPos>
+																				<XPos>20</XPos>
+																				<YPos>20</YPos>
 																				<Flags>5</Flags>
 																			</Point>
 																			<Point>
-																				<XPos>1000</XPos>
-																				<YPos>1000</YPos>
+																				<XPos>8000</XPos>
+																				<YPos>8000</YPos>
 																				<Flags>37</Flags>
 																			</Point>
 																		</PointList>

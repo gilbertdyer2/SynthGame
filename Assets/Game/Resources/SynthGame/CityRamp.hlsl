@@ -30,7 +30,8 @@ float4 _CitySunDir;      // towards the sun, world space
 float4 _CityFogColor;
 float4 _CityFogA;        // base, height, heightScale, max
 float4 _CityFogB;        // depth, depthScale, floodHeight, unused
-float4 _CityOrigin;      // room origin, world space
+float4 _CityOrigin;      // room origin, world space (vines, flood line)
+float4 _CityFogOrigin;   // where fog is measured from: the room's origin, or the room you are in (generated city)
 float4 _CityCamRight;
 float4 _CityCamUp;
 float _CityPixelsPerMetre;
@@ -131,7 +132,7 @@ half3 CityShade(int index, float3 light, float bonus, float3 positionWS)
     {
         float tint = _CityRamp.z;
         colour = ramp.rgb * (1 - tint + tint * light / lum);
-        float3 local = positionWS - _CityOrigin.xyz;
+        float3 local = positionWS - _CityFogOrigin.xyz;
         float height = -local.z, depth = local.x - local.y;
         float fog = clamp(_CityFogA.x + (_CityFogA.y - height) * _CityFogA.z + (_CityFogB.x - depth) * _CityFogB.y, 0, _CityFogA.w);
         fog = floor(fog * 4 + bayer) / 4;
