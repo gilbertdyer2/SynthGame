@@ -1,19 +1,17 @@
 using UnityEngine;
 
-// Escape pauses the game and shows the settings: resume, music volume, synth volume, time of day
-// and weather (Atmosphere), the depth lean (GameSettings.Depth: Off / Subtle / Strong), and in the
-// generated city its seed with a new-stretch button (IMGUI,
-// Faceplate kit: a rack unit with brass fader caps). Freezes time and blocks the weapon's input
-// while open.
+// Escape pauses the game (MenuDraw look): music, synth and ambience volume, and a bar of Resume, Settings
+// and Return to Main Menu (when the scene has a title screen; leaving a city run asks first). In
+// dev mode (DevMode, F1) it also steps the time of day and weather (Atmosphere) and shows the
+// generated run's area and seed with New Run. Freezes time and blocks the weapon's input while open.
 public class PauseMenu : MonoBehaviour
 {
+    enum Page { Main, Settings, Leave }
+
     [SerializeField] KeyCode key = KeyCode.Escape;
     [SerializeField] SynthPlayerInput playerInput;
 
-    const float Width = 520f, Height = 480f;
-    const int FaderSegments = 24;
-
-    GUIStyle title, label, value, button, hint, track, thumb, small;
+    Page page;
     float timeScaleBefore = 1f;
 
     public bool Open { get; private set; }
@@ -24,14 +22,21 @@ public class PauseMenu : MonoBehaviour
     }
 
     void Update() {
-        if (Input.GetKeyDown(key))
+        if (!Input.GetKeyDown(key) || TitleOpen)
+            return;
+        if (Open && page != Page.Main)
+            page = Page.Main;
+        else
             SetOpen(!Open);
     }
+
+    static bool TitleOpen => LaunchMenu.Current != null && LaunchMenu.Current.IsOpen;
 
     public void SetOpen(bool open) {
         if (open == Open)
             return;
         Open = open;
+        page = Page.Main;
         if (open) {
             timeScaleBefore = Time.timeScale;
             Time.timeScale = 0f;
@@ -47,128 +52,111 @@ public class PauseMenu : MonoBehaviour
         SetOpen(false);
     }
 
+    // Back to the title screen; a city run in progress asks first
+    public void ReturnToMainMenu(bool confirmed = false) {
+        LaunchMenu title = LaunchMenu.Current;
+        if (title == null)
+            return;
+        if (!confirmed && InCityRun) {
+            page = Page.Leave;
+            return;
+        }
+        SetOpen(false);
+        title.Open();
+    }
+
+    public bool AskingToLeave => Open && page == Page.Leave;
+
+    static bool InCityRun {
+        get {
+            RunManager run = RunManager.Instance;
+            return run != null && run.Generated != null && run.Tutorial == null && run.State == RunManager.Phase.Playing;
+        }
+    }
+
     void OnGUI() {
         if (!Open)
             return;
-        EnsureStyles();
-        // Draw above the other HUDs
-        GUI.depth = -10;
+        Vector2 size = MenuDraw.Begin(-10);
+        MenuDraw.Dim(size, page == Page.Main ? 0.55f : 0.7f);
 
-        float scale = Faceplate.GuiScale();
-        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-        float width = Screen.width / scale;
-        float height = Screen.height / scale;
+        if (page == Page.Settings) {
+            if (SettingsScreen.Draw(size))
+                page = Page.Main;
+            return;
+        }
 
-        HudDraw.Fill(new Rect(0, 0, width, height), new Color(Faceplate.Tw0.r, Faceplate.Tw0.g, Faceplate.Tw0.b, 0.62f));
-        var plate = new Rect(Mathf.Round((width - Width) * 0.5f), Mathf.Round(height * 0.44f - Height * 0.5f), Width, Height);
-        Faceplate.Panel(plate);
-        Faceplate.Engraved(new Rect(plate.x, plate.y + 16f, plate.width, 40f), "PAUSED", title);
-        HudDraw.Fill(new Rect(plate.x + 24f, plate.y + 62f, plate.width - 48f, 2f), Faceplate.Br1);
+        MenuDraw.Heading("PAUSED");
+        if (page == Page.Leave) {
+            int answer = MenuDraw.Bar(size, new[] { MenuDraw.Item.Word("STAY"), MenuDraw.Item.Word("LEAVE RUN") }, "LEAVE THE RUN?");
+            if (answer == 0) page = Page.Main;
+            if (answer == 1) ReturnToMainMenu(true);
+            return;
+        }
 
-        float y = plate.y + 80f;
-        GameSettings.MusicVolume = Fader(new Rect(plate.x + 30f, y, plate.width - 60f, 30f), "MUSIC", GameSettings.MusicVolume);
-        GameSettings.SynthVolume = Fader(new Rect(plate.x + 30f, y + 44f, plate.width - 60f, 30f), "SYNTH", GameSettings.SynthVolume);
+        DrawPanel();
 
-        // the world: time of day and weather (T / Y outside the menu)
-        Atmosphere atmosphere = Atmosphere.Instance;
+        bool title = LaunchMenu.Current != null;
+        var items = title
+            ? new[] { MenuDraw.Item.Word("RESUME"), MenuDraw.Item.Word("SETTINGS"), MenuDraw.Item.Word("RETURN TO MAIN MENU") }
+            : new[] { MenuDraw.Item.Word("RESUME"), MenuDraw.Item.Word("SETTINGS") };
+        int clicked = MenuDraw.Bar(size, items);
+        if (clicked == 0) SetOpen(false);
+        if (clicked == 1) page = Page.Settings;
+        if (clicked == 2) ReturnToMainMenu();
+    }
+
+    void DrawPanel() {
+        Atmosphere atmosphere = DevMode.On ? Atmosphere.Instance : null;
+        RunManager run = RunManager.Instance;
+        bool newRun = DevMode.On && run != null && run.Generated != null && run.Tutorial == null;
+        float rows = 3f + (atmosphere != null ? 2f : 0f) + (newRun ? 1f : 0f);
+        float height = rows * 48f + 50f + (rows > 3f ? 22f : 0f);
+
+        Rect area = MenuDraw.Panel(new Rect(MenuDraw.Margin, MenuDraw.PanelTop, 700f, height));
+        float y = area.y;
+        GameSettings.MusicVolume = MenuDraw.Slider01(MenuDraw.Row(ref y, area), "MUSIC", GameSettings.MusicVolume);
+        GameSettings.SynthVolume = MenuDraw.Slider01(MenuDraw.Row(ref y, area), "SYNTH", GameSettings.SynthVolume);
+        GameSettings.AmbienceVolume = MenuDraw.Slider01(MenuDraw.Row(ref y, area), "AMBIENCE", GameSettings.AmbienceVolume);
+        if (rows <= 3f)
+            return;
+
+        y += 4f;
+        HudDraw.Fill(new Rect(area.x, y, area.width, 1f), Faceplate.Tw4);
+        y += 18f;
         if (atmosphere != null) {
-            float wy = y + 96f;
-            string time = Stepper(new Rect(plate.x + 30f, wy, plate.width - 60f, 30f), "TIME", atmosphere.ShownTime, Atmosphere.TimeNames);
-            string weather = Stepper(new Rect(plate.x + 30f, wy + 40f, plate.width - 60f, 30f), "WEATHER", atmosphere.ShownWeather, Atmosphere.WeatherNames);
+            string time = Step(MenuDraw.Row(ref y, area), "TIME", atmosphere.ShownTime, Atmosphere.TimeNames);
+            string weather = Step(MenuDraw.Row(ref y, area), "WEATHER", atmosphere.ShownWeather, Atmosphere.WeatherNames);
             if (time != atmosphere.ShownTime || weather != atmosphere.ShownWeather)
                 atmosphere.Set(time, weather);
         }
-        // the view: how much tall things lean as they pass (DepthLean)
-        int depth = Choice(new Rect(plate.x + 30f, y + 182f, plate.width - 60f, 30f), "DEPTH", (int)GameSettings.Depth, GameSettings.DepthNames);
-        GameSettings.Depth = (GameSettings.DepthLevel)depth;
-
-        // rooms: the first wave waits in sight, later waves walk in (off: every wave spawns in)
-        int waiting = Choice(new Rect(plate.x + 30f, y + 222f, plate.width - 60f, 30f), "ENEMIES", GameSettings.DormantEnemies ? 0 : 1, EnemyModes);
-        GameSettings.DormantEnemies = waiting == 0;
-
-        RunManager run = RunManager.Instance;
-        if (run != null && run.Generated != null) {
-            float gy = y + 266f;
+        if (newRun) {
+            Rect row = MenuDraw.Row(ref y, area);
             StretchSettings s = run.LastSettings;
-            AreaDef area = s != null ? RoomCatalog.Default.Area(s.area) : null;
-            GUI.Label(new Rect(plate.x + 30f, gy, 260f, 30f), (area != null ? area.name : "City") + "  ·  seed " + run.LastSeed, small);
-            if (GUI.Button(new Rect(plate.xMax - 30f - 150f, gy, 150f, 30f), "NEW STRETCH", button)) {
+            AreaDef where = s != null ? RoomCatalog.Default.Area(s.area) : null;
+            MenuDraw.RowLabel(row, "RUN");
+            GUIStyle value = MenuDraw.ValueStyle;
+            TextAnchor anchor = value.alignment;
+            value.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(row.x + MenuDraw.LabelWidth, row.y, 220f, row.height), (where != null ? where.name : "City").ToUpperInvariant(), value);
+            GUI.Label(new Rect(row.x + MenuDraw.LabelWidth + 220f, row.y, 100f, row.height), run.LastSeed.ToString(), value);
+            value.alignment = anchor;
+            float w = MenuDraw.SmallWidth("NEW RUN");
+            if (MenuDraw.Small(new Rect(row.xMax - w, row.y, w, row.height), "NEW RUN")) {
                 StretchSettings next = s != null ? s.Clone() : new StretchSettings();
                 next.seed = 0;
                 SetOpen(false);
                 run.StartGenerated(next);
             }
         }
-
-        var resume = new Rect(plate.center.x - 80f, plate.yMax - 64f, 160f, 34f);
-        if (GUI.Button(resume, "      RESUME", button))
-            SetOpen(false);
-        Faceplate.Led(new Rect(resume.x + 26f, resume.center.y - 4f, 8f, 8f), Faceplate.Le3, true);
-        GUI.Label(new Rect(plate.x, plate.yMax - 26f, plate.width, 18f), "Esc to resume  ·  T / Y cycle time and weather in play", hint);
     }
 
-    static readonly string[] EnemyModes = { "Wait in the room", "Spawn in" };
-
-    // A row that steps through names: < name >; "" shows as the area's own
-    string Stepper(Rect row, string name, string current, string[] names) {
-        int step = StepRow(row, name, string.IsNullOrEmpty(current) ? "ROOM'S OWN" : Atmosphere.Label(current).ToUpperInvariant());
+    // < name >, stepping through the names; "" shows as the room's own
+    static string Step(Rect row, string name, string current, string[] names) {
+        int step = MenuDraw.Stepper(row, name, string.IsNullOrEmpty(current) ? "ROOM'S OWN" : Atmosphere.Label(current).ToUpperInvariant());
         if (step == 0)
             return current;
         int i = System.Array.IndexOf(names, current);
         return names[(i + step + names.Length * 2) % names.Length];
-    }
-
-    // The same row over a fixed list, by index
-    int Choice(Rect row, string name, int index, string[] names) {
-        int step = StepRow(row, name, names[index].ToUpperInvariant());
-        return (index + step + names.Length) % names.Length;
-    }
-
-    // Draws < shown > and returns -1 / +1 when an arrow is pressed
-    int StepRow(Rect row, string name, string shown) {
-        Faceplate.Engraved(new Rect(row.x, row.y, 90f, row.height), name, label);
-        var lcd = new Rect(row.x + 136f, row.y + 2f, row.width - 136f - 46f, row.height - 4f);
-        Faceplate.Lcd(lcd);
-        GUI.Label(lcd, shown, value);
-        if (GUI.Button(new Rect(row.x + 96f, row.y + 2f, 34f, row.height - 4f), "<", button))
-            return -1;
-        if (GUI.Button(new Rect(lcd.xMax + 6f, row.y + 2f, 34f, row.height - 4f), ">", button))
-            return 1;
-        return 0;
-    }
-
-    // A fader: LCD track with LED segments, a brass cap you drag
-    float Fader(Rect row, string name, float amount) {
-        Faceplate.Engraved(new Rect(row.x, row.y, 70f, row.height), name, label);
-        Rect lcd = new Rect(row.x + 76f, row.center.y - 7f, row.width - 76f - 60f, 14f);
-        Faceplate.Lcd(lcd);
-        Faceplate.Meter(Faceplate.Inset(lcd, 3f), amount, FaderSegments, Faceplate.Le2);
-        Rect valueRect = new Rect(lcd.xMax + 10f, row.y + 6f, 50f, row.height - 12f);
-        Faceplate.Lcd(valueRect);
-        GUI.Label(valueRect, Mathf.RoundToInt(amount * 100f) + "%", value);
-
-        amount = GUI.HorizontalSlider(new Rect(lcd.x, row.y, lcd.width, row.height), amount, 0f, 1f, track, thumb);
-        // The cap, drawn over the invisible slider thumb
-        float cx = Mathf.Lerp(lcd.x + 3f, lcd.xMax - 3f, amount);
-        var cap = new Rect(cx - 8f, row.y + 1f, 16f, row.height - 2f);
-        HudDraw.Fill(cap, Faceplate.Br1);
-        HudDraw.Fill(Faceplate.Inset(cap, 1f), Faceplate.Br4);
-        HudDraw.Fill(new Rect(cap.x + 1f, cap.y + 1f, cap.width - 2f, 4f), Faceplate.Br6);
-        HudDraw.Fill(new Rect(cap.x + 1f, cap.yMax - 6f, cap.width - 2f, 5f), Faceplate.Br2);
-        HudDraw.Fill(new Rect(cap.x + 2f, cap.center.y - 1f, cap.width - 4f, 2f), Faceplate.Br0);
-        return amount;
-    }
-
-    void EnsureStyles() {
-        if (title != null)
-            return;
-        title = Faceplate.Label(30, Faceplate.Br6, TextAnchor.MiddleCenter);
-        label = Faceplate.Label(14, Faceplate.Br5);
-        value = Faceplate.Readout(14, Faceplate.Le3, TextAnchor.MiddleCenter);
-        button = Faceplate.Button(15);
-        hint = Faceplate.Label(11, Faceplate.Tw6, TextAnchor.MiddleCenter);
-        small = Faceplate.Label(13, Faceplate.Br4);
-        track = new GUIStyle { fixedHeight = 0f };
-        thumb = new GUIStyle { fixedWidth = 16f, fixedHeight = 28f };
     }
 }

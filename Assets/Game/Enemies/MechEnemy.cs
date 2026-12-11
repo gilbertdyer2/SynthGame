@@ -20,6 +20,8 @@ public class MechEnemy : Enemy
     {
         public bool active, landed;
         public float start;
+        // Seconds from start to the fist landing (fitted to the beat)
+        public float windup;
         public Vector2 target;
         public Telegraph line, disc;
     }
@@ -97,6 +99,7 @@ public class MechEnemy : Enemy
     Vector2 target;
     Vector2 legs = Vector2.up;
     bool landed;
+    float punchFit, spinFit;
     Telegraph line, disc;
     MechRig mech;
 
@@ -191,6 +194,8 @@ public class MechEnemy : Enemy
         if (spinTimer <= 0f && distance <= spinTrigger) {
             disc = Track(Telegraph.Disc(Position, spinRadius, telegraphColor));
             spinHitTimer = 0f;
+            // The arms start sweeping when the warning is full: on the beat with enemy quantize
+            spinFit = EnemyBeat.Fit(Mathf.Max(0.05f, spinWindup));
             SetState(ref state, State.Spin);
             return true;
         }
@@ -205,6 +210,8 @@ public class MechEnemy : Enemy
             line = null;
             disc = null;
             target = Player.transform.position;
+            // The fist lands at the end of the wind-up: on the beat with enemy quantize
+            punchFit = EnemyBeat.Fit(punchWindup);
             SetState(ref state, State.Punch);
             return true;
         }
@@ -221,7 +228,7 @@ public class MechEnemy : Enemy
     }
 
     void Punch(Vector2 forward, float distance) {
-        float u = Retime(stateTime, punchWindup, MechRig.PunchHit, punchRecover, PunchDone);
+        float u = Retime(stateTime, punchFit, MechRig.PunchHit, punchRecover, PunchDone);
         Stop();
         // It aims for an area while the turret locks on, then that is the impact zone
         if (u < MechRig.PunchLock)
@@ -251,6 +258,7 @@ public class MechEnemy : Enemy
                 HitPlayer(punchDamage, target);
             Fx.Ring(target, punchRadius * 1.2f, new Color(1f, 0.82f, 0.6f, 0.9f), 0.3f, 0.13f);
             Fx.Burst(target, new Color(0.6f, 0.55f, 0.5f, 0.8f), 6, 3f, 0.22f, 0.3f);
+            GameAudio.PlayEnemy(EnemyVoice.Mech, target);
             if (PlayerDistance < 12f)
                 FollowCamera.Shake(0.14f, 0.15f);
         }
@@ -274,7 +282,7 @@ public class MechEnemy : Enemy
 
     void Spin(Vector2 forward) {
         // Rig time: the warning and the spin are retimed, the wind-down plays as drawn
-        float windup = Mathf.Max(0.05f, spinWindup), duration = Mathf.Max(0.1f, spinDuration);
+        float windup = Mathf.Max(0.05f, spinFit), duration = Mathf.Max(0.1f, spinDuration);
         float u = stateTime < windup + duration
             ? Retime(stateTime, windup, MechRig.SpinStart, duration, MechRig.SpinStop)
             : MechRig.SpinStop + (stateTime - windup - duration);
@@ -316,9 +324,7 @@ public class MechEnemy : Enemy
 
     void Barrage(Vector2 forward, float distance) {
         float t = stateTime;
-        float windup = Mathf.Max(0.1f, barrageWindup), interval = Mathf.Max(0.1f, barrageInterval);
-        // Each arm punches every other time, so it has to be back before its next turn
-        float reel = Mathf.Max(0.25f, 2f * interval - windup - 0.05f);
+        float interval = Mathf.Max(0.1f, barrageInterval);
 
         // It keeps coming, but not right on top of the player
         Vector2 direction = distance > punchMinDistance + 0.6f ? PathToPlayer() : Vector2.zero;
@@ -336,7 +342,7 @@ public class MechEnemy : Enemy
             offset = (offset.sqrMagnitude > 0.01f ? offset.normalized : forward) * reach;
             Vector2 target = Position + offset;
             strikes[next] = new Strike {
-                active = true, start = t, target = target,
+                active = true, start = t, target = target, windup = EnemyBeat.Fit(Mathf.Max(0.1f, barrageWindup)),
                 line = Track(Telegraph.Line(Position + offset.normalized * 1.3f, target, telegraphColor, 0.22f)),
                 disc = Track(Telegraph.Disc(target, barrageRadius, telegraphColor)),
             };
@@ -354,6 +360,9 @@ public class MechEnemy : Enemy
                 continue;
             }
             float age = t - strike.start;
+            float windup = strike.windup;
+            // Each arm punches every other time, so it has to be back before its next turn
+            float reel = Mathf.Max(0.25f, 2f * interval - windup - 0.05f);
             Vector2 offset = strike.target - Position;
             if (mech != null) {
                 mech.barrageTime[i] = Retime(age, windup, MechRig.PunchHit, reel, StrikeDone);
@@ -372,6 +381,7 @@ public class MechEnemy : Enemy
                     HitPlayer(barrageDamage, strike.target);
                 Fx.Ring(strike.target, barrageRadius * 1.2f, new Color(1f, 0.82f, 0.6f, 0.9f), 0.25f, 0.11f);
                 Fx.Burst(strike.target, new Color(0.6f, 0.55f, 0.5f, 0.8f), 5, 3f, 0.2f, 0.25f);
+                GameAudio.PlayEnemy(EnemyVoice.Mech, strike.target);
                 if (PlayerDistance < 12f)
                     FollowCamera.Shake(0.09f, 0.12f);
             }

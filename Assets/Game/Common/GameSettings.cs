@@ -1,17 +1,17 @@
 using UnityEngine;
 
-// Player-facing settings (volumes, depth lean, dormant enemies), saved in PlayerPrefs. Audio code reads these
+// Player-facing settings (music, synth and ambience volume, depth lean, dormant enemies), saved in PlayerPrefs. Audio code reads these
 // directly each time it sets a level, and PixelView reads the lean every frame, so a change
 // applies to everything at once.
 public static class GameSettings
 {
-    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume", DepthKey = "settings.depthLean", DormantKey = "settings.dormantEnemies";
+    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume", AmbienceKey = "settings.ambienceVolume", DepthKey = "settings.depthLean", DormantKey = "settings.dormantEnemies";
 
     // How much the view leans tall things outward (DepthLean)
     public enum DepthLevel { Off, Subtle, Strong }
     public static readonly string[] DepthNames = { "Off", "Subtle", "Strong" };
 
-    static float? music, synth;
+    static float? music, synth, ambience;
     static DepthLevel? depth;
 
     // Backing track level (0–1)
@@ -24,6 +24,12 @@ public static class GameSettings
     public static float SynthVolume {
         get => synth ?? (synth = Load(SynthKey, 1f)).Value;
         set => Save(SynthKey, ref synth, value);
+    }
+
+    // The ambience loop that plays under everything in game (GameAudio)
+    public static float AmbienceVolume {
+        get => ambience ?? (ambience = Load(AmbienceKey, 0.6f)).Value;
+        set => Save(AmbienceKey, ref ambience, value);
     }
 
     // Depth lean: Off, Subtle (default) or Strong

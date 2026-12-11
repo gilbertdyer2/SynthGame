@@ -34,6 +34,7 @@ public class ShooterEnemy : Enemy
     Vector2 aim = Vector2.right;
     float strafeSide = 1f;
     Telegraph aimLine;
+    float fireTime;
     BassoonRig bassoon;
 
     protected override void Awake() {
@@ -75,16 +76,17 @@ public class ShooterEnemy : Enemy
                 Stop();
                 Vector2 muzzle = Muzzle;
                 aimLine.SetLine(muzzle, muzzle + aim * Mathf.Min(distance, 9f));
-                aimLine.SetProgress(stateTime / aimTime);
-                Show(BassoonRig.Mode.Shoot, stateTime / aimTime * RigFireTime);
+                aimLine.SetProgress(stateTime / fireTime);
+                Show(BassoonRig.Mode.Shoot, Mathf.Min(1f, stateTime / fireTime) * RigFireTime);
                 if (!lineOfSight) {
                     Untrack(aimLine);
                     SetState(ref state, State.Reposition);
                 }
-                else if (stateTime >= aimTime) {
+                else if (stateTime >= fireTime) {
                     Untrack(aimLine);
                     EnemyProjectile.Fire(Muzzle, aim * bulletSpeed, bulletDamage, bulletRadius, bulletColor, gameObject, BassoonRig.MouthHeight);
                     Fx.Burst(Muzzle, new Color(0.89f, 0.89f, 0.93f, 0.7f), 3, 1.5f, 0.16f, 0.2f);
+                    GameAudio.PlayEnemy(EnemyVoice.Bassoon, Position);
                     // The recoil hop
                     Launch(-aim * recoilSpeed);
                     SetState(ref state, State.Recoil);
@@ -121,6 +123,8 @@ public class ShooterEnemy : Enemy
     Vector2 Muzzle => Position + aim * (radius + 0.3f);
 
     void BeginAim() {
+        // The shot leaves at the end of the inhale: on the beat with enemy quantize
+        fireTime = EnemyBeat.Fit(aimTime);
         aimLine = Track(Telegraph.Line(Muzzle, Muzzle + aim * 3f, new Color(telegraphColor.r, telegraphColor.g, telegraphColor.b, 0.7f), 0.07f));
         SetState(ref state, State.Aim);
     }

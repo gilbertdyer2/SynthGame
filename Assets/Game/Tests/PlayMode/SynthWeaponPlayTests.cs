@@ -77,6 +77,25 @@ public class SynthWeaponPlayTests
     }
 
     [UnityTest]
+    public IEnumerator WithoutASynthNothingPlaysUntilOneGoesBackIn() {
+        var dummy = Dummy(new Vector2(3f, 0f));
+        var patch = new SynthPatch { shape = EnvelopeShapeKind.Pluck, waveform = Waveform.Sine };
+        SynthUnit synth = SynthUnit.TakeFrom(patch);
+        Equip(patch);
+
+        yield return Hold(1f);
+        yield return new WaitForSeconds(0.3f);
+        Assert.That(notesFired, Is.EqualTo(0), "no synth, no notes");
+        Assert.That(dummy.ComboHits, Is.EqualTo(0));
+
+        synth.ApplyTo(weapon.Patch);
+        weapon.RackChanged();
+        yield return Hold(1f);
+        yield return new WaitForSeconds(0.3f);
+        Assert.That(notesFired, Is.GreaterThan(0));
+    }
+
+    [UnityTest]
     public IEnumerator SwellChargedShotLandsAsOneBigHit() {
         var dummy = Dummy(new Vector2(3f, 0f));
         Equip(new SynthPatch { shape = EnvelopeShapeKind.Swell, waveform = Waveform.Sine });

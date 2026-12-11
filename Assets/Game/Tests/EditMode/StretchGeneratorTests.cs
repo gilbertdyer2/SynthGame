@@ -129,6 +129,88 @@ public class StretchGeneratorTests
         }
     }
 
+    // Overlapping tops closer than StretchMesher.TieGap z-fight on the GPU (flickering floors):
+    // the generator leaves some (trim corners, mats), the mesher must move them apart, a little
+    [Test]
+    public void NoOverlappingTopsZFight() {
+        int moved = 0, level = 0;
+        foreach (string area in new[] { "low", "terraces", "gardens", "concert" }) {
+            foreach (int seed in new[] { 1, 7, 12 }) {
+                Stretch st = StretchGenerator.Generate(new StretchSettings { seed = seed, area = area, flow = "spine", indoor = .4f, alleys = .5f });
+                Dictionary<GenBox, float> lifts = StretchMesher.TopLifts(st);
+                moved += lifts.Count;
+                level += st.conns.Count(c => c.kind == "level");
+                var tops = st.boxes.Where(b => !string.IsNullOrEmpty(b.top) && !b.shadowOnly && b.x1 - b.x0 >= .001f && b.y1 - b.y0 >= .001f && b.z1 - b.z0 >= .001f)
+                    .OrderBy(b => b.x0).ToList();
+                float H(GenBox b) => b.z1 + (lifts.TryGetValue(b, out float l) ? l : 0f);
+                foreach (float l in lifts.Values)
+                    Assert.That(Mathf.Abs(l), Is.LessThanOrEqualTo(.02f), "tops move only millimetres");
+                for (int i = 0; i < tops.Count; i++) {
+                    GenBox a = tops[i];
+                    for (int j = i + 1; j < tops.Count && tops[j].x0 < a.x1 - .02f; j++) {
+                        GenBox b = tops[j];
+                        if (a.vis >= 0 && a.vis == b.vis && a.visOpen != b.visOpen) continue;
+                        if (Mathf.Min(a.x1, b.x1) - Mathf.Max(a.x0, b.x0) <= .02f || Mathf.Min(a.y1, b.y1) - Mathf.Max(a.y0, b.y0) <= .02f) continue;
+                        if (Mathf.Abs(a.z1 - b.z1) > 1e-5f)
+                            Assert.That(H(a) > H(b), Is.EqualTo(a.z1 > b.z1), $"{area} seed {seed}: {a.top} and {b.top} keep their order");
+                        Assert.That(Mathf.Abs(H(a) - H(b)), Is.GreaterThanOrEqualTo(StretchMesher.TieGap - 1e-4f),
+                            $"{area} seed {seed}: {a.top} and {b.top} overlap at ({Mathf.Max(a.x0, b.x0):F1}, {Mathf.Max(a.y0, b.y0):F1}) {H(a) * 1000f:F1} / {H(b) * 1000f:F1} mm");
+                    }
+                }
+            }
+        }
+        Assert.That(moved, Is.GreaterThan(0), "the generator does leave near-equal tops for the mesher to part");
+        Assert.That(level, Is.GreaterThan(0), "level walks were covered");
+    }
+
+    // The same for the side faces the camera sees (+x, +y): two boxes built flush, like a facade in
+    // line with the wall beside it, put faces in one plane; the mesher moves the later one in
+    [Test]
+    public void NoCoplanarSideFacesZFight() {
+        int moved = 0;
+        foreach (string area in new[] { "low", "terraces", "gardens", "concert" }) {
+            foreach (int seed in new[] { 1, 7, 12 }) {
+                Stretch st = StretchGenerator.Generate(new StretchSettings { seed = seed, area = area, flow = "spine", indoor = .4f, alleys = .5f });
+                Dictionary<GenBox, Vector2> insets = StretchMesher.SideInsets(st);
+                moved += insets.Count;
+                foreach (Vector2 v in insets.Values)
+                    Assert.That(Mathf.Max(v.x, v.y), Is.LessThanOrEqualTo(.03f), "faces move only millimetres");
+                for (int axis = 0; axis < 2; axis++) {
+                    bool x = axis == 0;
+                    float P(GenBox b) => (x ? b.x1 : b.y1) - (insets.TryGetValue(b, out Vector2 v) ? (x ? v.x : v.y) : 0f);
+                    var faces = st.boxes.Where(b => !b.shadowOnly && !string.IsNullOrEmpty(x ? b.sx : b.sy) && b.x1 - b.x0 >= .001f && b.y1 - b.y0 >= .001f && b.z1 - b.z0 >= .001f)
+                        .OrderBy(P).ToList();
+                    for (int i = 0; i < faces.Count; i++) {
+                        GenBox a = faces[i];
+                        for (int j = i + 1; j < faces.Count && P(faces[j]) - P(a) < StretchMesher.TieGap - 1e-4f; j++) {
+                            GenBox b = faces[j];
+                            if (a.vis >= 0 && a.vis == b.vis && a.visOpen != b.visOpen) continue;
+                            float along = x ? Mathf.Min(a.y1, b.y1) - Mathf.Max(a.y0, b.y0) : Mathf.Min(a.x1, b.x1) - Mathf.Max(a.x0, b.x0);
+                            if (along <= .02f || Mathf.Min(a.z1, b.z1) - Mathf.Max(a.z0, b.z0) <= .02f) continue;
+                            // a face can only be this close to another one if it is too thin to move further in
+                            if (Mathf.Min(x ? a.x1 - a.x0 : a.y1 - a.y0, x ? b.x1 - b.x0 : b.y1 - b.y0) < .02f) continue;
+                            Assert.Fail($"{area} seed {seed}: {(x ? a.sx : a.sy)} and {(x ? b.sx : b.sy)} faces in one plane at {(x ? "x" : "y")} = {P(a):F3}");
+                        }
+                    }
+                }
+            }
+        }
+        Assert.That(moved, Is.GreaterThan(0), "the generator does build flush boxes for the mesher to part");
+    }
+
+    [Test]
+    public void LevelWalkBoardsSitAboveTheirForecourt() {
+        foreach (int seed in new[] { 1, 7, 12, 21 }) {
+            Stretch st = StretchGenerator.Generate(Settings(seed, "terraces", "spine", "steady"));
+            foreach (StretchConn c in st.conns.Where(c => c.kind == "level")) {
+                float court = Mathf.Min(c.zFrom, c.zTo);
+                Assert.That(st.boxes.Any(b => b.top == "boards" && Mathf.Abs(b.z1 - Mathf.Max(c.zTo, court + StretchGenerator.WalkLift)) < 1e-4f),
+                    "the walk's boards top");
+                Assert.That(Mathf.Max(c.zTo, court + StretchGenerator.WalkLift) - court, Is.GreaterThanOrEqualTo(.009f), "clear of the forecourt's top and lit edge");
+            }
+        }
+    }
+
     [Test]
     public void ConnectorHeightsMatchTheirEnds() {
         Stretch st = StretchGenerator.Generate(Settings(21, "terraces", "breathing", "steady"));

@@ -9,7 +9,7 @@ using UnityEngine;
 //    envelope with a playhead. Standing on a part, dashed triangles open between the modules
 //    with the number key that slots it in there (and the change in estimated DPS).
 //  - the workbench view (expanded, Tab; opens by itself at a bench): the same chain, large,
-//    with notch dials to click, [+] to widen a window, patch cables from a modulator's OUT jack
+//    with notch dials to drag up / down (or click), [+] to widen a window, patch cables from a modulator's OUT jack
 //    to a knob's IN jack, the synth's envelope and oscilloscope, and the case below.
 // Editing rules, drag and drop, merging and salvage stay in RackHUD.cs; this file only lays out
 // and draws, filling in the hit areas (gapRects, deviceRects, wheelRect, ...) the drop code reads.
@@ -34,6 +34,11 @@ public partial class RackHUD
     readonly Dictionary<int, Vector2> outJacks = new Dictionary<int, Vector2>();
     int patchFrom = int.MinValue;          // OUT jack picked up: -1 the Mod Wheel, else a rack device
     int synthKnobShown = -1;               // the synth knob the workbench dial shows
+    // The dial held down (Ableton style: press anywhere on it, drag up / down; shift = fine)
+    int dialDevice = -1, dialKnob = -1, dialFromNotch;
+    float dialFromY;
+    bool dialFine;
+    const float DialPixelsPerNotch = 14f, DialFinePixelsPerNotch = 42f;
     string toastTitle = "", toastText = "";
     float toastAt = -100f;
     readonly List<ModuleInstance> knownModules = new List<ModuleInstance>();
@@ -109,12 +114,14 @@ public partial class RackHUD
             units += Sep(d) + (layout.devices[d].isSynth ? BarSynth : BarModule);
         if (insertKey.ContainsKey(count))
             units += BarSlot + 6f;
+        units += BarSep + BarQuant;
         float barW = units * k, barH = BarHeight * k;
         float left = Mathf.Max(width * 0.5f - barW * 0.5f, HealthPlateRight + 12f);
         left = Mathf.Min(left, width - 12f - barW);
         var bar = new Rect(Mathf.Round(left), Mathf.Round(height - BarBottom - barH), Mathf.Round(barW), Mathf.Round(barH));
         Faceplate.Panel(bar);
         blockRect = bar;
+        uiRects.Add(bar);
 
         float x = bar.x + BarPadX * k, top = bar.y + BarPadY * k, h = (BarHeight - BarPadY * 2f) * k;
         DrawBarWheel(new Rect(x, top, BarWheel * k - 4f, h), k);
@@ -136,12 +143,17 @@ public partial class RackHUD
             DrawBarModule(slot, new Rect(x, top, w, h), k, replaceKey.TryGetValue(d, out int swap) ? swap : 0, hotswap);
             x += w;
         }
-        DrawToast(bar);
+        x += BarSep * k;
+        DrawBarQuantize(new Rect(x, top, BarQuant * k - 4f, h), k);
+        // Pointing at a device says what it does; otherwise a new module's toast
+        if (!DrawHover(bar.center.x, bar.y - 12f, width - 24f))
+            DrawToast(bar);
     }
 
     void DrawBarWheel(Rect r, float k) {
         HudDraw.Fill(r, Faceplate.Tw1);
         HudDraw.Outline(r, Faceplate.Tw0);
+        HoverDevice(r, weapon.Layout.Wheel, 0);
         GUI.Label(new Rect(r.x, r.y + 2f * k, r.width, 12f * k), "MOD · RMB", barTiny);
         float level = Mathf.Clamp01(weapon.Modulator.WheelLevel);
         var slot = new Rect(r.center.x - 19f * k, r.y + 17f * k, 30f * k, 56f * k);
@@ -186,6 +198,10 @@ public partial class RackHUD
     }
 
     void DrawBarModule(DeviceSlot slot, Rect r, float k, int swapKey, HotswapPrompt hotswap) {
+        if (slot.isSynth && !weapon.Patch.HasSynth) {
+            DrawNoSynth(slot, r, k, barName, barSub);
+            return;
+        }
         HudDraw.Fill(r, Faceplate.Tw2);
         HudDraw.Outline(r, Faceplate.Tw0);
         HudDraw.Fill(new Rect(r.x, r.y, r.width, 3f * k), slot.isSynth ? Faceplate.Jade : Faceplate.RarityColor(slot.rarity));
@@ -210,6 +226,7 @@ public partial class RackHUD
         }
 
         int knob = ShownKnob(slot);
+        HoverDevice(r, slot, knob);
         float rowY = head.yMax + 6f * k, dial = 50f * k, icon = 14f * k, gap = 6f * k;
         float rowW = icon * 2f + dial + gap * 2f + (slot.isSynth ? gap + 112f * k : 0f);
         float x = r.x + (r.width - rowW) * 0.5f;
@@ -245,9 +262,13 @@ public partial class RackHUD
         var headPlate = new Rect(Mathf.Round(width * 0.5f - 232f), 27f, 465f, 77f);
         Faceplate.Panel(headPlate);
         string title = RackRules.AtBench ? "WORKBENCH" : CanEdit ? "THE RACK" : "THE RACK  ·  LOCKED";
-        string sub = CanEdit ? "Equip and reorder effects" : "Edit at a workbench. Pick parts up to hotswap them in.";
+        string sub = CanEdit ? "Equip and reorder effects. Drag a part off the rack to drop it." : "Edit at a workbench. Pick parts up to hotswap them in.";
         Faceplate.Engraved(new Rect(headPlate.x + 18f, headPlate.y + 10f, headPlate.width - 36f, 28f), title, benchTitle);
         GUI.Label(new Rect(headPlate.x + 18f, headPlate.y + 40f, headPlate.width - 36f, 26f), sub, benchSub);
+        var quantPlate = new Rect(headPlate.xMax + 16f, headPlate.y, 340f, headPlate.height);
+        DrawBenchQuantize(quantPlate);
+        uiRects.Add(headPlate);
+        uiRects.Add(quantPlate);
 
         // Chain: Mod Wheel, then every device with a gap before each and after the last
         int count = layout.devices.Count;
@@ -265,6 +286,7 @@ public partial class RackHUD
         GUI.Label(new Rect(panel.x, panel.y - 38f, panel.width, 30f),
             "Drag a module by its header into a gap to reorder. Drop on duplicate modules in the case to merge.", benchTip);
         Faceplate.Panel(panel);
+        uiRects.Add(panel);
         GUI.Label(new Rect(panel.x + 16f, panel.y + 8f, 400f, 20f), "SIGNAL CHAIN  ›  left to right", benchSmall);
 
         float x = panel.x + 13f, top = panel.y + BenchHead;
@@ -299,7 +321,9 @@ public partial class RackHUD
 
         // The case
         var tray = new Rect(Mathf.Round(width * 0.5f - 612f), trayY, 1225f, BenchTray);
+        uiRects.Add(tray);
         DrawTray(tray);
+        DrawHover(width * 0.5f, panel.y - 8f, Mathf.Max(panel.width, 700f));
         // Clicks on these never play a note (the chain rect is in scaled space: widen generously)
         blockRect = new Rect(0f, Mathf.Min(headPlate.y, panelY - 44f), width, height);
         if (Event.current.type == EventType.MouseDown && patchFrom != int.MinValue && Event.current.button == 1) {
@@ -310,6 +334,7 @@ public partial class RackHUD
 
     void DrawBenchWheel(Rect r) {
         bool hot = IsModuleDrag && r.Contains(mouse) && DraggedModule != null && DraggedModule.IsModulator;
+        HoverDevice(r, weapon.Layout.Wheel, 0);
         HudDraw.Fill(r, Faceplate.Tw2);
         HudDraw.Outline(r, hot ? DropOk : Faceplate.Tw0, hot ? 2f : 1f);
         HudDraw.Fill(new Rect(r.x, r.y, r.width, 3f), Faceplate.Tw4);
@@ -353,9 +378,25 @@ public partial class RackHUD
             OutJack(-1, new Vector2(r.xMax - 16f, r.yMax - 16f), r);
     }
 
+    // The synth's place when none is equipped: an empty outline that takes a synth from the case
+    void DrawNoSynth(DeviceSlot slot, Rect r, float k, GUIStyle nameStyle, GUIStyle subStyle) {
+        bool hot = drag == Drag.CaseSynth && r.Contains(mouse);
+        HudDraw.Fill(r, new Color(1f, 1f, 1f, hot ? 0.1f : 0.03f));
+        HudDraw.Outline(r, hot ? DropOk : Faceplate.Jade, hot ? 2f : 1f);
+        HoverDevice(r, slot, -1);
+        nameStyle.normal.textColor = Faceplate.Le3;
+        GUI.Label(new Rect(r.x + 6f * k, r.y + 4f * k, r.width - 12f * k, 20f * k), "NO SYNTH", nameStyle);
+        GUI.Label(new Rect(r.x + 6f * k, r.y + 26f * k, r.width - 12f * k, r.height - 30f * k), "Nothing plays. Pick a synth up, or drag one here from the case.", styleWrap(subStyle));
+    }
+
     void DrawBenchModule(DeviceSlot slot, Rect r) {
+        if (slot.isSynth && !weapon.Patch.HasSynth) {
+            DrawNoSynth(slot, r, 1f, benchName, benchSmall);
+            return;
+        }
+        bool synthTarget = slot.isSynth && drag == Drag.CaseSynth && r.Contains(mouse);
         HudDraw.Fill(r, Faceplate.Tw2);
-        HudDraw.Outline(r, Faceplate.Tw0);
+        HudDraw.Outline(r, synthTarget ? DropOk : Faceplate.Tw0, synthTarget ? 2f : 1f);
         float glow = slot.device < pulse.Length ? Mathf.Clamp01(1f - (Time.unscaledTime - pulse[slot.device]) / 0.25f) : 0f;
         HudDraw.Fill(new Rect(r.x, r.y, r.width, 3f), slot.isSynth ? Faceplate.Jade : Faceplate.RarityColor(slot.rarity));
         var head = new Rect(r.x, r.y + 3f, r.width, 22f);
@@ -370,6 +411,11 @@ public partial class RackHUD
         GUI.Label(new Rect(r.x + 6f, head.yMax, r.width - 12f, 16f), subtitle, benchSmall);
 
         Event e = Event.current;
+        if (slot.isSynth && CanEdit && e.type == EventType.MouseDown && e.button == 0 && head.Contains(e.mousePosition)) {
+            drag = Drag.RackSynth;
+            dragFrom = slot.device;
+            e.Use();
+        }
         if (!slot.isSynth && CanEdit && e.type == EventType.MouseDown && head.Contains(e.mousePosition)) {
             if (e.button == 0) {
                 drag = Drag.RackModule;
@@ -385,6 +431,7 @@ public partial class RackHUD
         }
 
         int knob = slot.isSynth ? BenchSynthKnob(slot) : (slot.defs.Length > 0 ? 0 : -1);
+        HoverDevice(r, slot, knob);
         float dialR = 35f;
         Vector2 c = slot.isSynth ? new Vector2(r.x + 20f + dialR, r.y + 42f + dialR) : new Vector2(r.center.x, r.y + 42f + dialR);
         if (knob >= 0) {
@@ -553,6 +600,7 @@ public partial class RackHUD
             var rect = new Rect(x + i * (cell + 8f), y + 24f, cell, tray.height - 44f);
             inventoryRects[i] = rect;
             ModuleInstance module = inventory.Get(i);
+            HoverSpare(rect, module);
             bool hot = IsModuleDrag && rect.Contains(mouse);
             bool beingDragged = drag == Drag.InventoryModule && dragFrom == i;
             bool twin = IsModuleDrag && module != null && !beingDragged && ModuleInventory.CanMerge(DraggedModule, module);
@@ -597,9 +645,16 @@ public partial class RackHUD
         x += modulesW + 20f;
         GUI.Label(new Rect(x, y, synthW, 18f), "SPARE SYNTHS", benchSmall);
         float sw = (synthW - 8f * (inventory.SynthCapacity - 1)) / Mathf.Max(1, inventory.SynthCapacity);
+        if (synthRects.Length != inventory.SynthCapacity)
+            synthRects = new Rect[inventory.SynthCapacity];
         for (int i = 0; i < inventory.SynthCapacity; i++) {
             var rect = new Rect(x + i * (sw + 8f), y + 24f, sw, tray.height - 44f);
+            synthRects[i] = rect;
             SynthUnit unit = inventory.GetSynth(i);
+            if (drag == Drag.CaseSynth && dragFrom == i && !rect.Contains(mouse))
+                unit = null;   // being dragged away
+            if (drag == Drag.RackSynth && rect.Contains(mouse))
+                HudDraw.Outline(Faceplate.Inset(rect, -2f), DropOk, 2f);
             if (unit != null) {
                 HudDraw.Fill(rect, Faceplate.Tw2);
                 HudDraw.Fill(new Rect(rect.x, rect.y, rect.width, 3f), Faceplate.Jade);
@@ -615,11 +670,17 @@ public partial class RackHUD
                     inventory.TakeSynth(i);
                     Flash("Discarded " + unit.name);
                 }
+                else if (e.button == 0) {
+                    // a click plays it (let go on the same slot), a drag can take it elsewhere
+                    drag = Drag.CaseSynth;
+                    dragFrom = i;
+                }
                 else {
-                    SynthUnit playing = SynthUnit.From(weapon.Patch);
+                    SynthUnit playing = SynthUnit.TakeFrom(weapon.Patch);
                     inventory.TakeSynth(i);
                     unit.ApplyTo(weapon.Patch);
-                    inventory.AddSynth(playing);
+                    if (playing != null)
+                        inventory.AddSynth(playing);
                     synthKnobShown = -1;
                     weapon.RackChanged();
                     Flash("Playing " + unit.name);
@@ -645,7 +706,8 @@ public partial class RackHUD
 
     // A notched dial: ticks round a 270° sweep (dim outside the window, brass inside, bright at
     // the set notch, violet where a modulator has it now), a needle at the live value. While
-    // editing, click a notch in the window or scroll over the dial to set it.
+    // editing, press anywhere on the dial and drag up / down to turn it (shift: finer), like a DAW
+    // knob; clicking a notch in the window or scrolling over the dial also sets it.
     void Dial(Vector2 c, float radius, DeviceSlot slot, int i, bool editable) {
         int count = slot.NotchCount(i);
         Vector2Int window = slot.Window(i);
@@ -653,11 +715,15 @@ public partial class RackHUD
         float live = slot.liveNotch[i];
         int liveN = Mathf.RoundToInt(live);
         bool moved = Mathf.Abs(live - set) > 0.01f;
-        Faceplate.Dot(c, radius, Faceplate.Tw3);
+        Event e = Event.current;
+        // A press can end anywhere (or while this dial isn't drawn): let go of the dial then
+        if (dialDevice >= 0 && !Input.GetMouseButton(0) && e.type != EventType.MouseDrag)
+            dialDevice = -1;
+        bool held = editable && dialDevice == slot.device && dialKnob == i;
+        Faceplate.Dot(c, radius, held ? Faceplate.Br3 : Faceplate.Tw3);
         Faceplate.Dot(c, radius - Mathf.Max(1.5f, radius * 0.08f), Faceplate.Tw0);
         float span = Mathf.Max(1, count - 1);
         float thick = Mathf.Max(2f, radius * 0.12f);
-        Event e = Event.current;
         for (int n = 0; n < count; n++) {
             float f = n / span;
             bool inside = n >= window.x && n <= window.y;
@@ -668,8 +734,33 @@ public partial class RackHUD
                 && Vector2.Distance(e.mousePosition, (a + b) * 0.5f) < Mathf.Max(6f, radius * 0.22f)) {
                 slot.SetNotch(i, n);
                 weapon.KnobsChanged();
+                HoldDial(slot, i, n, e);
                 e.Use();
             }
+        }
+        if (editable && drag == Drag.None && e.type == EventType.MouseDown && e.button == 0 && Vector2.Distance(e.mousePosition, c) < radius) {
+            HoldDial(slot, i, set, e);
+            e.Use();
+        }
+        if (held && e.type == EventType.MouseDrag) {
+            // Up turns it up; shift re-anchors so switching to fine doesn't jump
+            if (e.shift != dialFine) {
+                dialFine = e.shift;
+                dialFromY = e.mousePosition.y;
+                dialFromNotch = set;
+            }
+            float per = dialFine ? DialFinePixelsPerNotch : DialPixelsPerNotch;
+            int to = dialFromNotch + Mathf.RoundToInt((dialFromY - e.mousePosition.y) / per);
+            if (to != set) {
+                slot.SetNotch(i, to);
+                weapon.KnobsChanged();
+                // Pushed past the window's end: turning back responds at once
+                if (slot.BaseNotch(i) != to) {
+                    dialFromNotch = slot.BaseNotch(i);
+                    dialFromY = e.mousePosition.y;
+                }
+            }
+            e.Use();
         }
         HudDraw.Line(c, HudDraw.KnobPoint(c, radius * 0.6f, live / span), moved ? Faceplate.Pa2 : Faceplate.Br6, thick);
         Faceplate.Dot(c, radius * 0.32f, Faceplate.Tw3);
@@ -678,6 +769,14 @@ public partial class RackHUD
             weapon.KnobsChanged();
             e.Use();
         }
+    }
+
+    void HoldDial(DeviceSlot slot, int i, int fromNotch, Event e) {
+        dialDevice = slot.device;
+        dialKnob = i;
+        dialFromNotch = fromNotch;
+        dialFromY = e.mousePosition.y;
+        dialFine = e.shift;
     }
 
     // The envelope on a green screen: its shape, the part played so far, a playhead, the stage.
@@ -934,6 +1033,16 @@ public partial class RackHUD
             d = new GUIStyle(s) { alignment = TextAnchor.UpperLeft };
             d.normal.textColor = Faceplate.Le1;
             dimStyles[s] = d;
+        }
+        return d;
+    }
+
+    readonly Dictionary<GUIStyle, GUIStyle> wrapStyles = new Dictionary<GUIStyle, GUIStyle>();
+
+    GUIStyle styleWrap(GUIStyle s) {
+        if (!wrapStyles.TryGetValue(s, out GUIStyle d)) {
+            d = new GUIStyle(s) { alignment = TextAnchor.UpperLeft, wordWrap = true };
+            wrapStyles[s] = d;
         }
         return d;
     }

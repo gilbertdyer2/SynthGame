@@ -388,7 +388,7 @@ public class TutorialDirector : MonoBehaviour
         if (Set.targets.Count > 0) Box.Look(Set.targets[Set.targets.Count / 2].Ground);
         while (!OrderCorrect()) {
             if (Has(firstModule) && Has(secondModule))
-                Prompt.Show(player.transform, View.ScreenUp(1.75f), "TAB", "rack: drag " + Name(secondModule) + " after " + Name(firstModule));
+                Prompt.Show(player.transform, View.ScreenUp(1.75f), "TAB", "hold to open the rack: drag " + Name(secondModule) + " after " + Name(firstModule));
             else Prompt.Hide();
             yield return null;
         }
@@ -641,7 +641,7 @@ public class TutorialDirector : MonoBehaviour
                     : "Every note now runs through it.";
         bool order = kind == secondModule && Has(firstModule);
         PopupText = what + "\n" + (order ? "Effects run left to right: order matters." : "Effects shape every note you play.")
-                  + "\n" + (order ? "[TAB]  drag " + Name(secondModule) + " after " + Name(firstModule) : "[TAB]  open the rack");
+                  + "\n" + (order ? "Hold [TAB] for the rack, anywhere: drag " + Name(secondModule) + " after " + Name(firstModule) : "Hold [TAB] to open the rack, anywhere");
         popupUntil = Time.time + 12f;
     }
 

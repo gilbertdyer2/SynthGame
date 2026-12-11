@@ -14,3 +14,9 @@ ScriptedImporter:
   lengthBars: 0
   loops: 1
   chordWindowMs: 20
+  harmony: 1
+  parts:
+  - Dest/dest_synth1.mid
+  - Dest/dest_synth2.mid
+  - Dest/dest_synth3.mid
+  - Dest/dest_synth4.mid

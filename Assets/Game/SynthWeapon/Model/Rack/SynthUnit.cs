@@ -39,9 +39,26 @@ public class SynthUnit
         };
     }
 
+    // The synth a player starts with (and gets back if a run restarts without one)
+    public static SynthUnit Starter() {
+        return new SynthUnit { name = "Starter synth", shape = EnvelopeShapeKind.Pluck, waveform = Waveform.Sine, layerWaveform = Waveform.Saw };
+    }
+
+    // Takes the equipped synth out of the patch (null when there is none): the patch is left
+    // with no synth, the rack, the Mod Wheel and the sub-oscillator stay
+    public static SynthUnit TakeFrom(SynthPatch patch) {
+        if (!patch.HasSynth)
+            return null;
+        SynthUnit unit = From(patch);
+        patch.noSynth = true;
+        patch.synthName = "";
+        return unit;
+    }
+
     // Puts this synth into the patch (the rack, the Mod Wheel and the sub-oscillator stay)
     public void ApplyTo(SynthPatch patch) {
         string wheelKnob = patch.synth != null ? patch.synth.wheelKnob : "";
+        patch.noSynth = false;
         patch.synthName = name;
         patch.shape = shape;
         patch.waveform = waveform;

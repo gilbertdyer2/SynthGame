@@ -75,6 +75,8 @@ public class SynthTuning : ScriptableObject
     public float reverbPoolEfficiency = 1.25f;
     [Tooltip("Seconds a Reverb pool lasts per metre of size")]
     public float reverbPoolSecondsPerMetre = 0.8f;
+    // A Reverb pool deals its damage in ticks this far apart
+    public const float PoolTickSeconds = 0.25f;
 
     [Header("Signal Stages rules")]
     [Tooltip("Rack slots after the synth under the stage rules")]
@@ -128,6 +130,20 @@ public class SynthTuning : ScriptableObject
     public bool heldNotesFollowMelody = true;
     [Tooltip("Holding Special (RMB) while you play runs the chord arpeggio backwards (last note first)")]
     public bool specialReversesArpeggio = true;
+
+    [Header("Aim sweep (contour)")]
+    [Tooltip("Turning the aim less than this many degrees between notes keeps the pitch")]
+    public float aimSweepDeadzone = 12f;
+    [Tooltip("Degrees of aim turn per step up or down the melody's tones (clockwise on screen = up)")]
+    public float aimSweepStepDegrees = 35f;
+    [Tooltip("Most steps one note can move, however far the aim swung")]
+    public int aimSweepMaxSteps = 3;
+    [Tooltip("The melody's notes from this many beats back join the ladder of tones the sweep walks")]
+    public float aimSweepPoolBeats = 4f;
+
+    [Header("Quantize")]
+    [Tooltip("A press this many ms after a grid line (at most a quarter of a step) still counts as on it and plays at once")]
+    public float quantizeLateMs = 40f;
 
     [Header("Envelope shapes")]
     public EnvelopeShapeDef[] shapes = EnvelopeShapeDef.Defaults();

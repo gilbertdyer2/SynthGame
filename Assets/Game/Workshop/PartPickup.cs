@@ -4,20 +4,27 @@ using UnityEngine;
 
 // A part lying on the ground: a module or a synth. Walk onto it and the hotswap prompt
 // (HotswapPrompt) offers to stash it in the case or put it straight into the rack. Whatever a
-// hotswap pushes out with nowhere to go is left on the ground as a new pickup.
+// hotswap pushes out with nowhere to go is left on the ground as a new pickup. Its look is
+// DropVisual's (bobbing on the music, a floor ring, beams by rarity); its name shows only when the
+// player is near, so a room full of loot doesn't fill with text.
 public class PartPickup : MonoBehaviour
 {
     [SerializeField] float radius = 1.1f;
+    [Tooltip("The name shows when the player is this close (and not standing on it: the prompt names it then)")]
+    [SerializeField] float labelRange = 3.5f;
 
     static readonly List<PartPickup> active = new List<PartPickup>();
     PlayerController player;
-    Transform visual;
+    DropVisual visual;
     TextMeshPro label;
-    float spin;
+    Color labelColor;
+    float labelAlpha;
 
     public ModuleInstance Module { get; private set; }
     public SynthUnit Synth { get; private set; }
     public static IReadOnlyList<PartPickup> Active => active;
+    public DropVisual Visual => visual;
+    public bool LabelShown => label != null && label.enabled;
 
     // The pickup the player is standing on (closest one), or null
     public static PartPickup Nearby {
@@ -37,18 +44,18 @@ public class PartPickup : MonoBehaviour
         }
     }
 
-    public static PartPickup Drop(ModuleInstance module, Vector2 position, SynthTuning tuning) {
+    public static PartPickup Drop(ModuleInstance module, Vector2 position, SynthTuning tuning, bool landing = true) {
         var pickup = Create(position);
         pickup.Module = module;
         ModuleDef def = tuning.GetModule(module.kind);
-        pickup.Dress(def.displayName, RarityInfo.DisplayColor(module.rarity), module.IsModulator ? new Color(0.65f, 0.5f, 0.95f) : new Color(0.75f, 0.78f, 0.85f));
+        pickup.Dress(DropLook.Of(module), def.displayName, RarityInfo.DisplayColor(module.rarity), landing);
         return pickup;
     }
 
-    public static PartPickup Drop(SynthUnit unit, Vector2 position) {
+    public static PartPickup Drop(SynthUnit unit, Vector2 position, bool landing = true) {
         var pickup = Create(position);
         pickup.Synth = unit;
-        pickup.Dress(unit.name, unit.Drifting ? new Color(1f, 0.7f, 0.3f) : new Color(0.35f, 0.9f, 0.75f), new Color(0.2f, 0.22f, 0.27f));
+        pickup.Dress(DropLook.Of(unit), unit.name, unit.Drifting ? new Color(1f, 0.7f, 0.3f) : new Color(0.35f, 0.9f, 0.75f), landing);
         return pickup;
     }
 
@@ -62,24 +69,19 @@ public class PartPickup : MonoBehaviour
 
     static PartPickup Create(Vector2 position) {
         var root = new GameObject("Part Pickup");
-        root.transform.position = new Vector3(position.x, position.y, 0f);
+        root.transform.position = Ground.On(position);
         return root.AddComponent<PartPickup>();
     }
 
-    void Dress(string title, Color accent, Color body) {
-        RuntimeArt.CreateSprite("Glow", RuntimeArt.Circle, new Color(accent.r, accent.g, accent.b, 0.25f), Vector2.one * 1.3f, -4, transform);
-        Transform frame = View.CreateUprightFrame(transform, 0.5f);
-        visual = new GameObject("Part").transform;
-        visual.SetParent(frame, false);
-        RuntimeArt.CreateSprite("Body", RuntimeArt.Square, body, new Vector2(0.55f, 0.4f), 3, visual);
-        RuntimeArt.CreateSprite("Edge", RuntimeArt.Square, accent, new Vector2(0.55f, 0.07f), 4, visual)
-                  .transform.localPosition = new Vector3(0f, 0.2f, 0f);
-        RuntimeArt.CreateSprite("Knob", RuntimeArt.Circle, accent, new Vector2(0.16f, 0.16f), 4, visual);
+    void Dress(DropLook look, string title, Color accent, bool landing) {
+        visual = gameObject.AddComponent<DropVisual>();
+        visual.Init(look, landing);
 
+        Transform frame = View.CreateUprightFrame(transform, 0f);
         var go = new GameObject("Label");
         go.layer = PixelView.OverlayLayer;
         go.transform.SetParent(frame, false);
-        go.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+        go.transform.localPosition = new Vector3(0f, visual.TopHeight + 0.15f, 0f);
         label = go.AddComponent<TextMeshPro>();
         label.text = title;
         label.fontSize = 2f;
@@ -88,19 +90,27 @@ public class PartPickup : MonoBehaviour
         label.enableWordWrapping = false;
         label.sortingOrder = 50;
         label.rectTransform.sizeDelta = new Vector2(6f, 1f);
+        labelColor = accent;
+        SetLabelAlpha(0f);
+    }
+
+    void SetLabelAlpha(float a) {
+        labelAlpha = a;
+        label.color = new Color(labelColor.r, labelColor.g, labelColor.b, labelColor.a * a);
+        label.enabled = a > 0.01f;
     }
 
     // Replaces what's lying here (the prompt swapped something out)
     public void Hold(ModuleInstance module, SynthTuning tuning) {
         Vector2 at = transform.position;
         Destroy(gameObject);
-        Drop(module, at, tuning);
+        Drop(module, at, tuning, false);
     }
 
     public void Hold(SynthUnit unit) {
         Vector2 at = transform.position;
         Destroy(gameObject);
-        Drop(unit, at);
+        Drop(unit, at, false);
     }
 
     void OnEnable() {
@@ -114,8 +124,12 @@ public class PartPickup : MonoBehaviour
     void Update() {
         if (player == null)
             player = PlayerController.Instance != null ? PlayerController.Instance : FindObjectOfType<PlayerController>();
-        spin += Time.deltaTime;
-        if (visual != null)
-            visual.localPosition = new Vector3(0f, Mathf.Sin(spin * 2.2f) * 0.08f, 0f);
+        if (label == null)
+            return;
+        bool near = player != null && Nearby != this
+            && ((Vector2)player.transform.position - (Vector2)transform.position).sqrMagnitude <= labelRange * labelRange;
+        float target = near ? 1f : 0f;
+        if (!Mathf.Approximately(labelAlpha, target))
+            SetLabelAlpha(Mathf.MoveTowards(labelAlpha, target, Time.deltaTime * 6f));
     }
 }

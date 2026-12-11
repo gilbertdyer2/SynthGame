@@ -80,6 +80,7 @@ public class SignalEcho : MonoBehaviour, IStageSignal
             if (!sounded && spec.depth <= 1) {
                 sounded = true;
                 SynthAudio.PlayImpact(target.gameObject, look.voice, spec.level, runner);
+                HitEcho.Play(target.gameObject, target.transform.position, look.voice, spec.level, runner);
             }
             WaveRing.Spawn(target.transform.position, target, look.trace, color, color.a, Mathf.Lerp(0.4f, 0.65f, Mathf.Clamp01(spec.level)));
             runner.OnHit(this, target, target.transform.position, spec.damage);

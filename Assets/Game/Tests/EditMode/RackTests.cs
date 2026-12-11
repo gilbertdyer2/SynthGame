@@ -326,6 +326,40 @@ public class RackTests
     }
 
     [Test]
+    public void TheSynthCanBeTakenOutAndAFoundOneIsPlayedWithNothingToStash() {
+        var patch = new SynthPatch { synthName = "Starter", shape = EnvelopeShapeKind.Pad };
+        var inventory = new ModuleInventory();
+        SynthUnit taken = SynthUnit.TakeFrom(patch);
+        Assert.That(taken.name, Is.EqualTo("Starter"));
+        Assert.That(taken.shape, Is.EqualTo(EnvelopeShapeKind.Pad));
+        Assert.That(patch.HasSynth, Is.False);
+        Assert.That(patch.Clone().HasSynth, Is.False, "a copy has no synth either");
+        Assert.That(SynthUnit.TakeFrom(patch), Is.Null, "nothing more to take");
+
+        SynthUnit found = SynthUnit.Roll(new System.Random(3), tuning, EnvelopeShapeKind.Swell, 0f);
+        Assert.That(Hotswap.Apply(patch, inventory, found, new HotswapOption { action = HotswapAction.EquipSynth }, out SynthUnit left), Is.True);
+        Assert.That(left, Is.Null);
+        Assert.That(patch.HasSynth, Is.True);
+        Assert.That(patch.shape, Is.EqualTo(EnvelopeShapeKind.Swell));
+        Assert.That(inventory.GetSynth(0), Is.Null, "no synth was playing, so none goes to the case");
+    }
+
+    [Test]
+    public void ClockGateAndArpeggiatorDontDropInARun() {
+        var kinds = RunWorkshop.DroppedKinds;
+        Assert.That(kinds, Has.No.Member(ModuleKind.Clock));
+        Assert.That(kinds, Has.No.Member(ModuleKind.Gate));
+        Assert.That(kinds, Has.No.Member(ModuleKind.Arpeggiator));
+        Assert.That(kinds, Has.Member(ModuleKind.Delay));
+        Assert.That(kinds.Count, Is.EqualTo(System.Enum.GetValues(typeof(ModuleKind)).Length - 3));
+    }
+
+    [Test]
+    public void TheRackCanBeEditedAnywhereByDefault() {
+        Assert.That(RackRules.DevEditAnywhere, Is.True);
+    }
+
+    [Test]
     public void FoundSynthsRollTheirShapeUnlessAskedToKeepIt() {
         var rng = new System.Random(11);
         var shapes = new System.Collections.Generic.HashSet<EnvelopeShapeKind>();

@@ -1,12 +1,15 @@
 // Upright pixel-art props of the city rooms (trees, lanterns, tables...). The texture holds
-// palette indices in red and coverage in alpha; lighting is the palette-ramp model in
+// palette indices in red, a flat flag in green and coverage in alpha; lighting is the palette-ramp model in
 // CityRamp.hlsl with light wrapped round, as the lookbook does for billboards. Alpha-clipped
 // and depth-written, so props sort against blocks and actors without any sorting order.
+// Flat texels (green set: a dropped part's rarity strip, LED and glyph) keep their palette colour
+// in any light; _Lift adds ramp steps to the rest (drops sit a step brighter than props).
 Shader "SynthGame/CitySprite"
 {
     Properties
     {
         _MainTex ("Indices", 2D) = "black" {}
+        _Lift ("Ramp steps added", Float) = 0
     }
 
     SubShader
@@ -21,6 +24,7 @@ Shader "SynthGame/CitySprite"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
             float4 _MainTex_TexelSize;
+            float _Lift;
         CBUFFER_END
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
@@ -55,11 +59,13 @@ Shader "SynthGame/CitySprite"
                 float4 texel = SpriteSample(i.uv);
                 clip(texel.a - 0.5);
                 int index = (int)(texel.r * 255.0 + 0.5);
+                if (texel.g > 0.5)
+                    return half4(SRGBToLinear(LOAD_TEXTURE2D(_CityLut, int2(8, index)).rgb), 1);
                 // Faces the viewer and a little upwards
                 float3 normal = float3(0.56, -0.56, -0.61);
                 float sun = max(0, 0.55 + 0.3 * dot(normal, _CitySunDir.xyz)) * lerp(0.35, 1.0, CitySunShadow(i.positionWS));
                 float3 light = _CityAmbient.rgb + _CitySunColor.rgb * sun + CityPointLights(i.positionWS, normal, 1, 1);
-                return half4(CityShade(index, light, 0, i.positionWS), 1);
+                return half4(CityShade(index, light, _Lift, i.positionWS), 1);
             }
             ENDHLSL
         }

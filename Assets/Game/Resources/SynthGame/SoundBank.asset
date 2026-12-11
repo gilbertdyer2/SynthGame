@@ -1,0 +1,553 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d844e65f5ec04059ae597769d8b9db1, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: 
+  cornet:
+    clip: {fileID: 8300000, guid: eba1c556564774c5eb1f7e572095c9c4, type: 3}
+    notes:
+    - midi: 52
+      start: 0.1
+      length: 1.3268125
+    - midi: 53
+      start: 1.5268126
+      length: 1.2277917
+    - midi: 54
+      start: 2.8546042
+      length: 1.1769375
+    - midi: 55
+      start: 4.1315417
+      length: 1.4581875
+    - midi: 56
+      start: 5.689729
+      length: 1.4058542
+    - midi: 57
+      start: 7.1955833
+      length: 1.3281875
+    - midi: 58
+      start: 8.623771
+      length: 1.2565416
+    - midi: 59
+      start: 9.980312
+      length: 1.6724792
+    - midi: 60
+      start: 11.752791
+      length: 1.6603541
+    - midi: 61
+      start: 13.513145
+      length: 1.6081041
+    - midi: 62
+      start: 15.22125
+      length: 1.527625
+    - midi: 63
+      start: 16.848875
+      length: 1.443125
+    - midi: 64
+      start: 18.392
+      length: 1.3664376
+    - midi: 65
+      start: 19.858437
+      length: 1.6031667
+    - midi: 66
+      start: 21.561604
+      length: 1.5144792
+    - midi: 67
+      start: 23.176083
+      length: 1.4332708
+    - midi: 68
+      start: 24.709354
+      length: 1.4257292
+    - midi: 69
+      start: 26.235083
+      length: 1.34925
+    - midi: 70
+      start: 27.684334
+      length: 1.2790625
+    - midi: 71
+      start: 29.063396
+      length: 1.669125
+    - midi: 72
+      start: 30.832521
+      length: 1.6697708
+    - midi: 73
+      start: 32.60229
+      length: 1.6703959
+    - midi: 74
+      start: 34.37269
+      length: 1.6197916
+    - midi: 75
+      start: 36.09248
+      length: 1.4939375
+    - midi: 76
+      start: 37.686417
+      length: 1.4299375
+    - midi: 77
+      start: 39.216354
+      length: 1.3652709
+    - midi: 78
+      start: 40.681625
+      length: 1.2926042
+    - midi: 79
+      start: 42.07423
+      length: 1.6486042
+    - midi: 80
+      start: 43.822834
+      length: 1.6409374
+    - midi: 81
+      start: 45.56377
+      length: 1.4771667
+    - midi: 82
+      start: 47.140938
+      length: 1.4639584
+    - midi: 83
+      start: 48.704895
+      length: 1.3201458
+    - midi: 84
+      start: 50.125042
+      length: 1.3066041
+    - midi: 85
+      start: 51.531647
+      length: 1.2363125
+    - midi: 86
+      start: 52.867958
+      length: 1.1664584
+  nyatiti:
+    clip: {fileID: 8300000, guid: 6eee49794ae7d49bd9e05c66c859adc2, type: 3}
+    notes:
+    - midi: 48
+      start: 0.1
+      length: 1.6602917
+    - midi: 49
+      start: 1.8602917
+      length: 1.6632084
+    - midi: 50
+      start: 3.6235
+      length: 1.6641876
+    - midi: 51
+      start: 5.3876877
+      length: 1.6644583
+    - midi: 52
+      start: 7.152146
+      length: 1.6653541
+    - midi: 53
+      start: 8.9175
+      length: 1.6655834
+    - midi: 54
+      start: 10.683084
+      length: 1.6663958
+    - midi: 55
+      start: 12.449479
+      length: 1.6681458
+    - midi: 56
+      start: 14.217625
+      length: 1.6681875
+    - midi: 57
+      start: 15.985812
+      length: 1.6688541
+    - midi: 58
+      start: 17.754667
+      length: 1.668875
+    - midi: 59
+      start: 19.523542
+      length: 1.6695625
+    - midi: 60
+      start: 21.293104
+      length: 1.6695209
+    - midi: 61
+      start: 23.062626
+      length: 1.6671667
+    - midi: 62
+      start: 24.829792
+      length: 1.6682917
+    - midi: 63
+      start: 26.598083
+      length: 1.6678958
+    - midi: 64
+      start: 28.365978
+      length: 1.668625
+    - midi: 65
+      start: 30.134604
+      length: 1.668625
+    - midi: 66
+      start: 31.903229
+      length: 1.6692291
+    - midi: 67
+      start: 33.67246
+      length: 1.6655
+    - midi: 68
+      start: 35.437958
+      length: 1.6663542
+    - midi: 69
+      start: 37.20431
+      length: 1.6625625
+    - midi: 70
+      start: 38.966873
+      length: 1.6649166
+    - midi: 71
+      start: 40.731792
+      length: 1.6658125
+    - midi: 72
+      start: 42.497604
+      length: 1.6660209
+    - midi: 73
+      start: 44.263626
+      length: 1.6718541
+    - midi: 74
+      start: 46.03548
+      length: 1.6700208
+    - midi: 75
+      start: 47.8055
+      length: 1.6705625
+    - midi: 76
+      start: 49.57606
+      length: 1.6711458
+    - midi: 77
+      start: 51.34721
+      length: 1.6710625
+    - midi: 78
+      start: 53.11827
+      length: 1.6716042
+    - midi: 79
+      start: 54.889874
+      length: 1.6664791
+    - midi: 80
+      start: 56.656353
+      length: 1.6672708
+    - midi: 81
+      start: 58.423626
+      length: 1.6685
+    - midi: 82
+      start: 60.192123
+      length: 1.6681458
+    - midi: 83
+      start: 61.96027
+      length: 1.6668125
+    - midi: 84
+      start: 63.727085
+      length: 1.6650625
+    - midi: 85
+      start: 65.49215
+      length: 1.6650417
+    - midi: 86
+      start: 67.25719
+      length: 1.6637083
+    - midi: 87
+      start: 69.0209
+      length: 1.6646875
+    - midi: 88
+      start: 70.78558
+      length: 1.6677083
+    - midi: 89
+      start: 72.55329
+      length: 1.663
+    - midi: 90
+      start: 74.31629
+      length: 1.6639792
+  bassoon:
+    clip: {fileID: 8300000, guid: 7068ab103a8eb45e8bb1be0ac2fe2342, type: 3}
+    notes:
+    - midi: 36
+      start: 0.1
+      length: 1.7142917
+    - midi: 37
+      start: 1.9142916
+      length: 1.7142708
+    - midi: 38
+      start: 3.7285626
+      length: 1.3799584
+    - midi: 39
+      start: 5.208521
+      length: 1.2793334
+    - midi: 40
+      start: 6.5878544
+      length: 1.2316875
+    - midi: 41
+      start: 7.919542
+      length: 1.5502708
+    - midi: 42
+      start: 9.569813
+      length: 1.4489375
+    - midi: 43
+      start: 11.11875
+      length: 1.381375
+    - midi: 44
+      start: 12.600125
+      length: 1.306375
+    - midi: 45
+      start: 14.0065
+      length: 1.326875
+    - midi: 46
+      start: 15.433375
+      length: 1.2271875
+    - midi: 47
+      start: 16.760563
+      length: 1.4529166
+    - midi: 48
+      start: 18.313478
+      length: 1.3913542
+    - midi: 49
+      start: 19.804832
+      length: 1.288625
+    - midi: 50
+      start: 21.193459
+      length: 1.2184167
+    - midi: 51
+      start: 22.511875
+      length: 1.1632084
+    - midi: 52
+      start: 23.775084
+      length: 1.1512083
+    - midi: 53
+      start: 25.02629
+      length: 1.65475
+    - midi: 54
+      start: 26.781042
+      length: 1.5350417
+    - midi: 55
+      start: 28.416082
+      length: 1.485625
+    - midi: 56
+      start: 30.001709
+      length: 1.3645625
+    - midi: 57
+      start: 31.46627
+      length: 1.326625
+    - midi: 58
+      start: 32.892895
+      length: 1.2549375
+    - midi: 59
+      start: 34.247833
+      length: 1.419375
+    - midi: 60
+      start: 35.76721
+      length: 1.4371667
+    - midi: 61
+      start: 37.304375
+      length: 1.3976458
+    - midi: 62
+      start: 38.80202
+      length: 1.376625
+    - midi: 63
+      start: 40.278645
+      length: 1.3362083
+    - midi: 64
+      start: 41.714855
+      length: 1.1841042
+    - midi: 65
+      start: 42.99896
+      length: 1.5180625
+    - midi: 66
+      start: 44.61702
+      length: 1.433375
+    - midi: 67
+      start: 46.150394
+      length: 1.3993125
+    - midi: 68
+      start: 47.649708
+      length: 1.322
+    - midi: 69
+      start: 49.07171
+      length: 1.2475417
+    - midi: 70
+      start: 50.41925
+      length: 1.222125
+    - midi: 71
+      start: 51.741375
+      length: 1.4411458
+    - midi: 72
+      start: 53.28252
+      length: 1.2791458
+  sousaphoneShort:
+    clip: {fileID: 8300000, guid: f187552251884468584ec6411d1435ef, type: 3}
+    notes:
+    - midi: 36
+      start: 0.1
+      length: 1.5129167
+    - midi: 37
+      start: 1.7129166
+      length: 1.4250417
+    - midi: 38
+      start: 3.2379584
+      length: 1.3694792
+    - midi: 39
+      start: 4.7074375
+      length: 1.6947292
+    - midi: 40
+      start: 6.5021667
+      length: 1.6693125
+    - midi: 41
+      start: 8.27148
+      length: 1.5861875
+    - midi: 42
+      start: 9.957666
+      length: 1.4880208
+    - midi: 43
+      start: 11.545688
+      length: 1.514625
+    - midi: 44
+      start: 13.160313
+      length: 1.3589375
+    - midi: 45
+      start: 14.61925
+      length: 1.6485626
+    - midi: 46
+      start: 16.367813
+      length: 1.6417084
+    - midi: 47
+      start: 18.10952
+      length: 1.5672083
+    - midi: 48
+      start: 19.77673
+      length: 1.4956042
+    - midi: 49
+      start: 21.372334
+      length: 1.4272083
+    - midi: 50
+      start: 22.899542
+      length: 1.3344166
+    - midi: 51
+      start: 24.333958
+      length: 1.7114375
+    - midi: 52
+      start: 26.145395
+      length: 1.7119375
+    - midi: 53
+      start: 27.957333
+      length: 1.6918125
+    - midi: 54
+      start: 29.749146
+      length: 1.6012708
+    - midi: 55
+      start: 31.450417
+      length: 1.5221875
+    - midi: 56
+      start: 33.072605
+      length: 1.4102917
+    - midi: 57
+      start: 34.582897
+      length: 1.7120209
+    - midi: 58
+      start: 36.394917
+      length: 1.7119167
+    - midi: 59
+      start: 38.206833
+      length: 1.7003958
+    - midi: 60
+      start: 40.00723
+      length: 1.7069167
+    - midi: 61
+      start: 41.814144
+      length: 1.5977917
+    - midi: 62
+      start: 43.511936
+      length: 1.545125
+    - midi: 63
+      start: 45.157063
+      length: 1.4452708
+    - midi: 64
+      start: 46.70233
+      length: 1.50925
+  sousaphoneLong:
+    clip: {fileID: 8300000, guid: 7b9a3af211b754651835c5ebce8fafd0, type: 3}
+    notes:
+    - midi: 36
+      start: 0.1
+      length: 1.4569583
+    - midi: 37
+      start: 1.6569583
+      length: 1.4250208
+    - midi: 38
+      start: 3.1819792
+      length: 1.3622708
+    - midi: 39
+      start: 4.64425
+      length: 1.7087916
+    - midi: 40
+      start: 6.4530416
+      length: 1.6593958
+    - midi: 41
+      start: 8.212438
+      length: 1.6434375
+    - midi: 42
+      start: 9.955875
+      length: 1.4806875
+    - midi: 43
+      start: 11.536563
+      length: 1.5191875
+    - midi: 44
+      start: 13.15575
+      length: 1.4121875
+    - midi: 45
+      start: 14.667937
+      length: 1.7074584
+    - midi: 46
+      start: 16.475395
+      length: 1.6587917
+    - midi: 47
+      start: 18.234188
+      length: 1.590875
+    - midi: 48
+      start: 19.925062
+      length: 1.45725
+    - midi: 49
+      start: 21.482313
+      length: 1.42
+    - midi: 50
+      start: 23.002312
+      length: 1.3565
+    - midi: 51
+      start: 24.458813
+      length: 1.7114167
+    - midi: 52
+      start: 26.27023
+      length: 1.6946875
+    - midi: 53
+      start: 28.064917
+      length: 1.6605
+    - midi: 54
+      start: 29.825417
+      length: 1.6150625
+    - midi: 55
+      start: 31.54048
+      length: 1.5202708
+    - midi: 56
+      start: 33.16075
+      length: 1.436
+    - midi: 57
+      start: 34.69675
+      length: 1.712125
+    - midi: 58
+      start: 36.508877
+      length: 1.7119375
+    - midi: 59
+      start: 38.320812
+      length: 1.7122084
+    - midi: 60
+      start: 40.133022
+      length: 1.6916667
+    - midi: 61
+      start: 41.924686
+      length: 1.5941042
+    - midi: 62
+      start: 43.618793
+      length: 1.5139792
+    - midi: 63
+      start: 45.23277
+      length: 1.4415833
+    - midi: 64
+      start: 46.774353
+      length: 1.4915416
+  nyatitiBuzz:
+  - {fileID: 8300000, guid: edadbb93971744cc096f488175b5a702, type: 3}
+  - {fileID: 8300000, guid: 97510ba330fd8401785f14221f0d8805, type: 3}
+  playerHurt: {fileID: 8300000, guid: c17899dd9d5964a179d14ae87311d0f8, type: 3}
+  ambience: {fileID: 8300000, guid: 81061a77d691d4944a58dd453acca66f, type: 3}

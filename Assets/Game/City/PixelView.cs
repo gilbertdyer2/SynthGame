@@ -5,7 +5,10 @@ using UnityEngine.Rendering.Universal;
 // Renders the world on one coarse pixel grid: the camera this sits on draws into a small
 // point-sampled target (270 px tall by default, 22.6 px per metre), which a second camera
 // upscales to the screen. The world camera is snapped to that grid and the leftover fraction
-// of a pixel is applied in the upscale, so scrolling is smooth but texels never shimmer.
+// of a pixel is applied in the upscale, so scrolling is smooth but texels never shimmer. With
+// whole-pixel scaling (the default) every pixel of the grid covers the same whole number of screen
+// pixels: the grid's height follows the screen (about 270, exactly 270 at 1080 and 2160 lines)
+// and the leftover scroll moves in whole screen pixels, so dithered surfaces don't crawl.
 // Anything on OverlayLayer (note traces, damage numbers, glows) is drawn at full screen
 // resolution on top; IMGUI HUDs are untouched. Actor models get their one-pixel outline here
 // (ActorOutline), since only this camera knows the pixel grid. In play mode it also sets the
@@ -27,6 +30,8 @@ public class PixelView : MonoBehaviour
     [SerializeField] int zoomHeight = 180;
     [SerializeField] bool zoomed;
     [SerializeField] KeyCode zoomKey = KeyCode.Z;
+    [Tooltip("Scale the grid by a whole number of screen pixels (its height then follows the screen). Off: always exactly the height above, blended at the edges, which makes dithered floors shimmer while the camera moves")]
+    [SerializeField] bool wholePixels = true;
     [SerializeField] bool bloom = true;
     [Header("Depth lean (pause menu: Off / Subtle / Strong)")]
     [Tooltip("Sideways metres per metre of height per metre from the screen's centre (Subtle): a 15 m facade at the edge of the wide view leans ~6 px")]
@@ -55,7 +60,10 @@ public class PixelView : MonoBehaviour
     FollowCamera follow;
     ActorOutline outline;
     Vector2 remainder;
-    float aspectOverride;
+    // Part of the target shown on screen: its size and its bottom-left corner (target pixels)
+    Vector2 window, origin;
+    // A capture's size in place of the screen's
+    Vector2Int outputOverride;
 
     public int PixelHeight => zoomed ? zoomHeight : wideHeight;
     public int PixelWidth => Mathf.Max(2, Mathf.RoundToInt(PixelHeight * Aspect * 0.5f) * 2);
@@ -66,9 +74,17 @@ public class PixelView : MonoBehaviour
     public Camera WorldCamera => world;
     // While the editor starts up or enters play mode the screen can briefly report a height of 0 or
     // 1, which would ask for a target hundreds of thousands of pixels wide: assume 16:9 until it settles
-    float Aspect => aspectOverride > 0f ? aspectOverride
+    float Aspect => outputOverride.y > 0 ? (float)outputOverride.x / outputOverride.y
         : Screen.width < 16 || Screen.height < 16 ? 16f / 9f
         : Mathf.Clamp((float)Screen.width / Screen.height, 0.25f, 4f);
+    // Screen pixels per grid pixel (0 = not a whole number: the grid is always PixelHeight tall)
+    int Scale {
+        get {
+            if (!wholePixels) return 0;
+            if (outputOverride.y > 0) return Mathf.Max(1, Mathf.RoundToInt((float)outputOverride.y / PixelHeight));
+            return Screen.width < 16 || Screen.height < 16 ? 0 : Mathf.Max(1, Mathf.RoundToInt((float)Screen.height / PixelHeight));
+        }
+    }
 
     // Without a graphics device (headless test runs) there is nothing to draw into, and Unity's
     // null device crashes drawing lines into an offscreen target: the camera is left as it is
@@ -222,7 +238,15 @@ public class PixelView : MonoBehaviour
     void Refresh() {
         if (world == null || present == null)
             return;
-        int width = PixelWidth, height = PixelHeight;
+        int scale = Scale;
+        if (scale > 0) {
+            Vector2 screen = outputOverride.y > 0 ? (Vector2)outputOverride : new Vector2(Screen.width, Screen.height);
+            window = screen / scale;
+        } else {
+            window = new Vector2(PixelWidth, PixelHeight);
+        }
+        // Even sizes, so the camera's centre falls on a pixel corner
+        int width = Mathf.CeilToInt(window.x * 0.5f - 0.001f) * 2, height = Mathf.CeilToInt(window.y * 0.5f - 0.001f) * 2;
         if (target == null || target.width != width + 2 || target.height != height + 2) {
             if (target != null) {
                 world.targetTexture = null;
@@ -250,13 +274,20 @@ public class PixelView : MonoBehaviour
         else
             remainder = Vector2.zero;
 
+        // The window is centred on the target, offset by the leftover scroll; with whole-pixel scaling
+        // its corner moves in whole screen pixels, so the upscale is exact point sampling
+        origin = new Vector2(width + 2f - window.x, height + 2f - window.y) * 0.5f + remainder;
+        if (scale > 0)
+            origin = new Vector2(Mathf.Round(origin.x * scale), Mathf.Round(origin.y * scale)) / scale;
+        Vector2 shift = origin + window * 0.5f - new Vector2(width + 2f, height + 2f) * 0.5f;
+
         Shader.SetGlobalVector("_CityCamRight", right);
         Shader.SetGlobalVector("_CityCamUp", up);
         Shader.SetGlobalFloat("_CityPixelsPerMetre", PixelsPerMetre);
         ApplyLean(position, right, width, height);
 
         presentMaterial.mainTexture = target;
-        presentMaterial.SetVector("_Window", new Vector4(1f + remainder.x, 1f + remainder.y, width, height));
+        presentMaterial.SetVector("_Window", new Vector4(origin.x, origin.y, window.x, window.y));
         presentMaterial.SetVector("_SourceSize", new Vector4(width + 2, height + 2, 0f, 0f));
         quad.localScale = new Vector3(Aspect, 1f, 1f);
         present.aspect = Aspect;
@@ -266,8 +297,8 @@ public class PixelView : MonoBehaviour
             sky.localScale = new Vector3(world.orthographicSize * 2f * (width + 2f) / (height + 2f), world.orthographicSize * 2f, 1f);
         }
 
-        overlay.transform.localPosition = new Vector3(remainder.x, remainder.y, 0f) / PixelsPerMetre;
-        overlay.orthographicSize = height * 0.5f / PixelsPerMetre;
+        overlay.transform.localPosition = new Vector3(shift.x, shift.y, 0f) / PixelsPerMetre;
+        overlay.orthographicSize = window.y * 0.5f / PixelsPerMetre;
         overlay.aspect = Aspect;
     }
 
@@ -319,16 +350,20 @@ public class PixelView : MonoBehaviour
     // It runs through where things are drawn: take a point on it at a known height back to the
     // world with DepthLean.Remove (View.GroundPoint does).
     public Ray ScreenRay(Vector2 screen) {
-        float x = screen.x / Mathf.Max(1, Screen.width) * PixelWidth + 1f + remainder.x;
-        float y = screen.y / Mathf.Max(1, Screen.height) * PixelHeight + 1f + remainder.y;
-        return world.ViewportPointToRay(new Vector3(x / (PixelWidth + 2), y / (PixelHeight + 2), 0f));
+        if (target == null)
+            return world.ScreenPointToRay(screen);
+        float x = screen.x / Mathf.Max(1, Screen.width) * window.x + origin.x;
+        float y = screen.y / Mathf.Max(1, Screen.height) * window.y + origin.y;
+        return world.ViewportPointToRay(new Vector3(x / target.width, y / target.height, 0f));
     }
 
     // Where a world point is drawn on screen (pixels from the bottom left): ScreenRay's inverse
     public Vector2 WorldToScreen(Vector3 point) {
         Vector3 v = world.WorldToViewportPoint(point);
-        float x = (v.x * (PixelWidth + 2) - 1f - remainder.x) / PixelWidth * Screen.width;
-        float y = (v.y * (PixelHeight + 2) - 1f - remainder.y) / PixelHeight * Screen.height;
+        if (target == null)
+            return world.WorldToScreenPoint(point);
+        float x = (v.x * target.width - origin.x) / window.x * Screen.width;
+        float y = (v.y * target.height - origin.y) / window.y * Screen.height;
         return new Vector2(x, y);
     }
 
@@ -344,7 +379,7 @@ public class PixelView : MonoBehaviour
     public Texture2D Capture(int width, int height) {
         if (present == null)
             return null;
-        aspectOverride = (float)width / height;
+        outputOverride = new Vector2Int(width, height);
         Refresh();
         var output = RenderTexture.GetTemporary(width, height, 24);
         present.targetTexture = output;
@@ -361,7 +396,8 @@ public class PixelView : MonoBehaviour
         present.targetTexture = null;
         present.ResetAspect();
         RenderTexture.ReleaseTemporary(output);
-        aspectOverride = 0f;
+        outputOverride = Vector2Int.zero;
+        Refresh();
         return texture;
     }
 }

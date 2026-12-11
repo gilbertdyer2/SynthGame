@@ -5,6 +5,9 @@ using UnityEngine;
 // walks, doors into buildings and alleys between buildings
 public partial class StretchGenerator
 {
+    // A level walk's boards above the paving forecourt under them
+    public const float WalkLift = .012f;
+
     void BuildConn(StretchConn c) {
         StretchRoom Ar = rooms[c.from], B = rooms[c.to];
         if (c.kind == "alley") {
@@ -37,8 +40,11 @@ public partial class StretchGenerator
             return;
         }
         if (c.kind == "level") {
-            if (c.axis == 'x') Box(new GenBox { x0 = Ar.x0 - c.g, x1 = Ar.x0, y0 = c.s, y1 = c.s + c.open, z0 = c.zFrom - 1f, z1 = c.zTo, top = "boards", sx = A.retain, sy = A.retain, grime = false });
-            else Box(new GenBox { y0 = Ar.y0 - c.g, y1 = Ar.y0, x0 = c.s, x1 = c.s + c.open, z0 = c.zFrom - 1f, z1 = c.zTo, top = "boards", sx = A.retain, sy = A.retain, grime = false });
+            // The walk lies on the forecourt: 12 mm up, clear of its top and its lit edge (5 mm), or
+            // the GPU can't tell them apart and the boards flicker (the walk map's height is lerped)
+            float walkTop = Mathf.Max(c.zTo, zCourt + WalkLift);
+            if (c.axis == 'x') Box(new GenBox { x0 = Ar.x0 - c.g, x1 = Ar.x0, y0 = c.s, y1 = c.s + c.open, z0 = c.zFrom - 1f, z1 = walkTop, top = "boards", sx = A.retain, sy = A.retain, grime = false });
+            else Box(new GenBox { y0 = Ar.y0 - c.g, y1 = Ar.y0, x0 = c.s, x1 = c.s + c.open, z0 = c.zFrom - 1f, z1 = walkTop, top = "boards", sx = A.retain, sy = A.retain, grime = false });
         } else {
             float off = 0f;
             for (int k = 0; k < n; k++) {

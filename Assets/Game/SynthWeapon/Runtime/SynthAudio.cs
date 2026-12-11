@@ -125,10 +125,46 @@ public static class SynthAudio
             runner.StartCoroutine(StopAfter(playingId, ImpactSeconds));
     }
 
-    static System.Collections.IEnumerator StopAfter(uint playingId, float seconds) {
+    static System.Collections.IEnumerator StopAfter(uint playingId, float seconds, int fadeMs = 30) {
         yield return new WaitForSeconds(seconds);
         if (Ready)
-            AkSoundEngine.StopPlayingID(playingId, 30);
+            AkSoundEngine.StopPlayingID(playingId, fadeMs);
+    }
+
+    // Hit echo (HitEcho): the flying-note synth again at another pitch, stopped after `seconds`.
+    // It plays on a few emitters of its own, because RTPCs are per game object and the impact
+    // already uses the target's.
+    const int EchoEmitters = 6;
+    static GameObject[] echoEmitters;
+    static readonly uint[] echoIds = new uint[EchoEmitters];
+    static int nextEcho;
+    static readonly Dictionary<int, float> lastEchoTime = new Dictionary<int, float>();
+
+    public static void PlayEcho(GameObject target, Vector3 position, VoiceSettings voice, float pitchHz, float level01, float seconds, MonoBehaviour runner) {
+        if (!Ready || target == null || runner == null)
+            return;
+        int id = target.GetInstanceID();
+        if (lastEchoTime.TryGetValue(id, out float last) && Time.time - last < ImpactMinInterval)
+            return;
+        lastEchoTime[id] = Time.time;
+
+        if (echoEmitters == null)
+            echoEmitters = new GameObject[EchoEmitters];
+        int i = nextEcho;
+        nextEcho = (nextEcho + 1) % EchoEmitters;
+        if (echoEmitters[i] == null) {
+            echoEmitters[i] = new GameObject("SynthEcho" + i);
+            UnityEngine.Object.DontDestroyOnLoad(echoEmitters[i]);
+        }
+        GameObject emitter = echoEmitters[i];
+        emitter.transform.position = position;
+        if (echoIds[i] != 0)
+            AkSoundEngine.StopPlayingID(echoIds[i], 20);
+        ApplyVoice(ProjectilePrefix, emitter, voice, pitchHz);
+        SetVolume(ProjectilePrefix, emitter, level01);
+        echoIds[i] = AkSoundEngine.PostEvent("Projectile_Play", emitter);
+        if (echoIds[i] != 0)
+            runner.StartCoroutine(StopAfter(echoIds[i], seconds, 80));
     }
 
     // Puts an effect ShareSet (or nothing, for null) into a rack slot bus. Returns false on failure.

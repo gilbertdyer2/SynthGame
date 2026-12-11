@@ -15,7 +15,8 @@ public struct MelodyNote
 // The melody of a music track as data: which note the synth should play at each moment of
 // the backing audio. Made from a .mid file by MidiMelodyImporter; times are milliseconds
 // from the start of the audio, so the only link to the audio is its play position.
-// Notes that start together (within chordWindowMs) form a group the weapon steps through.
+// Notes that start together (within chordWindowMs) form a group the weapon steps through;
+// a track built by Sounding (several parts) groups every note held at each moment instead.
 public class MelodyTrack : ScriptableObject
 {
     [Tooltip("Sorted by start; notes that start together keep their order in the MIDI file")]
@@ -89,6 +90,56 @@ public class MelodyTrack : ScriptableObject
         var result = Create(picked, (float)midi.TicksToMs(endTick), loops, chordWindowMs);
         result.bpm = (float)midi.Bpm;
         return result;
+    }
+
+    // Harmony from every note that is sounding, not just the ones that start together: the
+    // notes (of any number of parts, e.g. one .mid per synth of the song) are cut wherever any
+    // note starts or ends, and each stretch becomes a group of the distinct pitches held through
+    // it, low to high. Changes closer together than windowMs are one change (parts that start a
+    // hair apart, stray slivers of notes). Where nothing sounds, no group starts, so the last
+    // stretch's notes stay the ones to play.
+    public static MelodyTrack Sounding(IList<MelodyNote> source, float lengthMs, bool loops = true, float windowMs = 20f) {
+        var times = new List<float>();
+        foreach (MelodyNote n in source) {
+            times.Add(n.startMs);
+            times.Add(n.startMs + n.durationMs);
+        }
+        times.Sort();
+        var cuts = new List<float>();
+        foreach (float t in times) {
+            if (cuts.Count == 0 || t - cuts[cuts.Count - 1] > windowMs)
+                cuts.Add(t);
+        }
+
+        var result = new List<MelodyNote>();
+        var held = new SortedSet<int>();
+        var previous = new SortedSet<int>();
+        float groupStart = -1f;
+        for (int i = 0; i + 1 < cuts.Count; i++) {
+            float from = cuts[i], to = cuts[i + 1], middle = (from + to) * 0.5f;
+            held.Clear();
+            foreach (MelodyNote n in source) {
+                if (n.startMs <= middle && n.startMs + n.durationMs > middle)
+                    held.Add(n.midiNote);
+            }
+            if (held.Count == 0)
+                continue;
+            // The same notes carried on (a part ending as another starts them): one stretch
+            if (held.SetEquals(previous) && groupStart >= 0f) {
+                for (int k = result.Count - held.Count; k < result.Count; k++) {
+                    MelodyNote longer = result[k];
+                    longer.durationMs = to - groupStart;
+                    result[k] = longer;
+                }
+                continue;
+            }
+            groupStart = from;
+            foreach (int midi in held)
+                result.Add(new MelodyNote { startMs = from, durationMs = to - from, midiNote = midi });
+            previous = new SortedSet<int>(held);
+        }
+        // Every stretch starts exactly together and stretches are over windowMs apart
+        return Create(result, lengthMs, loops, Mathf.Min(1f, windowMs * 0.5f));
     }
 
     public float GroupStartMs(int group) {

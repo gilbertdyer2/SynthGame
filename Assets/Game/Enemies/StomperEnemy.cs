@@ -52,6 +52,8 @@ public class StomperEnemy : Enemy
     int lastStep;
     float walkClock;
     bool fired;
+    float lift;
+    float blastFit;
     SousaphoneRig sousaphone;
 
     protected override void Awake() {
@@ -89,10 +91,10 @@ public class StomperEnemy : Enemy
 
             case State.Lift: {
                 Stop();
-                float t = stateTime / liftTime;
+                float t = stateTime / lift;
                 landing.SetProgress(t * 0.8f);
                 Show(SousaphoneRig.Mode.Stomp, t * SousaphoneRig.StompRearUp);
-                if (stateTime >= liftTime) {
+                if (stateTime >= lift) {
                     Launch(hopVelocity);
                     SetState(ref state, State.Hop);
                 }
@@ -134,6 +136,8 @@ public class StomperEnemy : Enemy
         landing = Track(Telegraph.Disc(Position + direction * distance, shockRadius, telegraphColor));
         FaceTowards(direction);
         sinceStomp = 0f;
+        // The slam is at the end of the hop: on the beat with enemy quantize
+        lift = Mathf.Max(0.1f, EnemyBeat.Fit(liftTime + hopTime) - hopTime);
         SetState(ref state, State.Lift);
     }
 
@@ -145,6 +149,7 @@ public class StomperEnemy : Enemy
         Fx.Ring(Position, shockRadius, new Color(1f, 0.75f, 0.5f, 0.9f), 0.3f, 0.14f);
         Fx.Burst(Position, new Color(0.6f, 0.55f, 0.5f, 0.8f), 8, 3f, 0.25f, 0.35f);
         Shake(0.12f);
+        GameAudio.PlayEnemy(EnemyVoice.Sousaphone, Position);
         SetState(ref state, State.Rest);
     }
 
@@ -178,13 +183,14 @@ public class StomperEnemy : Enemy
     void BeginBlast() {
         aim = ToPlayer.normalized;
         fired = false;
+        blastFit = EnemyBeat.Fit(Mathf.Max(0.1f, blastWindup));
         wedge = null;
         SetState(ref state, State.Blast);
     }
 
     void Blast() {
         // Rig time: the wind-up is retimed, the stand-up afterwards plays as drawn
-        float windup = Mathf.Max(0.1f, blastWindup);
+        float windup = Mathf.Max(0.1f, blastFit);
         float u = stateTime < windup ? stateTime / windup * SousaphoneRig.BlastFire : SousaphoneRig.BlastFire + (stateTime - windup);
         if (!fired)
             Stop();
@@ -208,6 +214,7 @@ public class StomperEnemy : Enemy
             Fx.Gust(horn, aim, blastRange, blastHalfAngle, new Color(0.89f, 0.89f, 0.93f, 0.85f));
             Launch(-aim * blastRecoil);
             Shake(0.16f);
+            GameAudio.PlayEnemy(EnemyVoice.Sousaphone, Position, longNote: true);
         }
         if (fired && u >= SousaphoneRig.BlastFire + 0.1f)
             Stop();

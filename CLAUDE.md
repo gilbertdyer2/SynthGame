@@ -29,7 +29,7 @@ New code lives in `Assets/Game/` under the **`SynthGame` asmdef** (references
 | Folder | What's there |
 |---|---|
 | `SynthWeapon/Model/` | Pure C#, no scene dependencies, unit-tested. `SynthPatch` (the build: the equipped synth's shape, waveforms and `SynthDevice`, the `Rack`, the Mod Wheel's modulator, the sub-oscillator), `ModWheel` (aiming the Mod Wheel), `EnvelopeShape` (Pluck / Pad / Swell, incl. which stages are knobs and their ranges, and per-shape projectile speed/range/size scales), `EnvelopeRunner` (ADSR state machine → hit events), `ToneModel` (harshness H from waveform + detune cents), `SignalChain` (`HitSpec`, runs hits/tone through the rack), `PatchStats` (snapshot derived from a patch's live knob values), `TraceStyle` (what a note's oscilloscope trace draws, from the patch + rack), `DpsEstimator`, `SynthTuning` (ScriptableObject holding every balance number, shapes and module defs) |
-| `SynthWeapon/Model/Music/` | The melody the weapon follows. `MidiFile` (minimal Standard MIDI File reader: notes, tempo map → ms), `MelodyTrack` (ScriptableObject: notes in ms, loop length, notes that start together form a *group*), `MelodySequencer` (music time → the note a shot plays) |
+| `SynthWeapon/Model/Music/` | The melody the weapon follows. `MidiFile` (minimal Standard MIDI File reader: notes, tempo map → ms), `MelodyTrack` (ScriptableObject: notes in ms, loop length, notes that start together form a *group*), `MelodySequencer` (music time → the note a shot plays: arpeggio or aim-sweep contour), `BeatGrid` (`NoteValue` OFF…1/2, grid steps and lines in music time, for quantize) |
 | `SynthWeapon/Model/Rack/` | The rack. `KnobDef`/`Knob` (9 notches, a rolled window of them, the set notch, widening), `Rarity`, `ModuleDef` (module types: one trade-off knob + the hidden `ParamDef`s it drives, combat subtitle, `KnobIds`), `ModuleInstance` (a drop: rarity, knob window, LFO wave, Envelope invert, patch cable, Mod Wheel mark), `Rack` (device order, capacity 3/4, insert/move/replace), `SynthKnobs`/`SynthDevice`/`SynthDrift`, `SynthUnit` (a synth as a part: found, carried, swapped), `RackLayout`/`DeviceSlot` (rack resolved against tuning, live notches, `Param`), `RackModulator` (LFOs, Envelopes, drift, Mod Wheel; `EnvelopeFollower`), `RackEffects` (gameplay of each effect), `Hotswap` (what picking a part up can do), `ModuleInventory` (the case: modules, spare synths, spare parts, merge, salvage) + `RackEditing` |
 | `SynthWeapon/Model/Stages/` | The Signal Stages rules (see *Signal Stages*). `StageRoles` (each module kind's role: Note / Hit / Split / Spawn / Modifier / Routing), `SignalSpec` (a signal before it exists: kind, depth, numbers, hooks), `StageProgram` (reads the rack into stages, makes children when a hook fires, gain + clipping, the HUD's description) |
 | `SynthWeapon/Runtime/` | MonoBehaviours. `EnvelopeWeapon` (runs the envelope + LFOs, fires `NoteProjectile`s, owns the inventory), `NoteTrace` / `WaveRing` (oscilloscope trail and impact ring), `SynthVoice` (the held note's Wwise voice), `SynthAudio` (all Wwise calls), `MusicConductor` (plays the music event, its play position is the melody's clock), `RackAudio` (rack → Wwise slot busses), `DamagePool` (Reverb pools), `SynthPlayerInput` (mouse → weapon; UI blocks it via `SetBlocked`), `SignalStageRunner` (runs the stage rules in the world: launches signals, fires hooks, beat clock, voice budget) with `SignalPool` / `SignalEcho` (the still signals; `NoteProjectile` is the moving one) |
@@ -42,9 +42,10 @@ New code lives in `Assets/Game/` under the **`SynthGame` asmdef** (references
 | `City/` | Voxel rooms. Pure data, EditMode-tested: `VoxelGrid` (0.5 m cells, RLE storage, ray picking), `RoomMap` (floor / obstacle / pit per column, reachability, collider rectangles), `VoxelMesher`. Assets: `CityKit` (palette + ramp links, tiles, block types, sprites, tier presets, enemy prefabs, the run's room list; in `Resources/SynthGame/`), `RoomLayout` (one room; the lookbook rooms are in `City/Rooms/`), `TierLook`. Runtime: `VoxelRoom` (builds a room from its layout), `CityLighting` (shader globals), `PixelView` (pixel-grid camera rig), `ActorOutline` (the pixel view's render passes for actor models: outline + overlap darkening, the player through walls) |
 | `City/Generator/` | The generated city (see *Generated city*), pure C#, EditMode-tested: `StretchGenerator` (+ `.Rooms`, `.Connectors`, `.Spawns`: planner, room builders, connectors and city backdrop, waves), `StretchModel` (`Stretch`, `StretchRoom`, `StretchConn`, `GenBox` / `GenSprite` / `GenLight` / `GenSpawn`, generator space ↔ world: `GenSpace`), `WalkMap` (floor height + what blocks feet or shots per 0.25 m), `RoomCatalog` (areas + room types; asset in `Resources/SynthGame/`), `StretchSettings` (the run's knobs, PlayerPrefs), `RoomVariants` (authored rooms placed into a stretch) |
 | `City/Runtime/` | `StretchWorld` (a stretch in the scene: meshes, props, lamps, colliders, a `Room` per fight, veils, dissolving interiors and alleys, the level's `Ground`), `StretchMesher` (generator boxes → CityBlock meshes, Room Kit face texturing), `Veil` (red gate sealing an opening while its room fights), `Atmosphere` (time of day + weather: look, settled snow / wet ground, rain / snow / dust particles; T / Y and the pause menu) |
-| `Common/` | `BalanceTuning` (the table of tunable player / enemy fields and their saved overrides, see *Balance menu*), `GameSettings` (music / synth volume, the depth lean level and dormant enemies in PlayerPrefs; `SynthAudio.SetVolume`, `MusicConductor` and `PixelView` read them), `DepthLean` (the view's depth lean: state, the same formula as `CityLean.hlsl`, and its inverse for aiming), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `Ground` (floor height under a ground point; flat unless a level registers a provider; `SurfaceAt` for noclip), `StandOnGround` (draws an actor on that floor), `HudVisibility` (Hide HUD), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
-| `Workshop/` | The run's workshop side. `RackRules` (when the rack may be edited), `Workbench` (free editing + a test dummy; built at runtime), `PartPickup` (a part on the ground), `RunWorkshop` (added by `RunManager`: benches in rooms without waves, a part dropped on room clear) |
-| `Demo/` | `RackHUD` (input, editing rules, drag/drop, merge/salvage, dev panel incl. noclip, no damage, Hide HUD, the Signal Stages switch) + `RackHUD.Views` (what it draws: the synth bar in a fight, the workbench view; see *Rack HUD*), `HotswapPrompt` (stand on a part: a small plate over it, E stash or 1-9 into the rack; the places show in the synth bar), `DemoHUD` (help box, HUD toggle), `PauseMenu` (Esc: freezes time, blocks weapon input; resume, the volume sliders, time + weather, depth lean Off / Subtle / Strong, a new stretch), `LaunchMenu` (city demo: city run + its settings cog, lookbook rooms, training room), `StretchSettingsPanel` (the city run's settings), `Faceplate` (the HUDs' shared look, see *HUD look*), `BalanceMenu` (F3: sliders for the `BalanceTuning` table; creates itself in every scene), `HudDraw` (IMGUI helpers), `RangeIndicator` |
+| `Common/` | `BalanceTuning` (the table of tunable player / enemy fields and their saved overrides, see *Balance menu*), `GameSettings` (music / synth / ambience volume, the depth lean level and dormant enemies in PlayerPrefs; `SynthAudio.SetVolume`, `MusicConductor` and `PixelView` read them), `DepthLean` (the view's depth lean: state, the same formula as `CityLean.hlsl`, and its inverse for aiming), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `Ground` (floor height under a ground point; flat unless a level registers a provider; `SurfaceAt` for noclip), `StandOnGround` (draws an actor on that floor), `HudVisibility` (Hide HUD), `DevMode` (F1 unlocks the dev-only menu entries for the session), `BatchAudio` (batch mode mutes Unity's audio output, so headless runs don't play the music), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
+| `Audio/` | The game's Unity-audio sounds (see *Game sounds*): `GameAudio` (one host across scenes: enemy attack notes, the nyatiti buzz, the hurt sound, the ambience), `SoundBank` (Resources asset listing the clips and sample sheets), `SoundSettings` (dev: each enemy voice's octave and volume, buzz / hurt volume, hit echo; PlayerPrefs). The sample sheets and loops are in `Data/Audio/`, **generated** by `Assets/Editor/Audio/GameSoundImporter` |
+| `Workshop/` | The run's workshop side. `RackRules` (when the rack may be edited), `Workbench` (free editing + a test dummy; built at runtime), `PartPickup` (a part on the ground; its look is `DropVisual`, drawn by `DropArt`), `RunWorkshop` (added by `RunManager`: benches in rooms without waves, a part dropped on room clear) |
+| `Demo/` | `RackHUD` (input, editing rules, drag/drop, merge/salvage, the F1 dev panel: the right third of the screen in foldable groups) + `RackHUD.Views` (what it draws: the synth bar in a fight, the workbench view; see *Rack HUD*) + `RackHUD.Hover` (the hover plate and the quantize control), `HotswapPrompt` (stand on a part: a small plate over it, E stash or 1-9 into the rack; the places show in the synth bar), `DemoHUD` (help box, HUD toggle), `LaunchMenu` (the city demo's title screen), `PauseMenu` (Esc), `SettingsScreen` (volumes, depth lean, display mode, resolution; opened from both), `StretchSettingsPanel` (the city run's generation settings + room types page), `MenuDraw` (the menus' look; see *Menus*), `Faceplate` (the HUDs' shared look, see *HUD look*), `BalanceMenu` (F3: sliders for the `BalanceTuning` table; creates itself in every scene), `HudDraw` (IMGUI helpers), `RangeIndicator` |
 | `Resources/SynthGame/` | `WaveTrace.shader` (URP unlit, screen-blended; loaded by `NoteTrace.SharedMaterial`), the city shaders `CityBlock` / `CitySprite` / `CityActor` (+ `CityFar` for the far city backdrop, `CityRamp.hlsl`, `CityLean.hlsl`), `LeanSprite` (Sprites/Default-like, leans: wires, veils), `ActorOutline`, `ActorHidden` (the player behind walls), `ActorGhost`, `CitySky`, `PixelPresent`, `CityKit.asset`, `RoomCatalog.asset`, and `Fonts/` (Chakra Petch, Share Tech Mono; OFL, licences alongside) |
 | `Data/` | `SynthTuning.asset`, `Music/*.mid` (melodies; imported as `MelodyTrack` by `Assets/Editor/MidiMelodyImporter`), `NoFriction.physicsMaterial2D`, `Rendering/` (URP pipeline + renderer, generated by `RenderSetup`) |
 | `Tests/EditMode`, `Tests/PlayMode` | NUnit suites in their own asmdefs |
@@ -100,14 +101,28 @@ sub shot that only the first effect processes (`SignalChain.ProcessFirst`). Shap
 attack/decay set wind-up/cadence (longer = bigger bursts), Pad release keeps streaming, Swell release is a
 reload (`releaseIsReload`). Pulse width only matters on square oscillators (thin = small/fast).
 
-**Editing** follows `RackRules`: in a run the rack is locked except at a `Workbench` (one in every room
-without waves, built by `RunWorkshop`), where it opens for free editing; scenes without a `RunManager`
-(the ADSR arena) are a practice room where everything is editable. Parts lying on the ground
+**Editing** follows `RackRules`: for now the rack can be edited anywhere (`DevEditAnywhere` starts on; the F1
+dev panel's "Edit the rack anywhere" turns it off). With it off, a run locks the rack except at a `Workbench`
+(one in every room without waves, built by `RunWorkshop`), where it opens for free editing; scenes without a
+`RunManager` (the ADSR arena) are a practice room where everything is editable. Dragging a module (rack, case or
+Mod Wheel) or a synth (the equipped one by its header, or a spare in the case) off every HUD panel leaves it on
+the ground a little toward the cursor as a `PartPickup`. The player can have **no synth** (`SynthPatch.noSynth`,
+`SynthUnit.TakeFrom`): the synth's place shows NO SYNTH, the attack plays nothing, and a found or spare synth is
+played without anything going to the case; a run that restarts gives a synth-less player a starter synth
+(`SynthUnit.Starter`). Room-clear rewards never roll Clock, Gate or Arpeggiator for now (`RunWorkshop.NotDropped`;
+the dev panel still spawns them). Parts lying on the ground
 (`PartPickup`: room-clear rewards, dev spawns) are offered by `HotswapPrompt`: stash in the case, or
-insert / replace straight into the rack (`Hotswap`). Synths are parts too (`SynthUnit`: shape, oscillators,
+insert / replace straight into the rack (`Hotswap`). On the ground a part is pixel art built at runtime from
+`DropArt` (rows + palette keys, no kit import): effects are brass stompboxes with a glyph per effect, LFO /
+Envelope an upright twilight panel, synths a keyboard with a jade (drifting: amber) strip. `DropVisual` hops it out,
+then bobs it 3 px on the music (one bob per two beats, lowest on the beat; 1.33 s without a conductor) over a
+shrinking shadow, with a floor ring in the rarity colour that pulses on each bar's first beat; Rare adds a beam
+rising from the part, Epic a taller one and a glint, Legendary the tallest with motes. The name shows only within
+`labelRange` (the prompt names the part you stand on). The bodies use `CitySprite`: texels with green set stay
+flat (rarity strip, LED, glyph read in dark rooms) and `_Lift` adds ramp steps. Synths are parts too (`SynthUnit`: shape, oscillators,
 rolled windows, maybe drift); the case keeps 2 spares. After changing order, contents, windows, shape or
 waveforms call `EnvelopeWeapon.RackChanged()` (rebuilds the layout, raises `PatchChanged`); after setting a
-notch via `DeviceSlot.SetNotch` call `KnobsChanged()`. Starter modules go into the case and the default
+notch via `DeviceSlot.SetNotch` call `KnobsChanged()`. The case starts empty and the default
 character's Mod Wheel starts with an LFO on Detune; the F1 dev panel spawns any part and has toggles for
 the undecided rules (edit anywhere, free widening, found synths keep shape, boss rewards, ...). The tutorial
 counts as a practice area while it runs (`RackRules.PracticeArea`), and `RunWorkshop` adds no benches or drops to it.
@@ -121,13 +136,20 @@ line under it; the synth's dial is the knob a modulator or the Mod Wheel moves (
 with a playhead (a Swell reads CHARGE / READY / FIRE). A module that goes into the rack gets a toast above the bar.
 Standing on a part, dashed right-pointing triangles open between the modules with the number key that slots it in there
 and the change in estimated DPS (a badge on a module it could replace). The game starts on the bar. **Tab** (or a workbench, by itself) opens the
-**workbench view**: header plate, the chain large (click a notch or scroll a dial, [+] beside a dial widens it, drag
+**workbench view**: header plate, the chain large (press a dial and drag up / down to turn it, shift = finer; or click a notch, or scroll; [+] beside a dial widens it, drag
 headers to reorder), patch cables (click an OUT jack on the Mod Wheel or a modulator, then a knob's IN jack: the Mod
 Wheel reaches any knob, a rack modulator the device after it; the synth's knobs are tabs under its envelope and
 oscilloscope screens), and the case (modules, spare synths, the salvage bin with the spare parts; a twin pulses while
 you drag its match). `RunHUD` puts the health + dash plate in the bottom-left corner (top-left while the bench is open,
 `RackHUD.BenchOpen`) and the wave readout in a banner at the top centre that fades 4 s after it changes. IMGUI can't be
 captured headlessly (no `OnGUI` pass in batch mode): check HUD changes in the editor.
+**Hover plate:** pointing at a device (bar or bench), the Mod Wheel or a part in the case puts a plate above the rack
+(in place of the toast) saying what it does in one or two short sentences, from `DeviceReadout` (`Model/Rack`): it
+runs the real rules (`RackEffects`, `PatchStats`) with the knob at the set notch and one either side (kept inside the
+window) and writes values that follow the knob as `a/[b]/c` (rich text; the set notch lit, none for a part in the
+case). No DPS in the text. The synth reads its shape's main number and reach, then what the knob on its dial does to
+the note's damage and reach. **Quantize control:** the bar's right end (LCD: click / right-click / scroll, BEAT and Q LEDs) and
+a plate beside the bench header (a key per grid); it sets `EnvelopeWeapon.Quantize`.
 
 **Signal Stages** (branch `feature/signal-stages`, design page 2 of the "SynthGame Build Ideas" artifact) is a second way
 of reading the rack, switched by `EnvelopeWeapon.signalStages` (on in the generated demo scenes, F1 dev panel toggles it;
@@ -170,22 +192,63 @@ slot onto its bus with `SetBusEffect` and sends the effect's audio parameters (w
 drives, in `ModuleDef` parameter order) as global RTPCs (an exception to the per-object rule: those
 busses carry only the player). A 4th module has no bus yet, so it's silent.
 
+**Game sounds** (Unity audio, like the backing tracks; `Audio/`). Enemy attacks sing a note from a sample sheet:
+`GameAudio.PlayEnemy(EnemyVoice, position)` at the moment the attack lands (cornet: the kick; nyatiti: the start of the
+dive; bassoon: the shot; sousaphone: the stomp's landing, and its long note on the air blast; mech: each chain punch and
+barrage strike, on the sousaphone's short note). The note is one of the playing track's pitch classes
+(`OutsideChord.ScaleOf`: Dest is D major) that is in neither the chord the melody is holding (`OutsideChord.ChordAt`, 30 ms ahead)
+nor the player's held note, in no octave, placed in the voice's octave (`SoundSettings`, defaults cornet / nyatiti C4,
+bassoon C3, sousaphone / mech C2) and folded into the sheet's range. Volume falls off with distance from the player and
+sounds pan by screen position; at most two notes of one voice start within 60 ms. Each living nyatiti carries a buzz loop
+(one of two, random start), the player's hurt sound plays ±2 semitones off each time, and the ambience loop plays while in
+game (a player, no title screen, no intro cutscene) at `GameSettings.AmbienceVolume` (Settings and pause menu slider).
+The F1 panel's *Sound* group shows the chord and the notes enemies may sing, sets each voice's octave and volume (with a
+Play button), the buzz and hurt volumes, and the **hit echo**: a landed note (`NoteProjectile` / `SignalEcho`, where the
+impact sounds) also replays the flying-note synth N octaves away (`HitEcho` → `SynthAudio.PlayEcho`, on a few emitters of its
+own because RTPCs are per object). **Sample sheets:** the exports (70 BPM, one note every half measure, a semitone up each
+slot; Ableton octave names, so their C1 is MIDI 36) stay outside Assets (`dest_midi/temp_synthgame_sounds` by default);
+*SynthGame > Audio > Import Game Sounds* (`GameSoundImporter`, or `tools/unity.sh method GameSoundImporter.ImportFromCommandLine
+[-soundSource <folder>]`) cuts each slot to its note (`SheetCutter`), levels every note to the same peak, packs them into
+`Data/Audio/Sheet_*.wav`, copies the loops as 16-bit and writes `Resources/SynthGame/SoundBank.asset`. Lowest notes are
+in its table (cornet E3 = 52, nyatiti C3 = 48, bassoon and sousaphone C2 = 36). Rerun it after re-exporting.
+
 **Music and melody.** A track is two files on one timeline: the backing audio and a `.mid` of its melody
 exported from the same session from the same bar. `MidiMelodyImporter` turns the `.mid` into a `MelodyTrack`
 with times in ms (importer options: **BPM** (Ableton clip exports carry no tempo, so set it to match the audio),
-track, channel, length in bars, loop, chord window). `MusicConductor` (one per scene, `MusicConductor.Active`)
+track, channel, length in bars, loop, chord window, **harmony**, **parts**). A song whose synths are separate `.mid`
+files lists the other files under *Parts* (paths relative to the main file, read with its BPM and laid over it); with
+*Harmony = Sounding* the groups are every note any part is holding at each moment (`MelodyTrack.Sounding`: cut wherever a
+note starts or ends, changes within the chord window merged, a rest keeps the last notes), instead of only notes that
+start together. `Dest.mid` works this way, with its four synths in `Data/Music/Dest/` (`dest_synth1..4.mid`). `MusicConductor` (one per scene, `MusicConductor.Active`)
 holds the `MusicTrack` list (name, melody, Wwise events, dev `AudioClip`) and plays one: the audio's play
 position is the melody's clock (`ClockSource`: Wwise segment position via `SynthAudio.PlayMusic` /
 `TryGetMusicPosition` when the track has an event; otherwise the `AudioSource`'s sample position for a clip;
 otherwise an internal looping clock, as in tests), so nothing depends on BPM at runtime. Today the tracks are
 `.wav` + `.mid` pairs in `Data/Music/` (Dest 110.94 BPM, Genn 130, Ggmemge 100, plus the silent `DemoMelody`),
 listed in `SceneBuildKit.MusicTracks`; Unity audio is enabled for this (the Wwise project has no music yet).
-The F1 dev panel has a music player: switch tracks, stop/restart, and see the bar, the current chord, the note
-the next shot will play and the clock in use. Each time the envelope starts a note (`EnvelopeRunner.NoteCount`),
-`EnvelopeWeapon.FollowMelody` takes `MelodySequencer.Next`: the last group the melody played
-(`melodyLookaheadMs` early), stepping through a chord's notes in file order and wrapping, or backwards
-(last note first) while RMB is held (`specialReversesArpeggio`, `EnvelopeWeapon.ArpeggioReversed`); the step
-resets when the melody moves on. Held sustained notes re-pitch when it moves (`heldNotesFollowMelody`).
+The F1 dev panel's *Play with the music* group has the aim-sweep switch, both quantize grids and a music player:
+switch tracks, stop/restart, and see the bar, the current chord, the note the next shot will play and the clock in use.
+Each time the envelope starts a note (`EnvelopeRunner.NoteCount`), `EnvelopeWeapon.FollowMelody` picks its pitch from
+the last group the melody played (`melodyLookaheadMs` early) one of two ways:
+- **Aim sweep** (`EnvelopeWeapon.AimSweep`, on by default, dev toggle): the melody gives the harmony, the player the
+  contour. The weapon counts how far the aim turned on screen since the last note; clockwise steps up, anticlockwise
+  down (`aimSweepStepDegrees` a step past `aimSweepDeadzone`, at most `aimSweepMaxSteps`), along a ladder of the
+  current chord's tones plus the melody's notes from the last `aimSweepPoolBeats` (`MelodySequencer.NextContour`),
+  from the note played last. Held still, the note stays (the nearest tone of the current chord). Notes stay within an
+  octave of the chord's middle, folding back an octave past either end. RMB is then only the Mod Wheel.
+- **Arpeggio** (aim sweep off): `MelodySequencer.Next` steps through a chord's notes in file order and wrapping, or
+  backwards (last note first) while RMB is held (`specialReversesArpeggio`, `EnvelopeWeapon.ArpeggioReversed`); the
+  step resets when the melody moves on.
+
+**Quantize.** `EnvelopeWeapon.Quantize` (OFF, 1/64 … 1/2; the HUD's quantize control) holds the gate back to the
+music's grid (`BeatGrid`: lines every step from the track's start, restarting at the loop point; the quarter note is
+one beat of `MelodyTrack.bpm`): a press waits for the next line, presses within one step play together as one note
+on it, a release waits too (so a note lasts at least a step), and a press within `quantizeLateMs` after a line plays
+at once. The envelope, sound and damage all run on the held-back gate (`QuantizedGate`). **Enemy quantize**
+(`EnemyBeat.Quantize`, dev panel) makes attacks land on the grid: each attack asks `EnemyBeat.Fit` for the time from
+now to the moment it lands (cornet kick, stomp slam = lift + hop, air blast, bassoon shot, nyatiti halfway through its
+dive, mech fist / spin start / each barrage fist) and stretches its wind-up (down to 80% or longer) so its telegraph
+fills onto a line. Both do nothing without music. Held sustained notes re-pitch when it moves (`heldNotesFollowMelody`).
 The result is `EnvelopeWeapon.CurrentVoice` (held voice, projectiles, impacts, trace; echoes keep the
 pitch they were played with). The synth's **Octave** knob (−3…+3, a testing aid, not a shipping knob) shifts the notes by whole octaves;
 without a conductor the synth plays `SynthKnobs.DefaultPitchHz` (330 Hz) shifted the same way.
@@ -270,7 +333,7 @@ telegraph, and opens its `RoomDoor` when the last wave dies. Walking through the
 door fades to the next room. `Enemy.Active` / `Enemy.Died` and `EnemyProjectile.Active`
 are the global registries.
 
-**Dormant enemies** (`GameSettings.DormantEnemies`, on by default; the pause menu's *ENEMIES* row; tests pin it with
+**Dormant enemies** (`GameSettings.DormantEnemies`, on by default; the F1 dev panel's *Rooms* group; tests pin it with
 `GameSettings.DormantOverride`). With it on, a room's first wave is already standing in the room before the fight:
 `Room.Prepare` spawns it dormant (`Enemy.SetDormant`: in sight, invulnerable, frozen, not thinking, facing the way in),
 and the fight starting wakes it (`Room.Started`) instead of spawning anything. `Room.Enter` prepares on the spot (scene
@@ -327,7 +390,7 @@ metres from the room origin with **z up**; `VoxelRoom` maps it to the world (hei
   validation, add to the run). *Playtest* builds `Room_Playtest.unity` with just that room and
   enters play mode. Undo works; edits are saved in the layout asset.
 
-**Generated city (the climb).** The launch menu's *City run* plays a generated **stretch**: one continuous walk
+**Generated city (the climb).** The title screen's *City Run* plays a generated **stretch**: one continuous walk
 up a hillside of rooms (plazas, terraces, courts, streets, markets, water courts, rooftops, ledge climbs, stair
 fights, bridges, indoor rooms, specials, a finale) joined by connectors (stairs, landings, ramps, level walks,
 doors into buildings, alleys between them), each placed behind and usually above the last. It is a C# port of
@@ -365,13 +428,20 @@ the Room Kit mock (`tools/room_kit/gen.js`, its design notes in `tools/room_kit/
   (its middle and floor), eased to the next room as you move on; it must never follow the player per frame or
   its dithered levels crawl over the floors. `_CityOrigin` (vines, flood line) stays at the stretch's origin.
   Stacked floor layers (paths, mosaics, edge strips, contact shade) sit at least 4 mm apart: the stretch is built
-  ~1.6 km from the scene origin, where floats can't separate millimetres and close layers z-fight.
+  ~1.6 km from the scene origin, where floats can't separate millimetres and close layers z-fight. `StretchMesher.TopLifts`
+  enforces it for whatever the generator leaves (trim corners, overlapping mats): a top within `TieGap` (4 mm) of an
+  overlapping one is drawn 4 mm above it (tops settle from the lowest up and only rise, so their order holds), sides
+  included; `SideInsets` does the same for the +x / +y side faces (a facade flush with the wall beside it): of two faces
+  in one plane the earlier box's stays, the later moves 4 mm in, as the mock's depth test keeps the first of equals.
+  Only the mesh moves. A level
+  walk's boards sit `StretchGenerator.WalkLift` (12 mm) above the paving forecourt under them.
 - **Walkable height** everywhere: `Ground.HeightAt` (0 unless a level registers a provider). Actors keep their
   root at z = 0 (an interpolated `Rigidbody2D` must never be moved in Z) and `StandOnGround` lifts their children
   to the floor only while the frame renders. `View.Lift`, shots (they ease down off a terrace), telegraphs, rings,
   pools, damage numbers, debris and afterimages sit on the floor; the camera follows the player's height and the
   mouse aims on the player's plane (`View.GroundPoint(camera, screen, height)`). The player shows as a jade checker
-  where the world hides it (`ActorOutline`'s third pass, `ActorHidden.shader`).
+  where the world hides it (`ActorOutline`'s third pass, `ActorHidden.shader`: tested at the depth of the nearest
+  actor surface on the pixel, so the player's own overlapping parts never show the checker).
 - **Noclip** (dev panel: `PlayerController.Noclip`, speed x1/x2/x4): the player's hitbox becomes a trigger (walls,
   ledges, veils and the world's edge don't stop it), it takes no damage and walking into a room starts no fight.
   Its drawn height comes from `Ground.SurfaceAt` (`StandOnGround.HeightSource`): the walk map's floor where there
@@ -393,7 +463,7 @@ the Room Kit mock (`tools/room_kit/gen.js`, its design notes in `tools/room_kit/
 - `tools/unity.sh screenshot Assets/Scenes/City_Demo.unity out.png 960x540 -symphonyStretch seed:area:flow:open:time:weather
   -symphonyRoom N` renders a generated room headlessly (edit mode: no enemies or veils).
 
-**Tutorial** (launch menu *TUTORIAL*, `RunManager.StartTutorial`; design: memory note `tutorial-replan`). A fixed
+**Tutorial** (title screen *TUTORIAL*, `RunManager.StartTutorial`; design: memory note `tutorial-replan`). A fixed
 generated stretch (`TutorialStretch`: `StretchSettings.tutorial`, seed 7, terraces, morning) walked with a pet: a
 hand-crank **music box** that speaks only in notes.
 - **Stretch.** `StretchGenerator.Tutorial.cs` chains nine rooms instead of planning a climb (`TutorialSteps`: type, axis,
@@ -486,7 +556,21 @@ hand-crank **music box** that speaks only in notes.
   room; `TutorialTests` plays the whole tutorial on an autopilot and, with `TUTORIAL_FRAMES=<folder>` and
   `SYMPHONY_UNITY_GRAPHICS=1`, saves a frame at every step (see *Testing*).
 
-**HUD look (Faceplate).** All IMGUI HUDs (`RackHUD`, `RunHUD`, `PauseMenu`, `DemoHUD`) draw through `Faceplate`: panels are
+**Menus** (`MenuDraw`; design: the "Title screen drafts" artifact, look C4). The title screen (`LaunchMenu`), the pause
+menu and settings share one look: a heading top left, a dark bar of words along the bottom (a word lights up under the
+mouse with a jade underline), plain dark panels of rows (sliders, word options with the current one underlined, < value >
+steppers). Mouse driven; no key hints are written. The title screen draws the camp lookout behind it
+(`TitleBackdrop`: `Resources/SynthGame/Menu/TitleBackdrop.bytes`, a PNG of the tutorial's camp lookout frame, baked darker
+and a little desaturated, blown up by whole pixels and drawn bilinear so it pans smoothly; slow pan, cloud shadows, the
+tent's flickering glow, drifting motes, shade behind the heading and bar; a placeholder for a live camp backdrop) and offers City Run, Tutorial, Training Room, Settings, Quit. Pressing F1
+(`DevMode`, the dev panel's key) once in a session adds a cog after City Run (the generation settings) and Lookbook Rooms,
+and M reopens the title; nothing on screen shows dev mode. The pause menu has the volumes and Resume / Settings /
+Return to Main Menu (only in scenes with a title screen; from a city run it asks *Leave the run?* first, from the training
+room and the tutorial it goes straight back); in dev mode it also steps time + weather and shows the generated run's area
+and seed with *New Run*. Returning reopens the title over the loaded scene (time frozen); the next choice replaces the run.
+UI text rule: no dot-separated strings and no explanatory sentences in menus.
+
+**HUD look (Faceplate).** All in-game IMGUI HUDs (`RackHUD`, `RunHUD`, `DemoHUD`) draw through `Faceplate`: panels are
 synth hardware (graded Twilight plate, brass rim, corner screws), numbers sit on green LCD inserts, state is LEDs, devices in
 the rack are joined by patch cables, knobs are brass with a jade needle (pale blue when an LFO moves them). Colours are palette
 entries only (`Faceplate.Tw0`..., jade = player, rose = enemies); labels use Chakra Petch, readouts Share Tech Mono. Lay out
@@ -494,10 +578,14 @@ in the 1600x900 reference space (`Faceplate.GuiScale`). The run HUD shows health
 it deliberately shows no room number or room name. Damage numbers and enemy health bars use the same palette.
 
 **Pixel view.** `PixelView` (on the main camera) renders the world into a point-sampled target
-270 px tall (`Z` toggles the 180 px close view) at 22.63 px per metre, the lookbook's scale, and a
-second camera upscales it to the screen (`PixelPresent.shader`, sharp-bilinear). The world camera is
-snapped to whole pixels and the remainder is applied in the upscale, so scrolling is smooth and
-texels don't shimmer. Objects on the **overlay layer** (`PixelView.OverlayLayer`, the built-in
+about 270 px tall (`Z` toggles the ~180 px close view) at 22.63 px per metre, the lookbook's scale, and a
+second camera upscales it to the screen (`PixelPresent.shader`, sharp-bilinear). By default
+(`wholePixels`) the upscale is a whole number of screen pixels per grid pixel, the one nearest to
+screen height / 270, and the grid's height follows the screen (exactly 270 at 1080 and 2160 lines,
+258 at 775): a fractional scale makes the dithered floors and contact shade crawl as the camera
+scrolls. The world camera is snapped to whole pixels and the remainder is applied in the upscale,
+rounded to whole screen pixels, so scrolling is smooth and texels don't shimmer. With `wholePixels`
+off the grid is exactly 270 tall and edges blend at fractional scales. Objects on the **overlay layer** (`PixelView.OverlayLayer`, the built-in
 TransparentFX layer) are drawn by a stacked camera at full screen resolution on top, without depth
 against the world: note traces, wave rings, damage numbers, labels, light glows, motes. Actor models
 get their outline from two extra passes on the world camera (`ActorOutline`). Bloom and a
@@ -556,7 +644,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 | `Assets/Scenes/Run_Demo.unity` – lobby + 7 rooms; also regenerates enemy prefabs | `RunSceneBuilder` – *Build Run Demo Scene (7 rooms)* |
 | `Assets/Game/Enemies/Prefabs/*.prefab` + `Enemies/Models/*.asset` (part meshes, `Actor.mat`) | `EnemyPrefabBuilder` – *Build Enemy Prefabs* |
 | `Assets/Game/Player/Models/Player.asset` (the player's part meshes) | written by every scene builder (`SceneBuildKit.CreatePlayer`) |
-| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown). Opens on a launch menu (`LaunchMenu`, M reopens it; skipped in batchmode, which starts the lookbook run): the generated city run (cog: its settings; built at runtime, so nothing about it is in the scene but the `Atmosphere` object), the lookbook run, or a training room outside it (`RunManager.trainingRoom`: open walled floor with dummies, layout `City/Rooms/Training.asset` rewritten by the builder from Dawn Concourse's look) | `CitySceneBuilder` – *City > Build City Demo Scene* |
+| `Assets/Scenes/City_Demo.unity` – a run through the city rooms listed in `CityKit.runRooms` (the eight lookbook areas, river to summit: The Silt, The Drowned Bandstand, Stilt Row (safe zone), Hotpot Stairs, Lantern Terrace Market, Line 2, Dawn Concourse, Fog Crown). Opens on the title screen (`LaunchMenu`, see *Menus*; skipped in batchmode, which starts the lookbook run): the generated city run (built at runtime, so nothing about it is in the scene but the `Atmosphere` object), the tutorial, the lookbook run (dev mode), or a training room outside it (`RunManager.trainingRoom`: open walled floor with dummies, layout `City/Rooms/Training.asset` rewritten by the builder from Dawn Concourse's look) | `CitySceneBuilder` – *City > Build City Demo Scene* |
 | `Assets/Scenes/Room_Playtest.unity` – one room, written by the Room Editor's *Playtest* | `CitySceneBuilder.BuildPlaytest` |
 
 - Change the builder, then rebuild. Hand edits to these scenes/prefabs are overwritten.
@@ -585,10 +673,10 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 ## Controls (demo scenes)
 
 WASD move (screen-relative) · LMB play note (press/hold/release) · RMB Mod Wheel · Space/LShift dash ·
-Z zoom the pixel view in/out · Tab open/close the rack (workbench view) · F1 dev panel (noclip, no damage, Hide HUD, the Signal Stages switch, workbench rules, boss rewards; in the tutorial: next beat, the music box voice panel) · F2 hide / show the whole HUD · F3 balance menu (player and enemy values, saved between sessions) · F4 the music box's voice panel (tutorial) · H show / hide the help plate (hidden at start) · Esc pause / settings (music + synth volume, time + weather, depth lean, enemies wait in the room / spawn in) ·
-stand on a part: E stash / 1-9 hotswap · rack (at a workbench, or anywhere in the ADSR arena): click a notch
-(scroll steps), [+] widens a window, drag modules by their header (onto the case, the Mod Wheel box, a
-matching module to merge, the salvage bin), right-click stash/equip, shift+right-click discards from the case · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M launch menu (city run + settings / tutorial / lookbook rooms / training room), T / Y cycle time of day / weather · Tutorial: E interact (hold to wind the box, take a module), ] next beat (debug) ·
+Z zoom the pixel view in/out · Tab open/close the rack (workbench view) · F1 dev panel (right third, foldable groups: noclip, no damage, Hide HUD; enemies wait in the room / spawn in; aim sweep, note / enemy quantize, music; sound: enemy octaves and volumes, hit echo; spawn parts; rack and workbench rules incl. the Signal Stages switch; boss rewards; in the tutorial: next beat, the music box voice panel) · turn the aim clockwise / anticlockwise between notes to play up / down the melody (aim sweep) · point at a device or part to see its numbers · F2 hide / show the whole HUD · F3 balance menu (player and enemy values, saved between sessions) · F4 the music box's voice panel (tutorial) · H show / hide the help plate (hidden at start) · Esc pause (music, synth and ambience volume, settings, return to the title screen; time + weather in dev mode) · F1 also unlocks the dev-only menu entries for the session ·
+stand on a part: E stash / 1-9 hotswap · rack (at a workbench, or anywhere in the ADSR arena): drag a dial up / down (shift = fine), click a notch
+or scroll, [+] widens a window, drag modules by their header (onto the case, the Mod Wheel box, a
+matching module to merge, the salvage bin), right-click stash/equip, shift+right-click discards from the case · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M title screen (dev mode), T / Y cycle time of day / weather · Tutorial: E interact (hold to wind the box, take a module), ] next beat (debug) ·
 ADSR demo: R reset dummies.
 
 ## Testing
@@ -616,14 +704,14 @@ automatically). It prints a short summary and the path of the full log:
 - EditMode covers the balance table (`BalanceTuningTests`: every field exists, overrides apply, persist and reset), the model (tone, envelope runner, effects at both ends of their trade-off knob + order,
   LFOs / Envelopes / drift / Mod Wheel / patch cable, sub-oscillator, hotswaps, found synths, the Signal Stages rules
   (`SignalStageTests`), rack/case/merge/salvage/notch
-  windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer), the view convention, the
+  windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer, sounding harmony across parts (incl. the imported Dest), the beat grid, aim-sweep contour and the hover readouts (`MusicPlayTests`)), enemy notes outside the chord, the sheet cutter and the sound bank (`GameSoundTests`), the view convention, the
   depth lean (`DepthLeanTests`), the city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
-  the Room Editor's edit operations, the Room Kit import, the Wwise pitch curves (`WwiseTuningTests`)), the generator (`StretchGeneratorTests`: deterministic per
+  the Room Editor's edit operations, the Room Kit import, the Wwise pitch curves (`WwiseTuningTests`)), the ground-drop art (`DropArtTests`: bodies, glyphs, rarity layers, beat timing), the generator (`StretchGeneratorTests`: deterministic per
   seed, every flow / area / climb generates, every room and connector reachable on foot over many seeds, spawns on
   free floor, disabled types never appear; `RoomVariantTests`: a baked room comes back as a variant), and the enemy models (`ActorModelTests`: mesh winding, palette, every
   prefab posing all its parts at every damage stage, agreed sizes, what the stages take off, pose curves; the
   player model's size, parts per pose and run cycle).
-  PlayMode covers weapon behaviour (incl. the Mod Wheel on RMB and the sub-oscillator; classic and under the stage rules: `SignalStageWeaponTests`), notes following the melody (`MelodyWeaponTests`, conductor on a hand-set clock), the ADSR scene smoke test (incl. the player model posing for dash, playing and death),
+  PlayMode covers the menus (`MenuTests`: Return to Main Menu asks before leaving a city run, not from the training room), the game sounds (`GameAudioTests`: each enemy's attack sings its voice outside Dest's chords, octaves, the nyatiti buzz, the hurt pitch, the ambience, the hit echo), weapon behaviour (incl. the Mod Wheel on RMB and the sub-oscillator; classic and under the stage rules: `SignalStageWeaponTests`), notes following the melody (`MelodyWeaponTests`, conductor on a hand-set clock: arpeggio, aim sweep, quantized presses and releases, enemy attacks fitted to the grid), the ADSR scene smoke test (incl. the player model posing for dash, playing and death), parts dropped on the ground (`PartPickupTests`: hop, whole-pixel bob, ring and beam, name only when near),
   player dash / enemy behaviour (each enemy's attack, the air blast, swoop curve, mech punch, spin, and the enrage with its
   two-armed barrage, damage stages and debris, hit flash), a god-mode playthrough of all rooms of both runs, water blocking
   feet but not shots, and the generated city (`GeneratedCityTests`: the stretch builds, the player stands on its

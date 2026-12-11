@@ -150,6 +150,36 @@ public class MusicConductor : MonoBehaviour
         return sequencer != null ? sequencer.Peek(TimeMs + lookaheadMs, reverse) : default;
     }
 
+    // Aim sweep: the melody's harmony, the player's contour (see MelodySequencer.NextContour)
+    public MelodyNote NextContour(float lookaheadMs, int steps, int fromMidi, float poolMs) {
+        return sequencer != null ? sequencer.NextContour(TimeMs + lookaheadMs, steps, fromMidi, poolMs) : default;
+    }
+
+    public MelodyNote PeekContour(float lookaheadMs, int steps, int fromMidi, float poolMs) {
+        return sequencer != null ? sequencer.PeekContour(TimeMs + lookaheadMs, steps, fromMidi, poolMs) : default;
+    }
+
+    // ms per beat of the playing melody (0 without one)
+    public float BeatMs => Playing && Melody != null && Melody.bpm > 0f ? 60000f / Melody.bpm : 0f;
+
+    // One step of the grid for `value` in ms, 0 when off or nothing is playing
+    public double GridStepMs(NoteValue value) {
+        return Playing && Melody != null ? BeatGrid.StepMs(value, Melody.bpm) : 0;
+    }
+
+    // Seconds from now to the first grid line at least `minSeconds` away; `minSeconds` itself
+    // when the grid is off or no music is playing
+    public float SecondsToLine(NoteValue value, float minSeconds) {
+        double step = GridStepMs(value);
+        if (step <= 0)
+            return minSeconds;
+        double now = TimeMs;
+        MelodyTrack melody = Melody;
+        double loop = melody.loops ? melody.lengthMs : 0;
+        double line = BeatGrid.NextLine(now + minSeconds * 1000.0, step, loop);
+        return (float)((line - now) / 1000.0);
+    }
+
     // Has the melody moved to a new note or chord since the last NextNote?
     public bool MelodyMoved(float lookaheadMs = 0f) {
         return sequencer != null && sequencer.Moved(TimeMs + lookaheadMs);

@@ -293,8 +293,10 @@ public class NoteProjectile : MonoBehaviour, IStageSignal
             source = settings.owner,
         });
 
-        if (settings.impactSound)
+        if (settings.impactSound) {
             SynthAudio.PlayImpact(target.gameObject, settings.voice, settings.level, settings.audioRunner);
+            HitEcho.Play(target.gameObject, point, settings.voice, settings.level, settings.audioRunner);
+        }
         WaveRing.Spawn(point, target, settings.trace, settings.color, settings.color.a, Mathf.Lerp(0.45f, 0.75f, Mathf.Clamp01(settings.level)));
         if (settings.runner != null)
             settings.runner.OnHit(this, target, point, amount);

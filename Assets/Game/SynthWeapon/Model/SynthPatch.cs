@@ -3,6 +3,8 @@ using UnityEngine;
 
 // The player's build: the equipped synth (its envelope shape, oscillators' waveforms and knob
 // device), the rack of modules around it, the Mod Wheel's modulator and the boss-reward extras.
+// The synth can be taken out (left on the ground or in the case): then `noSynth` is set, the
+// synth's fields are leftovers nobody plays, and the weapon plays no notes until one goes back in.
 [Serializable]
 public class SynthPatch
 {
@@ -15,6 +17,8 @@ public class SynthPatch
     public bool layerHasOwnWaveform;
     public Waveform layerWaveform = Waveform.Saw;
 
+    [Tooltip("No synth is equipped: the weapon is silent until one is played (the fields above are leftovers)")]
+    public bool noSynth;
     [Tooltip("Envelope, detune, pulse width and octave knobs, laid out from the shape")]
     public SynthDevice synth = new SynthDevice();
     public Rack rack = new Rack();
@@ -30,6 +34,7 @@ public class SynthPatch
     public int extraSlots;
 
     public Waveform LayerWaveform => layerHasOwnWaveform ? layerWaveform : waveform;
+    public bool HasSynth => !noSynth;
     // Unity serializes an empty wheel as a default object with no knobs
     public bool HasWheel => ModuleInstance.IsFilled(wheel) && wheel.IsModulator;
 

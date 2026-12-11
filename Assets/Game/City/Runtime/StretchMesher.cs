@@ -52,6 +52,13 @@ public class StretchMesher
     readonly Dictionary<long, List<GenBox>> solids = new Dictionary<long, List<GenBox>>();
     readonly Dictionary<long, List<GenBox>> standing = new Dictionary<long, List<GenBox>>();
     const float ShadeWidth = 0.5f, ShadeDark = 0.5f;
+    // Tops drawn above (or below) where the generator put them, so no two overlapping tops are
+    // closer than TieGap: the stretch is ~1.6 km from the origin and the GPU z-fights such tops
+    // (corners where two runs of trim cross, a level walk on its forecourt, overlapping mats)
+    public const float TieGap = 0.004f;
+    readonly Dictionary<GenBox, float> topLift;
+    // Likewise the +x / +y side faces (building corners, walls in line with retaining walls)
+    readonly Dictionary<GenBox, Vector2> sideInset;
 
     static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
 
@@ -78,6 +85,125 @@ public class StretchMesher
                 continue;
             Index(solids, b, 0f);
         }
+        topLift = TopLifts(st);
+        sideInset = SideInsets(st);
+    }
+
+    // Two boxes that are never shown together: the closed and open versions of one indoor room
+    static bool Exclusive(GenBox a, GenBox b) => a.vis >= 0 && a.vis == b.vis && a.visOpen != b.visOpen;
+
+    static bool Drawn(GenBox b) =>
+        !string.IsNullOrEmpty(b.top) && !b.shadowOnly && b.x1 - b.x0 >= .001f && b.y1 - b.y0 >= .001f && b.z1 - b.z0 >= .001f;
+
+    // How far each drawn top must move up so that no two overlapping tops are closer than TieGap.
+    // Tops are settled from the lowest up and only ever rise, so they keep their order: of two
+    // near-equal tops the higher one, or for equal ones the later one, ends up above. Only the
+    // mesh moves (millimetres); walking and colliders don't.
+    public static Dictionary<GenBox, float> TopLifts(Stretch st) {
+        var lifts = new Dictionary<GenBox, float>();
+        var height = new Dictionary<GenBox, float>();
+        var grid = new Dictionary<long, List<GenBox>>();
+        var order = new List<int>();
+        for (int k = 0; k < st.boxes.Count; k++)
+            if (Drawn(st.boxes[k])) order.Add(k);
+        order.Sort((p, q) => st.boxes[p].z1 != st.boxes[q].z1 ? st.boxes[p].z1.CompareTo(st.boxes[q].z1) : p.CompareTo(q));
+        foreach (int k in order) {
+            GenBox b = st.boxes[k];
+            float h = b.z1;
+            var near = new List<GenBox>();
+            var seen = new HashSet<GenBox>();
+            for (int i = Mathf.FloorToInt(b.x0 / 4f); i <= Mathf.FloorToInt(b.x1 / 4f); i++) {
+                for (int j = Mathf.FloorToInt(b.y0 / 4f); j <= Mathf.FloorToInt(b.y1 / 4f); j++) {
+                    if (!grid.TryGetValue(Key(i, j), out var list)) continue;
+                    foreach (GenBox o in list) {
+                        if (!seen.Add(o) || Exclusive(b, o)) continue;
+                        if (Mathf.Min(b.x1, o.x1) - Mathf.Max(b.x0, o.x0) > .02f && Mathf.Min(b.y1, o.y1) - Mathf.Max(b.y0, o.y0) > .02f)
+                            near.Add(o);
+                    }
+                }
+            }
+            // Every top settled so far is no higher in the generator: rise past any within TieGap
+            // (a rise can land near another one, so repeat; h only grows, so this ends)
+            for (bool moved = true; moved;) {
+                moved = false;
+                foreach (GenBox o in near) {
+                    float ho = height[o];
+                    if (Mathf.Abs(h - ho) >= TieGap - 1e-5f) continue;
+                    h = ho + TieGap;
+                    moved = true;
+                }
+            }
+            height[b] = h;
+            if (h != b.z1)
+                lifts[b] = h - b.z1;
+            Index(grid, b, 0f);
+        }
+        return lifts;
+    }
+
+    // How far each box's +x and +y side faces must move in so that no two same-facing faces that
+    // overlap (along the wall and in height) lie closer than TieGap: two boxes built flush, like a
+    // facade in line with the plaster wall next to it, otherwise z-fight. Faces are settled from the
+    // outermost in and only ever move in, so the order holds; of two faces in one plane the earlier
+    // box's stays in front, as in the Room Kit mock (its depth test keeps the first of equals).
+    public static Dictionary<GenBox, Vector2> SideInsets(Stretch st) {
+        var insets = new Dictionary<GenBox, Vector2>();
+        for (int axis = 0; axis < 2; axis++) {
+            bool xFace = axis == 0;
+            float P(GenBox b) => xFace ? b.x1 : b.y1;
+            float U0(GenBox b) => xFace ? b.y0 : b.x0;
+            float U1(GenBox b) => xFace ? b.y1 : b.x1;
+            var order = new List<int>();
+            for (int k = 0; k < st.boxes.Count; k++) {
+                GenBox b = st.boxes[k];
+                if (!b.shadowOnly && !string.IsNullOrEmpty(xFace ? b.sx : b.sy) && b.x1 - b.x0 >= .001f && b.y1 - b.y0 >= .001f && b.z1 - b.z0 >= .001f)
+                    order.Add(k);
+            }
+            order.Sort((p, q) => P(st.boxes[p]) != P(st.boxes[q]) ? P(st.boxes[q]).CompareTo(P(st.boxes[p])) : p.CompareTo(q));
+            var plane = new Dictionary<GenBox, float>();
+            // settled faces by (plane, along the wall) in 4 m cells
+            var grid = new Dictionary<long, List<GenBox>>();
+            foreach (int k in order) {
+                GenBox b = st.boxes[k];
+                float h = P(b);
+                int pc = Mathf.FloorToInt(h / 4f);
+                var near = new List<GenBox>();
+                var seen = new HashSet<GenBox>();
+                for (int i = pc - 1; i <= pc + 1; i++) {
+                    for (int j = Mathf.FloorToInt(U0(b) / 4f); j <= Mathf.FloorToInt(U1(b) / 4f); j++) {
+                        if (!grid.TryGetValue(Key(i, j), out var list)) continue;
+                        foreach (GenBox o in list) {
+                            if (!seen.Add(o) || Exclusive(b, o)) continue;
+                            if (Mathf.Min(U1(b), U1(o)) - Mathf.Max(U0(b), U0(o)) > .02f && Mathf.Min(b.z1, o.z1) - Mathf.Max(b.z0, o.z0) > .02f)
+                                near.Add(o);
+                        }
+                    }
+                }
+                // h only shrinks, so this ends
+                for (bool moved = true; moved;) {
+                    moved = false;
+                    foreach (GenBox o in near) {
+                        if (Mathf.Abs(h - plane[o]) >= TieGap - 1e-5f) continue;
+                        h = plane[o] - TieGap;
+                        moved = true;
+                    }
+                }
+                plane[b] = h;
+                if (h != P(b)) {
+                    Vector2 v = insets.TryGetValue(b, out Vector2 had) ? had : Vector2.zero;
+                    float depth = xFace ? b.x1 - b.x0 : b.y1 - b.y0;
+                    float inset = Mathf.Min(P(b) - h, depth * .5f);
+                    if (xFace) v.x = inset; else v.y = inset;
+                    insets[b] = v;
+                }
+                for (int j = Mathf.FloorToInt(U0(b) / 4f); j <= Mathf.FloorToInt(U1(b) / 4f); j++) {
+                    long key = Key(Mathf.FloorToInt(h / 4f), j);
+                    if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<GenBox>();
+                    list.Add(b);
+                }
+            }
+        }
+        return insets;
     }
 
     // Kit tile index of a generator tile name ("plaster" -> "rk/plaster"; "=name" is a kit name as is)
@@ -147,14 +273,24 @@ public class StretchMesher
         float z0 = Mathf.Max(b.z0, clipBelow);
         if (z0 >= b.z1) z0 = b.z1 - 0.01f;
         Builder builder = For(b, (b.x0 + b.x1) * .5f, (b.y0 + b.y1) * .5f);
+        // A top moved off a near-equal one takes its side faces along, so no seam opens; a side
+        // moved in off a face in its plane takes the top's edge along
+        GenBox shown = b;
+        bool lifted = topLift.TryGetValue(b, out float lift), inset = sideInset.TryGetValue(b, out Vector2 inward);
+        if (lifted || inset) {
+            shown = b.Clone();
+            shown.z1 += lift;
+            shown.x1 -= inward.x;
+            shown.y1 -= inward.y;
+        }
         if (!string.IsNullOrEmpty(b.top)) {
-            Top(builder, b, seed);
-            ContactShade(builder, b, seed);
+            Top(builder, shown, seed);
+            ContactShade(builder, shown, seed);
         }
         if (!string.IsNullOrEmpty(b.sx) && !Hidden(b, true))
-            Side(builder, b, seed, true, z0);
+            Side(builder, shown, seed, true, z0);
         if (!string.IsNullOrEmpty(b.sy) && !Hidden(b, false))
-            Side(builder, b, seed + 11, false, z0);
+            Side(builder, shown, seed + 11, false, z0);
     }
 
     // A side face is hidden when one box abuts it over its whole width and height

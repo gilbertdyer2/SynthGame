@@ -37,6 +37,7 @@ public class GruntEnemy : Enemy
     Vector2 aim = Vector2.right;
     Telegraph wedge;
     bool swung;
+    float windup;
     CornetRig cornet;
 
     protected override void Awake() {
@@ -97,13 +98,13 @@ public class GruntEnemy : Enemy
             case State.Windup: {
                 Stop();
                 // Track for most of the windup, then commit so the jab can be dodged
-                if (stateTime < windupTime * 0.6f)
+                if (stateTime < windup * 0.6f)
                     aim = ToPlayer.normalized;
                 FaceTowards(aim);
                 wedge.SetWedge(Position, aim, swingAngle);
-                wedge.SetProgress(stateTime / windupTime);
-                Show(CornetRig.Mode.Kick, stateTime / windupTime * 0.3f);
-                if (stateTime >= windupTime) {
+                wedge.SetProgress(stateTime / windup);
+                Show(CornetRig.Mode.Kick, stateTime / windup * 0.3f);
+                if (stateTime >= windup) {
                     Untrack(wedge);
                     swung = false;
                     SetState(ref state, State.Swing);
@@ -115,6 +116,7 @@ public class GruntEnemy : Enemy
                 if (!swung) {
                     swung = true;
                     Launch(aim * lungeSpeed);
+                    GameAudio.PlayEnemy(EnemyVoice.Cornet, Position);
                     if (PlayerInSwing())
                         HitPlayer(damage, Position + aim * swingRadius * 0.6f);
                     Fx.Burst(Position + aim * 0.55f, new Color(0.89f, 0.89f, 0.93f, 0.8f), 3, 1.2f, 0.14f, 0.2f);
@@ -145,6 +147,8 @@ public class GruntEnemy : Enemy
 
     void BeginWindup() {
         aim = ToPlayer.normalized;
+        // The kick lands at the end of the wind-up: on the beat with enemy quantize
+        windup = EnemyBeat.Fit(windupTime);
         wedge = Track(Telegraph.Wedge(Position, aim, swingRadius, swingAngle, telegraphColor));
         SetState(ref state, State.Windup);
     }

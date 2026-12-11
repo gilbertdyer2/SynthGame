@@ -439,19 +439,10 @@ public static class SceneBuildKit
     }
 
     // The demo scenes play by the Signal Stages rules (F1 switches back to the classic rack);
-    // the starting bag has one module of each role to try them
-    public static readonly ModuleKind[] StageStarterModules = {
-        ModuleKind.Reverb, ModuleKind.Delay, ModuleKind.Chorus, ModuleKind.Filter,
-        ModuleKind.Arpeggiator, ModuleKind.Gate, ModuleKind.Clock, ModuleKind.Lfo,
-    };
-
+    // the case starts empty
     static void UseSignalStages(EnvelopeWeapon weapon) {
         var serialized = new SerializedObject(weapon);
         serialized.FindProperty("signalStages").boolValue = true;
-        SerializedProperty starters = serialized.FindProperty("starterModules");
-        starters.arraySize = StageStarterModules.Length;
-        for (int i = 0; i < StageStarterModules.Length; i++)
-            starters.GetArrayElementAtIndex(i).enumValueIndex = (int)StageStarterModules[i];
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 

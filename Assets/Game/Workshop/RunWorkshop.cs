@@ -4,7 +4,9 @@ using UnityEngine;
 // The run's workshop side, added by RunManager: a workbench in every room without waves (the
 // lobby and safe zones like Stilt Row, and the safe rooms of a generated city stretch), and a
 // part left behind when a combat room is cleared
-// (a module most of the time, sometimes a synth). Pickups are cleared when the run restarts.
+// (a module most of the time, sometimes a synth; never Clock, Gate or Arpeggiator for now).
+// Pickups are cleared when the run restarts; a player who left their synth on the ground gets a
+// starter synth back then, so a new run can always be played.
 // Placement is a draft: benches go beside the room's entry, rewards between the last
 // player position and the exit, on free floor.
 public class RunWorkshop : MonoBehaviour
@@ -33,6 +35,7 @@ public class RunWorkshop : MonoBehaviour
             return;
         Equip(run.Rooms);
         run.RunStarted += PartPickup.ClearAll;
+        run.RunStarted += GiveBackASynth;
         // A generated city stretch brings its own rooms (the tutorial's stretch hands out its own modules)
         run.GeneratedBuilt += world => {
             if (run.Tutorial == null)
@@ -56,8 +59,19 @@ public class RunWorkshop : MonoBehaviour
             if (room != null)
                 room.Cleared -= OnRoomCleared;
         }
-        if (run != null)
+        if (run != null) {
             run.RunStarted -= PartPickup.ClearAll;
+            run.RunStarted -= GiveBackASynth;
+        }
+    }
+
+    // Parts on the ground are cleared when a run starts: a synth left there would be lost, so a
+    // player without one gets a starter synth
+    void GiveBackASynth() {
+        if (weapon == null || weapon.Patch.HasSynth)
+            return;
+        SynthUnit.Starter().ApplyTo(weapon.Patch);
+        weapon.RackChanged();
     }
 
     void OnRoomCleared(Room room) {
@@ -76,9 +90,21 @@ public class RunWorkshop : MonoBehaviour
             PartPickup.Drop(SynthUnit.Roll(rng, tuning, shape, tuning.synthDriftChance), at);
             return;
         }
-        var kinds = (ModuleKind[])System.Enum.GetValues(typeof(ModuleKind));
-        ModuleKind kind = kinds[rng.Next(0, kinds.Length)];
+        var kinds = DroppedKinds;
+        ModuleKind kind = kinds[rng.Next(0, kinds.Count)];
         PartPickup.Drop(ModuleInstance.Roll(tuning.GetModule(kind), RollRarity(), rng, tuning), at, tuning);
+    }
+
+    // Module kinds that don't drop in a run for now (the F1 dev panel still spawns them)
+    public static readonly ModuleKind[] NotDropped = { ModuleKind.Clock, ModuleKind.Gate, ModuleKind.Arpeggiator };
+
+    // Every module kind a room-clear reward can be
+    public static List<ModuleKind> DroppedKinds {
+        get {
+            var kinds = new List<ModuleKind>((ModuleKind[])System.Enum.GetValues(typeof(ModuleKind)));
+            kinds.RemoveAll(k => System.Array.IndexOf(NotDropped, k) >= 0);
+            return kinds;
+        }
     }
 
     Rarity RollRarity() {

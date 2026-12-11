@@ -101,9 +101,9 @@ public static class CitySceneBuilder
         CreateHUD(weapon, only != null ? "ROOM TEST" : "THE LAST HUB", new[] {
             "City run: walk into a room to start its fight; red veils seal it until it is cleared",
             "Z: zoom the view in / out",
-            "T / Y: cycle time of day / weather (or Esc > time, weather)",
+            "T / Y: cycle time of day / weather",
             "K: (debug) defeat all enemies in the room",
-            "M: launch menu (city run, its settings, lookbook rooms, training room)",
+            "Esc: pause, settings, return to the title screen",
         });
         new GameObject("Atmosphere").AddComponent<Atmosphere>();
 

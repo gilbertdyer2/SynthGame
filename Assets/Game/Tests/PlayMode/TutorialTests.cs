@@ -384,7 +384,7 @@ public class TutorialTests
         yield return Until(() => run.Tutorial == null && run.Generated != null, 8f, "the city run to start");
         Assert.That(run.LastSettings.tutorial, Is.False);
         Assert.That(run.LastSeed, Is.Not.EqualTo(0), "a seed was rolled");
-        Assert.That(weapon.Patch.rack.modules.Count + weapon.Inventory.Count, Is.GreaterThan(0), "the synth has its own modules back");
+        Assert.That(weapon.Inventory.Count, Is.EqualTo(0), "the tutorial's modules are taken back (the case starts empty)");
     }
 
     [UnityTest]

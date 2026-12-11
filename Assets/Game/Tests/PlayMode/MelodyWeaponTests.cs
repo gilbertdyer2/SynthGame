@@ -24,6 +24,8 @@ public class MelodyWeaponTests
         spawned.Add(player);
         weapon = player.AddComponent<EnvelopeWeapon>();
         weapon.AimDirection = Vector2.right;
+        // The arpeggio tests below; aim sweep and quantize have their own
+        weapon.AimSweep = false;
         firedHz.Clear();
         weapon.Fired += (hit, note) => firedHz.Add(weapon.CurrentVoice.pitchHz);
         // Pad: every press starts a note at once and holding sustains it
@@ -41,6 +43,7 @@ public class MelodyWeaponTests
         if (DamageNumbers.Instance != null)
             Object.Destroy(DamageNumbers.Instance.gameObject);
         SynthAudio.Muted = false;
+        EnemyBeat.Quantize = NoteValue.Off;
     }
 
     // A4 at 0 ms, C5-E5-G5 chord at 1000 ms, B4 at 2000 ms
@@ -170,5 +173,136 @@ public class MelodyWeaponTests
         Assert.That(heard[1], Is.EqualTo(Hz(76)).Within(0.01f));
         Assert.That(heard[2], Is.EqualTo(Hz(72)).Within(0.01f));
         Assert.That(heard[3], Is.EqualTo(Hz(76)).Within(0.01f), "letting go steps forward again from the last note");
+    }
+
+    // ---------------------------------------------------------------- aim sweep
+
+    // Turns the aim by `degrees` on screen (positive = clockwise) over a few frames
+    IEnumerator TurnAim(float degrees) {
+        Vector2 screen = View.GroundToScreen(weapon.AimDirection);
+        float start = Mathf.Atan2(screen.y, screen.x) * Mathf.Rad2Deg;
+        for (int i = 1; i <= 4; i++) {
+            float a = (start - degrees * i / 4f) * Mathf.Deg2Rad;
+            Vector2 s = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            weapon.AimDirection = View.ScreenRight2D * s.x + View.ScreenUp2D * s.y;
+            yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator AimSweepClimbsClockwiseFallsAnticlockwiseAndHoldsStill() {
+        weapon.AimSweep = true;
+        StartMusic(1100);   // the C5-E5-G5 chord
+        yield return Tap();
+        Assert.That(weapon.MelodyHz, Is.EqualTo(Hz(72)).Within(0.01f), "the first note is the melody's own");
+
+        yield return TurnAim(weapon.Tuning.aimSweepStepDegrees);
+        yield return Tap();
+        Assert.That(weapon.MelodyHz, Is.EqualTo(Hz(76)).Within(0.01f), "one step clockwise: up to E5");
+
+        yield return Tap();
+        Assert.That(weapon.MelodyHz, Is.EqualTo(Hz(76)).Within(0.01f), "aim held still: the same note");
+
+        yield return TurnAim(-weapon.Tuning.aimSweepStepDegrees * 2f);
+        yield return Tap();
+        Assert.That(weapon.MelodyHz, Is.LessThan(Hz(76)), "anticlockwise falls");
+    }
+
+    [UnityTest]
+    public IEnumerator WithAimSweepRmbNoLongerReversesTheChord() {
+        weapon.AimSweep = true;
+        StartMusic(1100);
+        weapon.SpecialHeld = true;
+        Assert.That(weapon.ArpeggioReversed, Is.False);
+        yield return Tap();
+        Assert.That(weapon.MelodyHz, Is.EqualTo(Hz(72)).Within(0.01f));
+        weapon.SpecialHeld = false;
+    }
+
+    // ---------------------------------------------------------------- quantize
+
+    // 120 BPM: a quarter note is 500 ms
+    void StartGridMusic(double atMs) {
+        var track = MelodyTrack.Create(new[] { N(0, 69) }, 4000f);
+        track.bpm = 120f;
+        spawned.Add(track);
+        var go = new GameObject("Test Music");
+        spawned.Add(go);
+        music = go.AddComponent<MusicConductor>();
+        music.Play(track);
+        music.SetManualTime(atMs);
+    }
+
+    [UnityTest]
+    public IEnumerator QuantizedPressesWaitForTheLineAndPlayTogether() {
+        weapon.Quantize = NoteValue.N4;
+        StartGridMusic(200);
+        int notes = weapon.Runner.NoteCount;
+        // Two taps between lines
+        yield return Tap();
+        yield return Tap();
+        Assert.That(weapon.Runner.NoteCount, Is.EqualTo(notes), "nothing plays before the line");
+        Assert.That(weapon.NoteQueued, Is.True);
+
+        music.SetManualTime(505);
+        yield return null;
+        yield return null;
+        Assert.That(weapon.Runner.NoteCount, Is.EqualTo(notes + 1), "both presses play as one note on the line");
+        Assert.That(weapon.NoteQueued, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator APressJustAfterALinePlaysAtOnce() {
+        weapon.Quantize = NoteValue.N4;
+        StartGridMusic(510);
+        int notes = weapon.Runner.NoteCount;
+        yield return null;
+        weapon.Gate = true;
+        yield return null;
+        yield return null;
+        Assert.That(weapon.Runner.NoteCount, Is.EqualTo(notes + 1));
+        weapon.Gate = false;
+    }
+
+    [UnityTest]
+    public IEnumerator AQuantizedReleaseWaitsForTheNextLine() {
+        weapon.Quantize = NoteValue.N4;
+        StartGridMusic(505);
+        yield return null;
+        weapon.Gate = true;
+        yield return null;
+        yield return null;
+        Assert.That(weapon.QuantizedGate, Is.True);
+        music.SetManualTime(700);
+        weapon.Gate = false;
+        yield return null;
+        yield return null;
+        Assert.That(weapon.QuantizedGate, Is.True, "the note holds until the line");
+        music.SetManualTime(1002);
+        yield return null;
+        yield return null;
+        Assert.That(weapon.QuantizedGate, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator QuantizeOffPlaysAtOnce() {
+        StartGridMusic(200);
+        int notes = weapon.Runner.NoteCount;
+        yield return Tap();
+        Assert.That(weapon.Runner.NoteCount, Is.EqualTo(notes + 1));
+    }
+
+    [UnityTest]
+    public IEnumerator EnemyAttacksAreFittedToLandOnTheGrid() {
+        StartGridMusic(100);
+        yield return null;
+        Assert.That(EnemyBeat.Fit(0.3f), Is.EqualTo(0.3f), "off: unchanged");
+        EnemyBeat.Quantize = NoteValue.N4;
+        // 0.3 s from 100 ms: the first line at least 0.24 s away is 500 ms
+        Assert.That(EnemyBeat.Fit(0.3f), Is.EqualTo(0.4f).Within(0.001f));
+        // 1.05 s from 100 ms: 840 ms at the earliest, so the line at 1000 ms
+        Assert.That(EnemyBeat.Fit(1.05f), Is.EqualTo(0.9f).Within(0.001f));
+        music.Stop();
+        Assert.That(EnemyBeat.Fit(0.3f), Is.EqualTo(0.3f), "no music: unchanged");
     }
 }

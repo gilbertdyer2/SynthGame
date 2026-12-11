@@ -105,7 +105,7 @@ public class HotswapPrompt : MonoBehaviour
                     ? "Stash in the case (" + inventory.Count + "/" + inventory.Capacity + ")" + (inventory.IsFull ? ": full, it stays here" : "")
                     : "Stash in the case (synths)";
             case HotswapAction.EquipSynth:
-                return "Play it now (yours goes to the case)";
+                return weapon.Patch.HasSynth ? "Play it now (yours goes to the case)" : "Play it now";
             case HotswapAction.Replace:
                 string replaced = weapon.Tuning.GetModule(weapon.Patch.rack.ModuleAt(option.device).kind).displayName;
                 return "Replace " + replaced + ":  " + Chain(result, part);

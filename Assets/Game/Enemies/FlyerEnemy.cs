@@ -43,6 +43,7 @@ public class FlyerEnemy : Enemy
     Vector2 from, through, to, control;
     float bendSide = 1f;
     bool diveHit;
+    float cue;
     Telegraph dots;
     readonly Vector2[] dotPoints = new Vector2[DotCount];
     NyatitiRig nyatiti;
@@ -100,15 +101,16 @@ public class FlyerEnemy : Enemy
             case State.Cue:
                 Stop();
                 // The curve follows the player for most of the cue, then is set
-                if (stateTime < cueTime * 0.65f)
+                if (stateTime < cue * 0.65f)
                     PlanSwoop();
                 dots.SetDots(dotPoints);
-                dots.SetProgress(Mathf.Clamp01((stateTime - 0.1f) / (cueTime - 0.15f)));
+                dots.SetProgress(Mathf.Clamp01((stateTime - 0.1f) / (cue - 0.15f)));
                 FaceTowards(Tangent(0f));
-                Show(NyatitiRig.Mode.Cue, stateTime);
-                if (stateTime >= cueTime) {
+                Show(NyatitiRig.Mode.Cue, stateTime / cue * cueTime);
+                if (stateTime >= cue) {
                     Untrack(dots);
                     diveHit = false;
+                    GameAudio.PlayEnemy(EnemyVoice.Nyatiti, Position);
                     SetState(ref state, State.Dive);
                 }
                 break;
@@ -154,6 +156,8 @@ public class FlyerEnemy : Enemy
 
     void BeginCue() {
         bendSide = Random.value < 0.5f ? -1f : 1f;
+        // It passes through the player halfway along the dive: on the beat with enemy quantize
+        cue = Mathf.Max(0.2f, EnemyBeat.Fit(cueTime + diveTime * 0.5f) - diveTime * 0.5f);
         PlanSwoop();
         dots = Track(Telegraph.Dots(DotCount, 0.13f, telegraphColor));
         dots.SetDots(dotPoints);

@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 // What can happen when you pick a part up mid-run (a "hotswap"): stash it in the case, or put
 // it straight into the rack: into a free slot at any position, or in place of a module that's
-// there (which goes to the case). A synth either goes to the case or replaces the playing one.
+// there (which goes to the case). A synth either goes to the case or replaces the playing one
+// (or is simply played, when no synth is equipped).
 // Reordering everything else waits for a workbench. Anything the case can't hold is handed
 // back as `displaced` so the caller can leave it on the ground.
 public enum HotswapAction { Stash, Insert, Replace, EquipSynth }
@@ -80,9 +81,9 @@ public static class Hotswap
                     displaced = unit;
                 return true;
             case HotswapAction.EquipSynth:
-                SynthUnit current = SynthUnit.From(patch);
+                SynthUnit current = SynthUnit.TakeFrom(patch);
                 unit.ApplyTo(patch);
-                if (!inventory.AddSynth(current))
+                if (current != null && !inventory.AddSynth(current))
                     displaced = current;
                 return true;
         }

@@ -5,7 +5,7 @@ using UnityEngine;
 // ticks over its lifetime to every Damageable inside (except whoever played it).
 public class DamagePool : MonoBehaviour
 {
-    const float TickInterval = 0.25f;
+    const float TickInterval = SynthTuning.PoolTickSeconds;
 
     static readonly Collider2D[] overlapBuffer = new Collider2D[32];
     static readonly HashSet<Damageable> tickTargets = new HashSet<Damageable>();
