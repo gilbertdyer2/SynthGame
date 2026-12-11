@@ -4,16 +4,16 @@ using UnityEngine;
 // The hotswap prompt: stand on a part lying on the ground and this offers what you can do with
 // it right now: stash it in the case [E], or put it straight into the rack ([1]..[9]: into a free
 // slot at any position, or in place of a module, which goes to the case). A found synth can be
-// stashed or played at once. Each option shows the chain it makes and its estimated DPS, so the
-// order choice is visible. Reordering everything else waits for a workbench.
+// stashed or played at once. A small plate floats over the part; the numbered places show in the
+// synth bar itself (RackHUD draws a triangle per free slot and a badge on each module it could
+// replace, with the change in estimated DPS), so the order choice is visible where the chain is.
+// Reordering everything else waits for a workbench.
 public class HotswapPrompt : MonoBehaviour
 {
     [SerializeField] EnvelopeWeapon weapon;
     [SerializeField] SynthPlayerInput playerInput;
     [SerializeField] KeyCode stashKey = KeyCode.E;
 
-    const float RefWidth = 1600f, RefHeight = 900f;
-    const float Width = 520f, RowHeight = 24f;
 
     PartPickup shown;
     List<HotswapOption> options = new List<HotswapOption>();
@@ -22,7 +22,7 @@ public class HotswapPrompt : MonoBehaviour
     float currentDps;
     Rect panel;
     float scale = 1f;
-    GUIStyle title, body, row, tiny;
+    GUIStyle title, body, row, rarityStyle;
 
     void Awake() {
         if (weapon == null)
@@ -32,23 +32,36 @@ public class HotswapPrompt : MonoBehaviour
     }
 
     void OnDisable() {
+        if (Active == this)
+            Active = null;
         if (playerInput != null)
             playerInput.SetBlocked(this, false);
     }
 
+    // The prompt on screen now (null when not standing on a part), for the synth bar
+    public static HotswapPrompt Active { get; private set; }
+    public IReadOnlyList<HotswapOption> Options => options;
+    // Estimated DPS change of option i
+    public float DpsChange(int i) => i >= 0 && i < dps.Count ? dps[i] - currentDps : 0f;
+    public bool ForModule => shown != null && shown.Module != null;
+
     void Update() {
         if (weapon == null)
             return;
+        Active = shown != null ? this : (Active == this ? null : Active);
         PartPickup nearby = PartPickup.Nearby;
         if (nearby != shown) {
             shown = nearby;
             Rebuild();
         }
         if (shown == null) {
+            if (Active == this)
+                Active = null;
             if (playerInput != null)
                 playerInput.SetBlocked(this, false);
             return;
         }
+        Active = this;
 
         Vector2 m = Input.mousePosition;
         m = new Vector2(m.x, Screen.height - m.y) / scale;
@@ -117,7 +130,7 @@ public class HotswapPrompt : MonoBehaviour
         return string.Join(" › ", parts);
     }
 
-    void Choose(int index) {
+    public void Choose(int index) {
         if (shown == null || index < 0 || index >= options.Count)
             return;
         PartPickup pickup = shown;
@@ -145,63 +158,58 @@ public class HotswapPrompt : MonoBehaviour
     }
 
     void OnGUI() {
-        if (shown == null || weapon == null)
+        if (shown == null || weapon == null || HudVisibility.Hidden)
             return;
         EnsureStyles();
-        scale = Mathf.Clamp(Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight), 0.7f, 3f);
+        scale = Faceplate.GuiScale();
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-        float width = Screen.width / scale;
 
         SynthTuning tuning = weapon.Tuning;
-        string heading, subtitle, detail;
+        string heading, subtitle;
+        Color rim;
         if (shown.Module != null) {
             ModuleDef def = tuning.GetModule(shown.Module.kind);
-            heading = def.displayName + "  ·  " + shown.Module.rarity;
+            heading = def.displayName.ToUpper();
             subtitle = def.subtitle;
-            KnobDef k = def.knobs.Length > 0 ? def.knobs[0] : null;
-            detail = k != null ? k.label + ": " + k.lowEnd + "  ◂  " + Pips(shown.Module.knobs[0], k, tuning) + "  ▸  " + k.highEnd : "";
-            if (shown.Module.IsLfo)
-                detail += "   (" + ModuleDef.LfoWaveNames[Mathf.Clamp(shown.Module.wave, 0, 3)] + " wave)";
+            rim = Faceplate.RarityColor(shown.Module.rarity);
         }
         else {
-            heading = shown.Synth.name;
+            heading = shown.Synth.name.ToUpper();
             subtitle = shown.Synth.Summary(tuning);
-            detail = shown.Synth.Drifting ? "Old and unstable: its " + shown.Synth.device.drift.knob + " drifts a notch past its window both ways." : "A found synth: its knob windows were rolled when it dropped.";
+            rim = Faceplate.Jade;
         }
+        int places = options.Count - 1;
+        string keys = shown.Module != null
+            ? "[E] stash" + (places > 0 ? "   [1" + (places > 1 ? "–" + Mathf.Min(9, places) : "") + "] slot in" : "")
+            : "[E] stash   [1] play it";
 
-        float height = 86f + options.Count * RowHeight;
-        panel = new Rect((width - Width) * 0.5f, 90f, Width, height);
-        HudDraw.Fill(panel, new Color(0.08f, 0.09f, 0.12f, 0.92f));
-        HudDraw.Outline(panel, shown.Module != null ? RarityInfo.DisplayColor(shown.Module.rarity) : new Color(0.35f, 0.9f, 0.75f), 2f);
-        GUI.Label(new Rect(panel.x + 12, panel.y + 8, Width - 24, 22), heading, title);
-        GUI.Label(new Rect(panel.x + 12, panel.y + 30, Width - 24, 18), subtitle, body);
-        GUI.Label(new Rect(panel.x + 12, panel.y + 50, Width - 24, 30), detail, tiny);
-
-        float y = panel.y + 82f;
-        for (int i = 0; i < options.Count; i++) {
-            string key = i == 0 ? "[E]" : "[" + i + "]";
-            float delta = dps[i] - currentDps;
-            string est = options[i].action == HotswapAction.Stash ? "" : "  est. DPS " + dps[i].ToString("0") + " (" + (delta >= 0f ? "+" : "") + delta.ToString("0") + ")";
-            if (GUI.Button(new Rect(panel.x + 8, y, Width - 16, RowHeight - 2), key + "  " + labels[i] + est, row))
-                Choose(i);
-            y += RowHeight;
+        // A small plate floating over the part
+        Vector2 screen = PixelView.ScreenOf(View.Lift(shown.transform.position, 0.9f));
+        float w = Mathf.Max(220f, HudDraw.TextWidth(body, subtitle) + 24f), h = 74f;
+        var plate = new Rect(Mathf.Round(screen.x / scale - w * 0.5f), Mathf.Round((Screen.height - screen.y) / scale - h), w, h);
+        plate.x = Mathf.Clamp(plate.x, 8f, Screen.width / scale - w - 8f);
+        plate.y = Mathf.Clamp(plate.y, 8f, Screen.height / scale - h - 170f);
+        panel = plate;
+        HudDraw.Fill(new Rect(plate.x, plate.y + 3f, plate.width, plate.height), new Color(0f, 0f, 0f, 0.5f));
+        HudDraw.Fill(plate, rim);
+        HudDraw.Fill(Faceplate.Inset(plate, 2f), Faceplate.Tw1);
+        GUI.Label(new Rect(plate.x + 10f, plate.y + 5f, w - 20f, 22f), heading, title);
+        if (shown.Module != null)
+            GUI.Label(new Rect(plate.x + 10f, plate.y + 5f, w - 20f, 22f), shown.Module.rarity.ToString().ToUpper(), rarityStyle);
+        GUI.Label(new Rect(plate.x + 10f, plate.y + 27f, w - 20f, 18f), subtitle, body);
+        GUI.Label(new Rect(plate.x + 10f, plate.y + 48f, w - 20f, 20f), keys, row);
+        if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && plate.Contains(Event.current.mousePosition)) {
+            Choose(0);
+            Event.current.Use();
         }
-    }
-
-    static string Pips(Knob knob, KnobDef def, SynthTuning tuning) {
-        int count = def.NotchCount(tuning.knobNotches);
-        var chars = new char[count];
-        for (int n = 0; n < count; n++)
-            chars[n] = n == knob.notch ? '●' : (n >= knob.lo && n <= knob.Hi ? '○' : '·');
-        return new string(chars);
     }
 
     void EnsureStyles() {
         if (title != null)
             return;
-        title = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
-        body = new GUIStyle(GUI.skin.label) { fontSize = 12 };
-        tiny = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
-        row = new GUIStyle(GUI.skin.button) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+        title = Faceplate.Label(16, Faceplate.Br6);
+        rarityStyle = Faceplate.Label(12, Faceplate.Pa1, TextAnchor.MiddleRight);
+        body = Faceplate.Label(13, Faceplate.Tw6);
+        row = Faceplate.Readout(15, Faceplate.Le3);
     }
 }

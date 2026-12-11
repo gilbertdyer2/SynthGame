@@ -10,7 +10,7 @@ public class DemoHUD : MonoBehaviour
     [SerializeField] SynthPlayerInput playerInput;
     [SerializeField] KeyCode resetDummiesKey = KeyCode.R;
     [SerializeField] KeyCode toggleHudKey = KeyCode.H;
-    [SerializeField] bool showHud = true;
+    [SerializeField] bool showHud;
     [SerializeField] string helpTitle = "ADSR PRACTICE";
     [Tooltip("Extra lines appended to the help box")]
     [SerializeField] string[] extraHelp = new string[0];
@@ -26,6 +26,8 @@ public class DemoHUD : MonoBehaviour
         if (playerInput == null && weapon != null)
             playerInput = weapon.GetComponent<SynthPlayerInput>();
         dummies = FindObjectsOfType<TrainingDummy>();
+        // The help plate starts hidden (H shows it), whatever the scene saved
+        showHud = false;
     }
 
     void OnDisable() {
