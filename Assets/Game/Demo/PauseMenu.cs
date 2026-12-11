@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Escape pauses the game and shows the settings: resume, music volume, synth volume, time of day
-// and weather (Atmosphere), and in the generated city its seed with a new-stretch button (IMGUI,
+// and weather (Atmosphere), the depth lean (GameSettings.Depth: Off / Subtle / Strong), and in the
+// generated city its seed with a new-stretch button (IMGUI,
 // Faceplate kit: a rack unit with brass fader caps). Freezes time and blocks the weapon's input
 // while open.
 public class PauseMenu : MonoBehaviour
@@ -9,7 +10,7 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] KeyCode key = KeyCode.Escape;
     [SerializeField] SynthPlayerInput playerInput;
 
-    const float Width = 520f, Height = 400f;
+    const float Width = 520f, Height = 440f;
     const int FaderSegments = 24;
 
     GUIStyle title, label, value, button, hint, track, thumb, small;
@@ -77,9 +78,13 @@ public class PauseMenu : MonoBehaviour
             if (time != atmosphere.ShownTime || weather != atmosphere.ShownWeather)
                 atmosphere.Set(time, weather);
         }
+        // the view: how much tall things lean as they pass (DepthLean)
+        int depth = Choice(new Rect(plate.x + 30f, y + 182f, plate.width - 60f, 30f), "DEPTH", (int)GameSettings.Depth, GameSettings.DepthNames);
+        GameSettings.Depth = (GameSettings.DepthLevel)depth;
+
         RunManager run = RunManager.Instance;
         if (run != null && run.Generated != null) {
-            float gy = y + 182f;
+            float gy = y + 226f;
             StretchSettings s = run.LastSettings;
             AreaDef area = s != null ? RoomCatalog.Default.Area(s.area) : null;
             GUI.Label(new Rect(plate.x + 30f, gy, 260f, 30f), (area != null ? area.name : "City") + "  ·  seed " + run.LastSeed, small);
@@ -100,16 +105,30 @@ public class PauseMenu : MonoBehaviour
 
     // A row that steps through names: < name >; "" shows as the area's own
     string Stepper(Rect row, string name, string current, string[] names) {
+        int step = StepRow(row, name, string.IsNullOrEmpty(current) ? "ROOM'S OWN" : Atmosphere.Label(current).ToUpperInvariant());
+        if (step == 0)
+            return current;
+        int i = System.Array.IndexOf(names, current);
+        return names[(i + step + names.Length * 2) % names.Length];
+    }
+
+    // The same row over a fixed list, by index
+    int Choice(Rect row, string name, int index, string[] names) {
+        int step = StepRow(row, name, names[index].ToUpperInvariant());
+        return (index + step + names.Length) % names.Length;
+    }
+
+    // Draws < shown > and returns -1 / +1 when an arrow is pressed
+    int StepRow(Rect row, string name, string shown) {
         Faceplate.Engraved(new Rect(row.x, row.y, 90f, row.height), name, label);
         var lcd = new Rect(row.x + 136f, row.y + 2f, row.width - 136f - 46f, row.height - 4f);
         Faceplate.Lcd(lcd);
-        GUI.Label(lcd, string.IsNullOrEmpty(current) ? "ROOM'S OWN" : Atmosphere.Label(current).ToUpperInvariant(), value);
-        int i = System.Array.IndexOf(names, current);
+        GUI.Label(lcd, shown, value);
         if (GUI.Button(new Rect(row.x + 96f, row.y + 2f, 34f, row.height - 4f), "<", button))
-            return names[(i - 1 + names.Length * 2) % names.Length];
+            return -1;
         if (GUI.Button(new Rect(lcd.xMax + 6f, row.y + 2f, 34f, row.height - 4f), ">", button))
-            return names[(i + 1 + names.Length) % names.Length];
-        return current;
+            return 1;
+        return 0;
     }
 
     // A fader: LCD track with LED segments, a brass cap you drag

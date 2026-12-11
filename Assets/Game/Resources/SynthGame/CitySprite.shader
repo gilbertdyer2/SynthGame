@@ -45,7 +45,7 @@ Shader "SynthGame/CitySprite"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = CityLeanClip(o.positionWS);
                 o.uv = v.uv;
                 return o;
             }
@@ -110,7 +110,7 @@ Shader "SynthGame/CitySprite"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = CityLeanClip(o.positionWS);
                 o.uv = v.uv;
                 return o;
             }

@@ -50,6 +50,7 @@ public class Veil : MonoBehaviour
 
         // A glowing sill on the floor so the seal reads from any side
         veil.sill = RuntimeArt.CreateLine("Sill", Red, 0.08f, 6, go.transform);
+        veil.sill.sharedMaterial = RuntimeArt.SceneryMaterial;
         veil.sill.useWorldSpace = false;
         veil.sill.positionCount = 2;
         veil.sill.SetPosition(0, new Vector3(-len * 0.5f, 0f, -height - 0.02f));
@@ -82,7 +83,7 @@ public class Veil : MonoBehaviour
         c.a = amount * 0.72f * flicker;
         block.SetColor("_Color", c);
         curtain.SetPropertyBlock(block);
-        // the streaks drift: scroll the curtain's texture (Sprites/Default has no tiling offset)
+        // the streaks drift: scroll the curtain's texture (the material's tiling offset is shared by every veil)
         float u = Mathf.Max(1f, length / 1.2f), su = Time.time * 0.11f, sv = -Time.time * 0.35f;
         uvs[0] = new Vector2(su, sv); uvs[1] = new Vector2(su + u, sv); uvs[2] = new Vector2(su + u, sv + 1f); uvs[3] = new Vector2(su, sv + 1f);
         mesh.SetUVs(0, uvs);
@@ -114,7 +115,11 @@ public class Veil : MonoBehaviour
     static Material Material {
         get {
             if (material == null) {
-                material = new Material(Shader.Find("Sprites/Default")) { name = "Veil", hideFlags = HideFlags.HideAndDontSave };
+                // Leans with the doorway it fills (DepthLean); Sprites/Default if that shader is missing
+                Shader shader = Resources.Load<Shader>("SynthGame/LeanSprite");
+                if (shader == null || !shader.isSupported)
+                    shader = Shader.Find("Sprites/Default");
+                material = new Material(shader) { name = "Veil", hideFlags = HideFlags.HideAndDontSave };
                 material.mainTexture = Streaks;
             }
             return material;

@@ -70,7 +70,7 @@ Shader "SynthGame/CityActor"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = CityLeanClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.positionOS = v.positionOS.xyz;
                 o.data = v.color;
@@ -199,7 +199,7 @@ Shader "SynthGame/CityActor"
             #pragma vertex vert
             #pragma fragment frag
 
-            float4 vert(Attributes v) : SV_POSITION { return TransformObjectToHClip(v.positionOS.xyz); }
+            float4 vert(Attributes v) : SV_POSITION { return CityLeanClip(TransformObjectToWorld(v.positionOS.xyz)); }
             half4 frag() : SV_Target { return 0; }
             ENDHLSL
         }
@@ -218,7 +218,7 @@ Shader "SynthGame/CityActor"
             #pragma vertex vert
             #pragma fragment frag
 
-            float4 vert(Attributes v) : SV_POSITION { return TransformObjectToHClip(v.positionOS.xyz); }
+            float4 vert(Attributes v) : SV_POSITION { return CityLeanClip(TransformObjectToWorld(v.positionOS.xyz)); }
             float4 frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
             ENDHLSL
         }

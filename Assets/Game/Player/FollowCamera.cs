@@ -15,6 +15,7 @@ public class FollowCamera : MonoBehaviour
 
     Vector3 velocity;
     Vector3 smooth;
+    float focusVelocity;
     bool hasSmooth;
     float shakeAmount;
     float shakeLeft;
@@ -27,6 +28,10 @@ public class FollowCamera : MonoBehaviour
 
     // The camera position before pixel snapping (follow + shake)
     public Vector3 Position { get; private set; }
+
+    // Height of the floor the camera follows (the target's, eased like the position): the floor
+    // the depth lean leaves in place
+    public float FocusHeight { get; private set; }
 
     void OnEnable() {
         instance = this;
@@ -53,7 +58,9 @@ public class FollowCamera : MonoBehaviour
         if (target == null)
             return;
         velocity = Vector3.zero;
+        focusVelocity = 0f;
         smooth = Goal();
+        FocusHeight = StandOnGround.HeightOf(target);
         hasSmooth = true;
         Apply(smooth);
     }
@@ -63,10 +70,12 @@ public class FollowCamera : MonoBehaviour
             return;
         if (!hasSmooth) {
             smooth = Goal();
+            FocusHeight = StandOnGround.HeightOf(target);
             hasSmooth = true;
         }
         // Smooth the un-shaken position so shake never feeds back into the follow
         smooth = Vector3.SmoothDamp(smooth, Goal(), ref velocity, smoothTime);
+        FocusHeight = Mathf.SmoothDamp(FocusHeight, StandOnGround.HeightOf(target), ref focusVelocity, smoothTime);
         shakeLeft = Mathf.Max(0f, shakeLeft - Time.deltaTime);
         Apply(smooth + NextShake());
     }

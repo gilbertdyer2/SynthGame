@@ -59,7 +59,7 @@ Shader "SynthGame/CityBlock"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = CityLeanClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = v.uv;
                 o.data = v.data;
@@ -176,7 +176,7 @@ Shader "SynthGame/CityBlock"
             #pragma vertex vert
             #pragma fragment frag
 
-            float4 vert(Attributes v) : SV_POSITION { return TransformObjectToHClip(v.positionOS.xyz); }
+            float4 vert(Attributes v) : SV_POSITION { return CityLeanClip(TransformObjectToWorld(v.positionOS.xyz)); }
             half4 frag() : SV_Target { clip(0.5 - _Dissolve); return 0; }
             ENDHLSL
         }

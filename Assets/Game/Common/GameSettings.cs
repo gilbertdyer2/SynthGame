@@ -1,12 +1,18 @@
 using UnityEngine;
 
-// Player-facing settings (volumes for now), saved in PlayerPrefs. Audio code reads these
-// directly each time it sets a level, so a change applies to everything at once.
+// Player-facing settings (volumes, depth lean), saved in PlayerPrefs. Audio code reads these
+// directly each time it sets a level, and PixelView reads the lean every frame, so a change
+// applies to everything at once.
 public static class GameSettings
 {
-    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume";
+    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume", DepthKey = "settings.depthLean";
+
+    // How much the view leans tall things outward (DepthLean)
+    public enum DepthLevel { Off, Subtle, Strong }
+    public static readonly string[] DepthNames = { "Off", "Subtle", "Strong" };
 
     static float? music, synth;
+    static DepthLevel? depth;
 
     // Backing track level (0–1)
     public static float MusicVolume {
@@ -18,6 +24,17 @@ public static class GameSettings
     public static float SynthVolume {
         get => synth ?? (synth = Load(SynthKey, 1f)).Value;
         set => Save(SynthKey, ref synth, value);
+    }
+
+    // Depth lean: Off, Subtle (default) or Strong
+    public static DepthLevel Depth {
+        get => depth ?? (depth = (DepthLevel)Mathf.Clamp(PlayerPrefs.GetInt(DepthKey, (int)DepthLevel.Subtle), 0, DepthNames.Length - 1)).Value;
+        set {
+            if (depth == value)
+                return;
+            depth = value;
+            PlayerPrefs.SetInt(DepthKey, (int)value);
+        }
     }
 
     static float Load(string key, float fallback) {

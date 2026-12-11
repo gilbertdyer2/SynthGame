@@ -8,7 +8,8 @@ using UnityEngine.Rendering.Universal;
 // of a pixel is applied in the upscale, so scrolling is smooth but texels never shimmer.
 // Anything on OverlayLayer (note traces, damage numbers, glows) is drawn at full screen
 // resolution on top; IMGUI HUDs are untouched. Actor models get their one-pixel outline here
-// (ActorOutline), since only this camera knows the pixel grid.
+// (ActorOutline), since only this camera knows the pixel grid. In play mode it also sets the
+// depth lean (DepthLean) from the player's setting, centred on the camera's smooth position.
 [ExecuteAlways]
 [DefaultExecutionOrder(100)]
 [RequireComponent(typeof(Camera))]
@@ -27,6 +28,14 @@ public class PixelView : MonoBehaviour
     [SerializeField] bool zoomed;
     [SerializeField] KeyCode zoomKey = KeyCode.Z;
     [SerializeField] bool bloom = true;
+    [Header("Depth lean (pause menu: Off / Subtle / Strong)")]
+    [Tooltip("Sideways metres per metre of height per metre from the screen's centre (Subtle): a 15 m facade at the edge of the wide view leans ~6 px")]
+    [SerializeField] float subtleLean = 0.0017f;
+    [Tooltip("The same for Strong")]
+    [SerializeField] float strongLean = 0.0042f;
+
+    // How far below the floor scenery may sit and still be pulled into view by the lean (culling margin)
+    const float LeanReachBelow = 40f;
 
     static PixelView current;
 
@@ -53,7 +62,11 @@ public class PixelView : MonoBehaviour
         set => zoomed = value;
     }
     public Camera WorldCamera => world;
-    float Aspect => aspectOverride > 0f ? aspectOverride : Mathf.Max(0.1f, (float)Screen.width / Mathf.Max(1, Screen.height));
+    // While the editor starts up or enters play mode the screen can briefly report a height of 0 or
+    // 1, which would ask for a target hundreds of thousands of pixels wide: assume 16:9 until it settles
+    float Aspect => aspectOverride > 0f ? aspectOverride
+        : Screen.width < 16 || Screen.height < 16 ? 16f / 9f
+        : Mathf.Clamp((float)Screen.width / Screen.height, 0.25f, 4f);
 
     // Without a graphics device (headless test runs) there is nothing to draw into, and Unity's
     // null device crashes drawing lines into an offscreen target: the camera is left as it is
@@ -82,8 +95,12 @@ public class PixelView : MonoBehaviour
     }
 
     void OnDisable() {
-        if (current == this)
+        if (current == this) {
             current = null;
+            DepthLean.Off();
+        }
+        if (world != null)
+            world.ResetCullingMatrix();
         RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
         if (outline != null)
             outline.Dispose();
@@ -234,6 +251,7 @@ public class PixelView : MonoBehaviour
         Shader.SetGlobalVector("_CityCamRight", right);
         Shader.SetGlobalVector("_CityCamUp", up);
         Shader.SetGlobalFloat("_CityPixelsPerMetre", PixelsPerMetre);
+        ApplyLean(position, right, width, height);
 
         presentMaterial.mainTexture = target;
         presentMaterial.SetVector("_Window", new Vector4(1f + remainder.x, 1f + remainder.y, width, height));
@@ -249,6 +267,30 @@ public class PixelView : MonoBehaviour
         overlay.transform.localPosition = new Vector3(remainder.x, remainder.y, 0f) / PixelsPerMetre;
         overlay.orthographicSize = height * 0.5f / PixelsPerMetre;
         overlay.aspect = Aspect;
+    }
+
+    public float LeanStrength(GameSettings.DepthLevel level) =>
+        level == GameSettings.DepthLevel.Strong ? strongLean : level == GameSettings.DepthLevel.Subtle ? subtleLean : 0f;
+
+    // The lean is measured from the camera's smooth (unsnapped) position, so it moves as smoothly
+    // as the scroll, and from the floor the camera follows (the player's), so that floor never moves;
+    // without a follow camera, from the floor fog is measured from (the room's)
+    void ApplyLean(Vector3 centre, Vector3 right, int width, int height) {
+        float strength = Application.isPlaying ? LeanStrength(GameSettings.Depth) : 0f;
+        if (strength <= 0f) {
+            DepthLean.Off();
+            world.ResetCullingMatrix();
+            return;
+        }
+        DepthLean.Set(new DepthLean.State {
+            centre = centre, right = right, strength = strength,
+            referenceHeight = follow != null && follow.isActiveAndEnabled ? follow.FocusHeight : -Shader.GetGlobalVector("_CityFogOrigin").z,
+        });
+        // Scenery far below the floor is pulled in from beyond the screen's sides: cull wider
+        float halfHeight = world.orthographicSize, halfWidth = halfHeight * (width + 2f) / (height + 2f);
+        float margin = strength * LeanReachBelow * halfWidth;
+        world.cullingMatrix = Matrix4x4.Ortho(-halfWidth - margin, halfWidth + margin, -halfHeight, halfHeight, world.nearClipPlane, world.farClipPlane)
+                              * world.worldToCameraMatrix;
     }
 
     // Sky gradient for every pixel view, listed from the top of the screen down (null = none)
@@ -271,7 +313,9 @@ public class PixelView : MonoBehaviour
         current.skyMaterial.mainTexture = current.skyTexture;
     }
 
-    // World ray under a screen position (pixels from the bottom left, like Input.mousePosition)
+    // World ray under a screen position (pixels from the bottom left, like Input.mousePosition).
+    // It runs through where things are drawn: take a point on it at a known height back to the
+    // world with DepthLean.Remove (View.GroundPoint does).
     public Ray ScreenRay(Vector2 screen) {
         float x = screen.x / Mathf.Max(1, Screen.width) * PixelWidth + 1f + remainder.x;
         float y = screen.y / Mathf.Max(1, Screen.height) * PixelHeight + 1f + remainder.y;

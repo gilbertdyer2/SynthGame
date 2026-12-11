@@ -41,9 +41,9 @@ New code lives in `Assets/Game/` under the **`SynthGame` asmdef** (references
 | `City/` | Voxel rooms. Pure data, EditMode-tested: `VoxelGrid` (0.5 m cells, RLE storage, ray picking), `RoomMap` (floor / obstacle / pit per column, reachability, collider rectangles), `VoxelMesher`. Assets: `CityKit` (palette + ramp links, tiles, block types, sprites, tier presets, enemy prefabs, the run's room list; in `Resources/SynthGame/`), `RoomLayout` (one room; the lookbook rooms are in `City/Rooms/`), `TierLook`. Runtime: `VoxelRoom` (builds a room from its layout), `CityLighting` (shader globals), `PixelView` (pixel-grid camera rig), `ActorOutline` (the pixel view's render passes for actor models: outline + overlap darkening, the player through walls) |
 | `City/Generator/` | The generated city (see *Generated city*), pure C#, EditMode-tested: `StretchGenerator` (+ `.Rooms`, `.Connectors`, `.Spawns`: planner, room builders, connectors and city backdrop, waves), `StretchModel` (`Stretch`, `StretchRoom`, `StretchConn`, `GenBox` / `GenSprite` / `GenLight` / `GenSpawn`, generator space ↔ world: `GenSpace`), `WalkMap` (floor height + what blocks feet or shots per 0.25 m), `RoomCatalog` (areas + room types; asset in `Resources/SynthGame/`), `StretchSettings` (the run's knobs, PlayerPrefs), `RoomVariants` (authored rooms placed into a stretch) |
 | `City/Runtime/` | `StretchWorld` (a stretch in the scene: meshes, props, lamps, colliders, a `Room` per fight, veils, dissolving interiors and alleys, the level's `Ground`), `StretchMesher` (generator boxes → CityBlock meshes, Room Kit face texturing), `Veil` (red gate sealing an opening while its room fights), `Atmosphere` (time of day + weather: look, settled snow / wet ground, rain / snow / dust particles; T / Y and the pause menu) |
-| `Common/` | `GameSettings` (music / synth volume in PlayerPrefs; `SynthAudio.SetVolume` and `MusicConductor` read them), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `Ground` (floor height under a ground point; flat unless a level registers a provider; `SurfaceAt` for noclip), `StandOnGround` (draws an actor on that floor), `HudVisibility` (Hide HUD), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
-| `Demo/` | `RackHUD` (always-on rack strip: devices, knobs, inventory, drag/drop, dev panel incl. noclip, no damage, Hide HUD), `DemoHUD` (help box, HUD toggle), `PauseMenu` (Esc: freezes time, blocks weapon input; resume, the volume sliders, time + weather, a new stretch), `LaunchMenu` (city demo: city run + its settings cog, lookbook rooms, training room), `StretchSettingsPanel` (the city run's settings), `Faceplate` (the HUDs' shared look, see *HUD look*), `HudDraw` (IMGUI helpers), `RangeIndicator` |
-| `Resources/SynthGame/` | `WaveTrace.shader` (URP unlit, screen-blended; loaded by `NoteTrace.SharedMaterial`), the city shaders `CityBlock` / `CitySprite` / `CityActor` (+ `CityRamp.hlsl`), `ActorOutline`, `ActorHidden` (the player behind walls), `ActorGhost`, `CitySky`, `PixelPresent`, `CityKit.asset`, `RoomCatalog.asset`, and `Fonts/` (Chakra Petch, Share Tech Mono; OFL, licences alongside) |
+| `Common/` | `GameSettings` (music / synth volume and the depth lean level in PlayerPrefs; `SynthAudio.SetVolume`, `MusicConductor` and `PixelView` read them), `DepthLean` (the view's depth lean: state, the same formula as `CityLean.hlsl`, and its inverse for aiming), `View` (2.5D convention: camera yaw + pitch, height axis, upright frames, screen-relative input, ground picking), `Ground` (floor height under a ground point; flat unless a level registers a provider; `SurfaceAt` for noclip), `StandOnGround` (draws an actor on that floor), `HudVisibility` (Hide HUD), `RuntimeArt`, `Fx` (bursts, rings, gusts, afterimages), `Telegraph` (disc / wedge / line / dots attack warnings) |
+| `Demo/` | `RackHUD` (always-on rack strip: devices, knobs, inventory, drag/drop, dev panel incl. noclip, no damage, Hide HUD), `DemoHUD` (help box, HUD toggle), `PauseMenu` (Esc: freezes time, blocks weapon input; resume, the volume sliders, time + weather, depth lean Off / Subtle / Strong, a new stretch), `LaunchMenu` (city demo: city run + its settings cog, lookbook rooms, training room), `StretchSettingsPanel` (the city run's settings), `Faceplate` (the HUDs' shared look, see *HUD look*), `HudDraw` (IMGUI helpers), `RangeIndicator` |
+| `Resources/SynthGame/` | `WaveTrace.shader` (URP unlit, screen-blended; loaded by `NoteTrace.SharedMaterial`), the city shaders `CityBlock` / `CitySprite` / `CityActor` (+ `CityRamp.hlsl`, `CityLean.hlsl`), `LeanSprite` (Sprites/Default-like, leans: wires, veils), `ActorOutline`, `ActorHidden` (the player behind walls), `ActorGhost`, `CitySky`, `PixelPresent`, `CityKit.asset`, `RoomCatalog.asset`, and `Fonts/` (Chakra Petch, Share Tech Mono; OFL, licences alongside) |
 | `Data/` | `SynthTuning.asset`, `Music/*.mid` (melodies; imported as `MelodyTrack` by `Assets/Editor/MidiMelodyImporter`), `NoFriction.physicsMaterial2D`, `Rendering/` (URP pipeline + renderer, generated by `RenderSetup`) |
 | `Tests/EditMode`, `Tests/PlayMode` | NUnit suites in their own asmdefs |
 
@@ -333,6 +333,19 @@ get their outline from two extra passes on the world camera (`ActorOutline`). Bl
 vignette run on the upscaled image. IMGUI HUDs are unaffected. Mouse aim goes through
 `View.GroundPoint`, which converts via `PixelView.ScreenRay`; don't use the camera's own
 `ScreenPointToRay` (its pixels aren't screen pixels).
+- **Depth lean** (pause menu: Off / Subtle (default) / Strong, `GameSettings.Depth`; strengths are `PixelView`'s
+  `subtleLean` / `strongLean`). The orthographic view has no parallax, so the city fakes a little perspective:
+  every vertex is pushed along the screen's right axis, away from the view's centre, by
+  strength × (height above the floor the camera follows, `FollowCamera.FocusHeight`) × (metres from the
+  centre). Tall facades lean outward as they pass, drops pull inward, and the floor you stand on never
+  moves. Only clip positions move (`CityLean`/`CityLeanClip` in `CityLean.hlsl`, in the camera passes of
+  `CityBlock`, `CitySprite`, `CityActor`, `ActorGhost`, `ActorHidden` and `LeanSprite`); lighting, fog and
+  shadow casting keep true positions, and `CityBayer` dithers at the leaned position so the pattern stays
+  on the pixel grid. Anything drawn with Sprites/Default (decals, telegraphs, health bars, glows) doesn't
+  lean: fine near the followed floor, so scenery hung high on buildings uses `RuntimeArt.SceneryMaterial`
+  (`LeanSprite`) instead. `View.GroundPoint` takes the aim back through `DepthLean.Remove`, and the world
+  camera culls a little wider while it is on. Edit mode and headless runs draw without it. Continuous, not
+  pixel-stepped: tall facades can show a faint stair-step crawl as they lean.
 
 **View (2.5D).** Gameplay never leaves the XY plane (z = 0); **height is −Z** (`View.Up`). Raised floors (the
 generated city) are drawn, never simulated: see *Walkable height* above.
@@ -401,7 +414,7 @@ Screen right is the ground direction `View.ScreenRight2D` (+X +Y), screen up is 
 ## Controls (demo scenes)
 
 WASD move (screen-relative) · LMB play note (press/hold/release) · RMB Special (mod slot) · Space/LShift dash ·
-Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel (noclip, no damage, Hide HUD, the Signal Stages switch) · F2 hide / show the whole HUD · H toggle help · Esc pause / settings (music + synth volume) · rack: drag knobs (scroll steps,
+Z zoom the pixel view in/out · Tab expand/collapse rack · F1 dev panel (noclip, no damage, Hide HUD, the Signal Stages switch) · F2 hide / show the whole HUD · H toggle help · Esc pause / settings (music + synth volume, time + weather, depth lean) · rack: drag knobs (scroll steps,
 shift = fine), drag modules by their header, right-click stash/equip, shift+right-click
 discards from inventory · Run: R restart after death/finish, K kill room's enemies (debug) · City demo: M launch menu (city run + settings / lookbook rooms / training room), T / Y cycle time of day / weather ·
 ADSR demo: R reset dummies.
@@ -430,7 +443,7 @@ automatically). It prints a short summary and the path of the full log:
   (it prints a note); if you run Unity directly, judge by the results XML, not the exit code.
 - EditMode covers the model (tone, envelope runner, effects + order + LFOs, the Signal Stages rules (`SignalStageTests`), rack/inventory/knob
   windows, patch stats incl. the shape DPS-parity check, trace style, MIDI parsing + melody sequencer), the view convention, the
-  city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
+  depth lean (`DepthLeanTests`), the city (palette ramps + LUT, voxel grid, room map, mesher, every lookbook room's start / exit / spawns,
   the Room Editor's edit operations, the Room Kit import, the Wwise pitch curves (`WwiseTuningTests`)), the generator (`StretchGeneratorTests`: deterministic per
   seed, every flow / area / climb generates, every room and connector reachable on foot over many seeds, spawns on
   free floor, disabled types never appear; `RoomVariantTests`: a baked room comes back as a variant), and the enemy models (`ActorModelTests`: mesh winding, palette, every

@@ -24,6 +24,7 @@ Shader "SynthGame/ActorHidden"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CityLean.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _Color;
@@ -41,7 +42,7 @@ Shader "SynthGame/ActorHidden"
                 return lerp(_ProjectionParams.y, _ProjectionParams.z, raw);
             }
 
-            float4 vert(float4 positionOS : POSITION) : SV_POSITION { return TransformObjectToHClip(positionOS.xyz); }
+            float4 vert(float4 positionOS : POSITION) : SV_POSITION { return CityLeanClip(TransformObjectToWorld(positionOS.xyz)); }
 
             half4 frag(float4 positionCS : SV_POSITION) : SV_Target
             {

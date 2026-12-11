@@ -9,6 +9,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "CityLean.hlsl"
 
 #define CITY_MAX_LIGHTS 32
 // Palette indices used by overlays (moss ramp)
@@ -46,8 +47,10 @@ static const float CITY_BAYER[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15
 
 // Dither threshold for the pixel this fragment falls on. The pixel grid is anchored to the
 // world (the camera only moves in whole pixels), so the pattern doesn't crawl when scrolling.
+// Measured where the point is drawn (depth lean), so it stays on the screen's pixel grid.
 float CityBayer(float3 positionWS)
 {
+    positionWS = CityLean(positionWS);
     float scale = _CityPixelsPerMetre > 0.0 ? _CityPixelsPerMetre : 22.627417;
     float3 right = dot(_CityCamRight.xyz, _CityCamRight.xyz) > 0.5 ? _CityCamRight.xyz : float3(0.7071, 0.7071, 0);
     float3 up = dot(_CityCamUp.xyz, _CityCamUp.xyz) > 0.5 ? _CityCamUp.xyz : float3(-0.4243, 0.4243, -0.8);

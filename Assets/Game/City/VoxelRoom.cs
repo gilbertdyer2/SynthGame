@@ -298,7 +298,7 @@ public class VoxelRoom : MonoBehaviour
         colour.a = 1f;
         foreach (RoomLayout.Wire wire in layout.wires) {
             var line = Child("Wire", root).gameObject.AddComponent<LineRenderer>();
-            line.sharedMaterial = RuntimeArt.SpriteMaterial;
+            line.sharedMaterial = RuntimeArt.SceneryMaterial;
             line.useWorldSpace = false;
             line.widthMultiplier = 1.2f / PixelView.PixelsPerMetre;
             line.startColor = colour;

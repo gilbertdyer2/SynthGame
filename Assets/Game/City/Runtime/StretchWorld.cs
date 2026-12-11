@@ -381,7 +381,7 @@ public class StretchWorld : MonoBehaviour
         if (wireRoot == null) wireRoot = Child("Wires");
         var line = new GameObject("Wire").AddComponent<LineRenderer>();
         line.transform.SetParent(wireRoot, false);
-        line.sharedMaterial = RuntimeArt.SpriteMaterial;
+        line.sharedMaterial = RuntimeArt.SceneryMaterial;
         line.useWorldSpace = false;
         line.widthMultiplier = 1.2f / PixelView.PixelsPerMetre;
         Color colour = kit.ColorOf(1);

@@ -76,10 +76,14 @@ public static class View
     }
 
     // Screen position (e.g. the mouse) to the ground. Cameras that render the low-resolution
-    // pixel view convert through their PixelView, since their own pixels aren't screen pixels.
+    // pixel view convert through their PixelView, since their own pixels aren't screen pixels,
+    // and the point is taken back through the depth lean the pixel view draws with.
     public static Vector2 GroundPoint(Camera camera, Vector2 screenPosition, float height = 0f) {
         PixelView pixels = PixelView.For(camera);
-        return GroundPoint(pixels != null ? pixels.ScreenRay(screenPosition) : camera.ScreenPointToRay(screenPosition), height);
+        if (pixels == null)
+            return GroundPoint(camera.ScreenPointToRay(screenPosition), height);
+        Vector2 drawn = GroundPoint(pixels.ScreenRay(screenPosition), height);
+        return DepthLean.Remove(new Vector3(drawn.x, drawn.y, -height));
     }
 
     // Turns a transform into an upright frame: its local XY becomes a vertical plane facing the

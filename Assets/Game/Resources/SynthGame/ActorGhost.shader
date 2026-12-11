@@ -37,7 +37,7 @@ Shader "SynthGame/ActorGhost"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = CityLeanClip(o.positionWS);
                 return o;
             }
 

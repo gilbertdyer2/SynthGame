@@ -6,6 +6,7 @@ public static class RuntimeArt
     static Sprite circle;
     static Sprite square;
     static Material spriteMaterial;
+    static Material sceneryMaterial;
 
     // Soft-edged white disc, 1 world unit across
     public static Sprite Circle {
@@ -48,6 +49,20 @@ public static class RuntimeArt
             if (spriteMaterial == null)
                 spriteMaterial = new Material(Shader.Find("Sprites/Default"));
             return spriteMaterial;
+        }
+    }
+
+    // Like SpriteMaterial, but leans with the buildings (DepthLean): lines and meshes that hang
+    // off the scenery (wires, veils). Not for SpriteRenderers.
+    public static Material SceneryMaterial {
+        get {
+            if (sceneryMaterial == null) {
+                var shader = Resources.Load<Shader>("SynthGame/LeanSprite");
+                if (shader == null || !shader.isSupported)
+                    return SpriteMaterial;
+                sceneryMaterial = new Material(shader) { name = "Scenery (lean)", hideFlags = HideFlags.HideAndDontSave };
+            }
+            return sceneryMaterial;
         }
     }
 
