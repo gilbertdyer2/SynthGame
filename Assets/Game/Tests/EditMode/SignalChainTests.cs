@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-// Effects on hits and tone, the order they run in, and LFO modulation
+// Effects on hits and tone (at each end of their trade-off knob), the order they run in, and
+// modulation: LFOs, Envelopes, drift, the Mod Wheel and patch cables. Plus the sub-oscillator.
 public class SignalChainTests
 {
     SynthTuning tuning;
@@ -10,21 +11,29 @@ public class SignalChainTests
     [SetUp]
     public void SetUp() {
         tuning = ScriptableObject.CreateInstance<SynthTuning>();
-        // Knob values in these tests are absolute, so don't clamp them to rolled windows
+        // Notches in these tests are absolute, so open every knob's whole span
         RackLayout.DevFullRange = true;
+        RackModulator.Quantize = true;
     }
 
     [TearDown]
     public void TearDown() {
         RackLayout.DevFullRange = false;
+        RackModulator.Quantize = true;
         Object.DestroyImmediate(tuning);
     }
 
-    ModuleInstance Module(ModuleKind kind, params (string id, float value)[] knobs) {
-        ModuleDef def = tuning.GetModule(kind);
-        var module = ModuleInstance.Create(def);
-        foreach (var (id, value) in knobs)
-            module.knobs[def.IndexOf(id)].value = value;
+    const int Low = 0, Mid = 4, High = 8;
+
+    ModuleInstance Module(ModuleKind kind, int notch = Mid, Rarity rarity = Rarity.Common) {
+        var module = ModuleInstance.Create(tuning.GetModule(kind), rarity, tuning);
+        Knob knob = module.knobs[0];
+        knob.notch = notch;
+        // Slide the window so the notch is inside it (tests that keep windows on rely on this)
+        if (notch < knob.lo)
+            knob.lo = notch;
+        if (notch > knob.Hi)
+            knob.lo = notch - knob.width + 1;
         return module;
     }
 
@@ -49,25 +58,31 @@ public class SignalChainTests
         return total;
     }
 
-    [Test]
-    public void DelayEchoesFadeByFeedbackUntilTooQuiet() {
-        var hits = Hits(1f);
-        var delay = Module(ModuleKind.Delay, (KnobIds.Time, 0.2f), (KnobIds.Feedback, 0.5f), (KnobIds.Mix, 0.8f));
-        SignalChain.Process(hits, Chain(delay), tuning);
+    // ---------------------------------------------------------------- effects
 
-        // 0.8, 0.4, 0.2 (then 0.1 is below delayMinLevel)
-        Assert.That(hits.Count, Is.EqualTo(4));
-        for (int i = 1; i < hits.Count; i++) {
-            Assert.That(hits[i].isEcho, Is.True);
-            Assert.That(hits[i].level, Is.EqualTo(0.8f * Mathf.Pow(0.5f, i - 1)).Within(1e-5f));
-            Assert.That(hits[i].delay, Is.EqualTo(0.2f * i).Within(1e-5f));
+    [Test]
+    public void DelaysLowEndIsOneStrongEchoItsHighEndManyFaintOnes() {
+        var strong = Hits(1f);
+        var faint = Hits(1f);
+        SignalChain.Process(strong, Chain(Module(ModuleKind.Delay, Low)), tuning);
+        SignalChain.Process(faint, Chain(Module(ModuleKind.Delay, High)), tuning);
+
+        Assert.That(strong.Count, Is.EqualTo(2));
+        Assert.That(strong[1].isEcho, Is.True);
+        Assert.That(strong[1].level, Is.EqualTo(0.9f).Within(1e-4f));
+        Assert.That(faint.Count, Is.GreaterThanOrEqualTo(4));
+        for (int i = 2; i < faint.Count; i++) {
+            Assert.That(faint[i].level, Is.LessThan(faint[i - 1].level));
+            Assert.That(faint[i].delay, Is.GreaterThan(faint[i - 1].delay));
         }
+        // Neither end is simply stronger: total echo strength stays in the same ballpark
+        Assert.That(Total(faint) / Total(strong), Is.InRange(0.95f, 1.2f));
     }
 
     [Test]
     public void DistortionLiftsQuietHitsButNotFullOnes() {
         var hits = Hits(0.3f, 1f);
-        SignalChain.Process(hits, Chain(Module(ModuleKind.Distortion, (KnobIds.Mix, 1f))), tuning);
+        SignalChain.Process(hits, Chain(Module(ModuleKind.Distortion, High)), tuning);
         Assert.That(hits[0].level, Is.GreaterThan(0.3f));
         Assert.That(hits[1].level, Is.EqualTo(1f).Within(1e-5f));
     }
@@ -76,48 +91,66 @@ public class SignalChainTests
     public void DistortingAfterTheDelayLiftsTheEchoes() {
         var delayFirst = Hits(1f);
         var distortionFirst = Hits(1f);
-        SignalChain.Process(delayFirst, Chain(Module(ModuleKind.Delay), Module(ModuleKind.Distortion)), tuning);
-        SignalChain.Process(distortionFirst, Chain(Module(ModuleKind.Distortion), Module(ModuleKind.Delay)), tuning);
+        SignalChain.Process(delayFirst, Chain(Module(ModuleKind.Delay, High), Module(ModuleKind.Distortion, High)), tuning);
+        SignalChain.Process(distortionFirst, Chain(Module(ModuleKind.Distortion, High), Module(ModuleKind.Delay, High)), tuning);
         Assert.That(Total(delayFirst), Is.GreaterThan(Total(distortionFirst) * 1.15f));
     }
 
     [Test]
-    public void ChorusFansEachHitIntoQuieterVoices() {
-        var hits = Hits(1f);
-        var chorus = Module(ModuleKind.Chorus, (KnobIds.Voices, 3f), (KnobIds.Spread, 10f), (KnobIds.Mix, 0.5f));
-        SignalChain.Process(hits, Chain(chorus), tuning);
-
-        Assert.That(hits.Count, Is.EqualTo(3));
-        var angles = new List<float>();
-        foreach (var hit in hits) {
-            angles.Add(hit.angle);
-            Assert.That(hit.level, Is.LessThan(1f));
-        }
-        angles.Sort();
-        Assert.That(angles, Is.EqualTo(new[] { -10f, 0f, 10f }).Within(1e-4f));
-        Assert.That(Total(hits), Is.GreaterThan(10f), "a chorus adds a little total strength");
+    public void DriveTradesReachForHarshness() {
+        var light = PatchStats.Compute(new SynthPatch().WithModules(Module(ModuleKind.Distortion, Low)), tuning);
+        var heavy = PatchStats.Compute(new SynthPatch().WithModules(Module(ModuleKind.Distortion, High)), tuning);
+        Assert.That(heavy.Tone.harshness, Is.GreaterThan(light.Tone.harshness));
+        Assert.That(heavy.Tone.damageMultiplier, Is.GreaterThan(light.Tone.damageMultiplier));
+        Assert.That(heavy.Range, Is.LessThan(light.Range * 0.8f));
     }
 
     [Test]
-    public void CompressorBringsQuietHitsUpAndLeavesFullHitsAlone() {
-        var hits = Hits(0.2f, 1f);
-        SignalChain.Process(hits, Chain(Module(ModuleKind.Compressor, (KnobIds.Threshold, 0.4f), (KnobIds.Ratio, 6f))), tuning);
-        Assert.That(hits[0].level, Is.GreaterThan(0.2f));
-        Assert.That(hits[1].level, Is.EqualTo(1f).Within(1e-5f));
+    public void ChorusTightEndIsANarrowPairTheWideEndASpray() {
+        var tight = Hits(1f);
+        var wide = Hits(1f);
+        SignalChain.Process(tight, Chain(Module(ModuleKind.Chorus, Low)), tuning);
+        SignalChain.Process(wide, Chain(Module(ModuleKind.Chorus, High)), tuning);
+
+        Assert.That(tight.Count, Is.EqualTo(2));
+        Assert.That(wide.Count, Is.EqualTo(4));
+        float tightSpan = Mathf.Abs(tight[1].angle - tight[0].angle);
+        float wideSpan = 0f;
+        foreach (var hit in wide)
+            wideSpan = Mathf.Max(wideSpan, Mathf.Abs(hit.angle));
+        Assert.That(tightSpan, Is.LessThan(8f));
+        Assert.That(wideSpan, Is.GreaterThan(30f));
+        Assert.That(wide[0].level, Is.LessThan(tight[0].level), "wide voices are weaker each");
+        Assert.That(Total(tight), Is.GreaterThan(10f), "a chorus adds a little total strength");
     }
 
     [Test]
-    public void ReverbMovesAShareOfEachHitIntoAPool() {
-        var hits = Hits(1f);
-        SignalChain.Process(hits, Chain(Module(ModuleKind.Reverb, (KnobIds.Size, 2f), (KnobIds.Mix, 0.4f))), tuning);
-        Assert.That(hits[0].zoneShare, Is.EqualTo(0.4f).Within(1e-5f));
-        Assert.That(hits[0].zoneRadius, Is.EqualTo(2f));
+    public void CompressorPullsEveryHitTowardOneLevel() {
+        var light = Hits(0.2f, 1f);
+        var heavy = Hits(0.2f, 1f);
+        SignalChain.Process(light, Chain(Module(ModuleKind.Compressor, Low)), tuning);
+        SignalChain.Process(heavy, Chain(Module(ModuleKind.Compressor, High)), tuning);
+        Assert.That(heavy[0].level, Is.GreaterThan(light[0].level));
+        Assert.That(heavy[0].level, Is.GreaterThan(0.6f), "quiet hits come right up");
+        Assert.That(light[1].level, Is.GreaterThan(heavy[1].level), "full hits lose a little, more when squashed hard");
+        Assert.That(heavy[1].level - heavy[0].level, Is.LessThan(0.1f));
+    }
+
+    [Test]
+    public void ReverbMovesMoreIntoABiggerPoolTowardItsHighEnd() {
+        var small = Hits(1f);
+        var big = Hits(1f);
+        SignalChain.Process(small, Chain(Module(ModuleKind.Reverb, Low)), tuning);
+        SignalChain.Process(big, Chain(Module(ModuleKind.Reverb, High)), tuning);
+        Assert.That(small[0].zoneShare, Is.EqualTo(0.1f).Within(1e-4f));
+        Assert.That(big[0].zoneShare, Is.EqualTo(0.6f).Within(1e-4f));
+        Assert.That(big[0].zoneRadius, Is.GreaterThan(small[0].zoneRadius));
     }
 
     [Test]
     public void FilteringAfterDistortionTamesItFilteringBeforeDoesNot() {
-        var dist = Module(ModuleKind.Distortion, (KnobIds.Drive, 6f), (KnobIds.Mix, 1f));
-        var filter = Module(ModuleKind.Filter, (KnobIds.Cutoff, 0.2f));
+        var dist = Module(ModuleKind.Distortion, High);
+        var filter = Module(ModuleKind.Filter, High);
         var distThenFilter = new SynthPatch { waveform = Waveform.Square }.WithModules(dist.Clone(), filter.Clone());
         var filterThenDist = new SynthPatch { waveform = Waveform.Square }.WithModules(filter.Clone(), dist.Clone());
 
@@ -127,63 +160,236 @@ public class SignalChainTests
     }
 
     [Test]
-    public void ResonanceAddsCritChance() {
-        var plain = PatchStats.Compute(new SynthPatch().WithModules(Module(ModuleKind.Filter, (KnobIds.Cutoff, 1f), (KnobIds.Resonance, 0f))), tuning);
-        var resonant = PatchStats.Compute(new SynthPatch().WithModules(Module(ModuleKind.Filter, (KnobIds.Cutoff, 1f), (KnobIds.Resonance, 1f))), tuning);
-        Assert.That(resonant.Tone.critChance - plain.Tone.critChance, Is.EqualTo(tuning.filterResonanceCrit).Within(1e-5f));
+    public void AnOpenFilterAddsCritsAClosedOneAddsReach() {
+        var open = PatchStats.Compute(new SynthPatch { waveform = Waveform.Saw }.WithModules(Module(ModuleKind.Filter, Low)), tuning);
+        var closed = PatchStats.Compute(new SynthPatch { waveform = Waveform.Saw }.WithModules(Module(ModuleKind.Filter, High)), tuning);
+        Assert.That(open.Tone.damageMultiplier, Is.GreaterThan(closed.Tone.damageMultiplier), "open keeps the bite");
+        Assert.That(closed.Range, Is.GreaterThan(open.Range * 1.2f));
+        float resonanceCrit = tuning.filterResonanceCrit * tuning.GetModule(ModuleKind.Filter).Param(KnobIds.Resonance).low;
+        Assert.That(open.Tone.critChance, Is.EqualTo(tuning.pureCritChance * (1f - open.Tone.harshness) + resonanceCrit).Within(1e-4f));
+    }
+
+    // ---------------------------------------------------------------- LFOs
+
+    [Test]
+    public void LfoSweepsTheNextDevicesKnobInsideItsWindowInWholeNotches() {
+        RackLayout.DevFullRange = false;
+        var lfo = Module(ModuleKind.Lfo, Mid);
+        var layout = Chain(lfo, Module(ModuleKind.Filter));
+        var modulator = new RackModulator(layout, new SynthPatch(), tuning);
+        DeviceSlot filter = layout.devices[2];
+        Vector2Int window = filter.Window(0);
+
+        float min = float.MaxValue, max = float.MinValue;
+        for (int i = 0; i < 120; i++) {
+            modulator.Tick(1f / 60f, default);
+            float notch = filter.liveNotch[0];
+            Assert.That(notch, Is.InRange(window.x, window.y));
+            Assert.That(notch, Is.EqualTo(Mathf.Round(notch)), "whole notches");
+            min = Mathf.Min(min, notch);
+            max = Mathf.Max(max, notch);
+        }
+        Assert.That(max - min, Is.GreaterThanOrEqualTo(window.y - window.x - 1));
+        Assert.That(filter.BaseNotch(0), Is.EqualTo(filter.knobs[0].notch), "the set notch itself doesn't move");
     }
 
     [Test]
-    public void LfoSweepsTheNextDevicesKnobInsideItsWindow() {
+    public void RarerModulatorsReachPastTheirTargetsWindow() {
         RackLayout.DevFullRange = false;
-        var lfo = Module(ModuleKind.Lfo, (KnobIds.Rate, 2f), (KnobIds.Depth, 1f));
-        var layout = Chain(lfo, Module(ModuleKind.Filter));
-        var modulator = new RackModulator(layout);
-        DeviceSlot filter = layout.devices[2];
-        Vector2 window = filter.Range(0);
-
-        float min = float.MaxValue, max = float.MinValue;
-        for (int i = 0; i < 60; i++) {
-            modulator.Tick(1f / 60f);
-            float cutoff = filter.live[0];
-            Assert.That(cutoff, Is.InRange(window.x - 1e-4f, window.y + 1e-4f));
-            min = Mathf.Min(min, cutoff);
-            max = Mathf.Max(max, cutoff);
+        float Peak(Rarity rarity) {
+            // Slow end: full depth
+            var layout = Chain(Module(ModuleKind.Lfo, Low, rarity), Module(ModuleKind.Filter));
+            var modulator = new RackModulator(layout, new SynthPatch(), tuning);
+            float max = 0f;
+            for (int i = 0; i < 120; i++) {
+                modulator.Tick(1f / 60f, default);
+                max = Mathf.Max(max, layout.devices[2].liveNotch[0]);
+            }
+            return max;
         }
-        Assert.That(max - min, Is.GreaterThan((window.y - window.x) * 0.6f));
-        Assert.That(filter.Base(0), Is.EqualTo(filter.knobs[0].value).Within(1e-5f), "the set value itself doesn't move");
+        Assert.That(Peak(Rarity.Epic), Is.EqualTo(Peak(Rarity.Common) + 1f));
     }
 
     [Test]
     public void LfoInFrontOfTheSynthModulatesTheChosenSynthKnob() {
-        var lfo = Module(ModuleKind.Lfo, (KnobIds.Rate, 3f), (KnobIds.Depth, 1f));
+        var lfo = Module(ModuleKind.Lfo, High);
         lfo.lfoTarget = KnobIds.Octave;
         var patch = new SynthPatch();
         patch.rack.Insert(lfo, 0);
         var layout = Layout(patch);
         Assert.That(layout.SynthIndex, Is.EqualTo(1));
 
-        var modulator = new RackModulator(layout);
-        float basePitch = SynthKnobs.DefaultPitchHz * SynthKnobs.OctaveFactor(layout.Synth.Base(layout.Synth.IndexOf(KnobIds.Octave)));
-        modulator.Tick(0.08f);
+        var modulator = new RackModulator(layout, patch, tuning);
+        float basePitch = PatchStats.Compute(patch, tuning, layout).Voice.pitchHz;
+        modulator.Tick(0.06f, default);
         var stats = PatchStats.Compute(patch, tuning, layout);
         Assert.That(stats.Voice.pitchHz, Is.Not.EqualTo(basePitch).Within(1f));
     }
 
     [Test]
     public void AnLfoCanModulateAnotherLfo() {
-        var first = Module(ModuleKind.Lfo, (KnobIds.Rate, 1f), (KnobIds.Depth, 1f));
-        first.lfoTarget = KnobIds.Rate;
-        var second = Module(ModuleKind.Lfo, (KnobIds.Rate, 2f), (KnobIds.Depth, 1f));
+        var first = Module(ModuleKind.Lfo, High);
+        var second = Module(ModuleKind.Lfo, Mid);
         var layout = Chain(first, second, Module(ModuleKind.Filter));
-        var modulator = new RackModulator(layout);
-        modulator.Tick(0.2f);
-        Assert.That(layout.devices[2].live[0], Is.Not.EqualTo(2f).Within(0.01f));
+        var modulator = new RackModulator(layout, new SynthPatch(), tuning);
+        modulator.Tick(0.06f, default);
+        Assert.That(layout.devices[2].liveNotch[0], Is.Not.EqualTo(Mid));
     }
 
     [Test]
-    public void AnLfoWithNothingAfterItDoesNothing() {
+    public void AModulatorWithNothingAfterItDoesNothing() {
         var layout = Chain(Module(ModuleKind.Lfo));
-        Assert.That(layout.HasModulation, Is.False);
+        Assert.That(new RackModulator(layout, new SynthPatch(), tuning).Active, Is.False);
+    }
+
+    [Test]
+    public void APatchCableDrivesTheDeviceAfterTheTargetToo() {
+        var lfo = Module(ModuleKind.Lfo, High);
+        lfo.cable = true;
+        var layout = Chain(lfo, Module(ModuleKind.Delay), Module(ModuleKind.Reverb));
+        var modulator = new RackModulator(layout, new SynthPatch(), tuning);
+        modulator.Tick(0.06f, default);
+        Assert.That(layout.devices[2].liveNotch[0], Is.Not.EqualTo(Mid));
+        Assert.That(layout.devices[3].liveNotch[0], Is.EqualTo(layout.devices[2].liveNotch[0]));
+    }
+
+    // ---------------------------------------------------------------- envelopes
+
+    [Test]
+    public void ASnapEnvelopeJumpsAtTheNoteAndFallsBack() {
+        var layout = Chain(Module(ModuleKind.Envelope, Low), Module(ModuleKind.Delay));
+        var modulator = new RackModulator(layout, new SynthPatch(), tuning);
+        DeviceSlot delay = layout.devices[2];
+
+        modulator.Tick(0.02f, new ModInputs { gate = true, noteStarted = true });
+        modulator.Tick(0.02f, new ModInputs { gate = true });
+        Assert.That(delay.liveNotch[0], Is.EqualTo(High), "pushed to the top at the note's start");
+        for (int i = 0; i < 30; i++)
+            modulator.Tick(1f / 60f, new ModInputs { gate = true });
+        Assert.That(delay.liveNotch[0], Is.EqualTo(Mid), "falls back while the note is still held");
+    }
+
+    [Test]
+    public void ASwellEnvelopeBuildsWhileHeldAndAnInvertedOnePushesDown() {
+        var up = Chain(Module(ModuleKind.Envelope, High), Module(ModuleKind.Delay));
+        var inverted = Module(ModuleKind.Envelope, High);
+        inverted.invert = true;
+        var down = Chain(inverted, Module(ModuleKind.Delay));
+        var a = new RackModulator(up, new SynthPatch(), tuning);
+        var b = new RackModulator(down, new SynthPatch(), tuning);
+
+        a.Tick(0.1f, new ModInputs { gate = true, noteStarted = true });
+        b.Tick(0.1f, new ModInputs { gate = true, noteStarted = true });
+        float early = up.devices[2].liveNotch[0];
+        for (int i = 0; i < 90; i++) {
+            a.Tick(1f / 60f, new ModInputs { gate = true });
+            b.Tick(1f / 60f, new ModInputs { gate = true });
+        }
+        Assert.That(early, Is.LessThan(High));
+        Assert.That(up.devices[2].liveNotch[0], Is.EqualTo(High));
+        Assert.That(down.devices[2].liveNotch[0], Is.EqualTo(Low));
+    }
+
+    // ---------------------------------------------------------------- mod wheel
+
+    [Test]
+    public void TheWheelsLfoOnlyMovesItsKnobWhileRmbIsHeld() {
+        var delay = Module(ModuleKind.Delay);
+        var patch = new SynthPatch().WithModules(delay);
+        patch.wheel = Module(ModuleKind.Lfo, High);
+        ModWheel.AimAtModule(patch, delay);
+        var layout = Layout(patch);
+        var modulator = new RackModulator(layout, patch, tuning);
+        Assert.That(modulator.Active, Is.True);
+
+        for (int i = 0; i < 30; i++)
+            modulator.Tick(1f / 60f, new ModInputs { wheel = false });
+        Assert.That(layout.devices[1].liveNotch[0], Is.EqualTo(Mid));
+
+        bool moved = false;
+        for (int i = 0; i < 30; i++) {
+            modulator.Tick(1f / 60f, new ModInputs { wheel = true });
+            moved |= layout.devices[1].liveNotch[0] != Mid;
+        }
+        Assert.That(moved, Is.True);
+        modulator.Tick(1f / 60f, new ModInputs { wheel = false });
+        Assert.That(layout.devices[1].liveNotch[0], Is.EqualTo(Mid), "letting go drops it at once");
+    }
+
+    [Test]
+    public void AnEnvelopeInTheWheelPlaysOnRmbAndReleasesAfter() {
+        var patch = new SynthPatch().WithWheel(Module(ModuleKind.Envelope, Low), KnobIds.Detune);
+        var layout = Layout(patch);
+        var modulator = new RackModulator(layout, patch, tuning);
+        int detune = layout.Synth.IndexOf(KnobIds.Detune);
+        float rest = layout.Synth.liveNotch[detune];
+
+        modulator.Tick(0.05f, new ModInputs { wheel = true });
+        Assert.That(layout.Synth.liveNotch[detune], Is.GreaterThan(rest));
+        modulator.Tick(0.02f, new ModInputs { wheel = false });
+        Assert.That(layout.Synth.liveNotch[detune], Is.GreaterThan(rest), "the release carries on after letting go");
+        for (int i = 0; i < 60; i++)
+            modulator.Tick(1f / 60f, new ModInputs { wheel = false });
+        Assert.That(layout.Synth.liveNotch[detune], Is.EqualTo(rest));
+    }
+
+    // ---------------------------------------------------------------- drift
+
+    [Test]
+    public void ADriftingSynthVisitsANotchPastItsWindowBothWays() {
+        RackLayout.DevFullRange = false;
+        var patch = new SynthPatch { shape = EnvelopeShapeKind.Pad };
+        patch.synth.drift = new SynthDrift { on = true, knob = KnobIds.Sustain, wave = 0, rate = 1f };
+        var layout = Layout(patch);
+        var modulator = new RackModulator(layout, patch, tuning);
+        int sustain = layout.Synth.IndexOf(KnobIds.Sustain);
+        Vector2Int window = layout.Synth.Window(sustain);
+
+        float min = float.MaxValue, max = float.MinValue;
+        for (int i = 0; i < 120; i++) {
+            modulator.Tick(1f / 60f, default);
+            min = Mathf.Min(min, layout.Synth.liveNotch[sustain]);
+            max = Mathf.Max(max, layout.Synth.liveNotch[sustain]);
+        }
+        Assert.That(min, Is.EqualTo(window.x - 1));
+        Assert.That(max, Is.EqualTo(window.y + 1));
+    }
+
+    [Test]
+    public void KeySyncedDriftPeaksWhenTheNotesAttackEnds() {
+        RackLayout.DevFullRange = false;
+        var patch = new SynthPatch { shape = EnvelopeShapeKind.Swell };
+        patch.synth.drift = new SynthDrift { on = true, knob = KnobIds.Release, wave = 0, rate = 0.5f, keySync = true };
+        var layout = Layout(patch);
+        var modulator = new RackModulator(layout, patch, tuning);
+        int release = layout.Synth.IndexOf(KnobIds.Release);
+        float attack = 0.8f;
+
+        modulator.Tick(0f, new ModInputs { noteStarted = true, noteAttack = attack });
+        for (float t = 0f; t < attack - 1e-4f; t += 0.1f)
+            modulator.Tick(0.1f, default);
+        Assert.That(layout.Synth.liveNotch[release], Is.EqualTo(layout.Synth.Window(release).y + 1));
+    }
+
+    // ---------------------------------------------------------------- sub-oscillator
+
+    [Test]
+    public void TheSubOscillatorOnlyRunsThroughTheFirstEffect() {
+        var layout = Chain(Module(ModuleKind.Chorus, High), Module(ModuleKind.Delay, High));
+        var sub = new List<HitSpec> { new HitSpec { damageAtFullLevel = 10f, level = 0.35f, isSub = true } };
+        SignalChain.ProcessFirst(sub, layout, tuning);
+        Assert.That(sub.Count, Is.EqualTo(4), "fanned by the chorus");
+        Assert.That(sub.TrueForAll(h => !h.isEcho), Is.True, "but not echoed by the delay after it");
+    }
+
+    [Test]
+    public void TheSubOscillatorAddsDamageAndStopsBeforeAHeldNotesRelease() {
+        var patch = new SynthPatch { shape = EnvelopeShapeKind.Pad };
+        float without = DpsEstimator.Estimate(PatchStats.Compute(patch, tuning), tuning);
+        patch.subOsc = true;
+        float with = DpsEstimator.Estimate(PatchStats.Compute(patch, tuning), tuning);
+        Assert.That(with, Is.InRange(without * 1.1f, without * (1.01f + tuning.subLevel)));
+        Assert.That(DpsEstimator.SubPlays(new EnvelopeEvent { type = EnvelopeEventType.Stream }, EnvelopeStage.Release), Is.False);
+        Assert.That(DpsEstimator.SubPlays(new EnvelopeEvent { type = EnvelopeEventType.Burst }, EnvelopeStage.Release), Is.True);
     }
 }

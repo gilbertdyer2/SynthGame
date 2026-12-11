@@ -27,6 +27,8 @@ public class StomperEnemy : Enemy
     [SerializeField] float blastMinDistance = 3.5f;
     [SerializeField] float blastDamage = 24f;
     [SerializeField] float blastCooldown = 9f;
+    [Tooltip("Seconds from starting the bow to the blast; the rig's timeline is stretched to fit")]
+    [SerializeField] float blastWindup = SousaphoneRig.BlastFire;
     [SerializeField] float blastRecoil = 3.5f;
     [Tooltip("A player who stands still this long invites a blast")]
     [SerializeField] float playerStillTime = 1.5f;
@@ -179,7 +181,9 @@ public class StomperEnemy : Enemy
     }
 
     void Blast() {
-        float u = stateTime;
+        // Rig time: the wind-up is retimed, the stand-up afterwards plays as drawn
+        float windup = Mathf.Max(0.1f, blastWindup);
+        float u = stateTime < windup ? stateTime / windup * SousaphoneRig.BlastFire : SousaphoneRig.BlastFire + (stateTime - windup);
         if (!fired)
             Stop();
         if (u < BlastAimTime)

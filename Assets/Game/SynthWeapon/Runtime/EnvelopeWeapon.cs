@@ -4,8 +4,10 @@ using UnityEngine;
 
 // The synth weapon: the attack button is a key. Press/hold/release play the patch's
 // envelope, the envelope's events become hits, the rack's effects reshape them, and the
-// patch's tone decides how hard and how far they land. LFOs in the rack move knobs every
-// frame, so stats are re-derived each frame while any LFO has a target.
+// patch's tone decides how hard and how far they land. Modulators (LFOs, Envelopes, a synth's
+// drift, the Mod Wheel on RMB) move knobs every frame, so stats are re-derived each frame
+// while any of them has a target. With the sub-oscillator (boss reward) every note also fires
+// a weaker, heavier sub shot that only the first effect touches.
 // With `signalStages` on, the rack is read by the Signal Stages rules instead (StageProgram,
 // run in the world by SignalStageRunner): up to stageSlots modules, and each played note
 // becomes a signal that spawns pools, echoes and notes in stages.
@@ -19,8 +21,10 @@ public class EnvelopeWeapon : MonoBehaviour
     [Tooltip("Where notes spawn from; defaults to this transform")]
     [SerializeField] Transform muzzle;
     [SerializeField] float muzzleOffset = 0.6f;
-    [Tooltip("Meta-progression unlock: lets the Special button drive the patch's mod slot")]
+    [Tooltip("The Mod Wheel (RMB) is available")]
     [SerializeField] bool modSlotUnlocked = true;
+    [Tooltip("Start with an LFO in the Mod Wheel aimed at the synth's detune (the default character)")]
+    [SerializeField] bool starterWheel = true;
     [Tooltip("Give big hits (bursts, charged shots) their own flying voice")]
     [SerializeField] bool projectileVoices = true;
     [Tooltip("Prototype: start with one Common copy of these modules in the inventory")]
@@ -39,11 +43,12 @@ public class EnvelopeWeapon : MonoBehaviour
     readonly List<EnvelopeEvent> events = new List<EnvelopeEvent>();
     readonly List<HitSpec> hits = new List<HitSpec>();
     readonly List<PendingHit> pending = new List<PendingHit>();
+    readonly List<HitSpec> subHits = new List<HitSpec>();
     SynthVoice voice;
     Vector2 aim = Vector2.right;
-    float modClock;
     EnvelopeShapeKind builtShape;
     int notesStarted;
+    int notesSeenByModulators;
     float melodyHz;
 
     // Input, set every frame by SynthPlayerInput (or by tests)
@@ -78,7 +83,8 @@ public class EnvelopeWeapon : MonoBehaviour
     }
     // The melody note being played (0 when no music is driving the pitch)
     public float MelodyHz => melodyHz;
-    public bool ModActive => modSlotUnlocked && SpecialHeld && patch.modSlot != ModTarget.None;
+    // RMB is bringing the Mod Wheel in
+    public bool WheelActive => modSlotUnlocked && SpecialHeld && patch.HasWheel;
     public SignalStageRunner Stages { get; private set; }
     public bool SignalStages {
         get => signalStages;
@@ -94,14 +100,31 @@ public class EnvelopeWeapon : MonoBehaviour
     public event Action<PatchStats> PatchChanged;
     public event Action<HitSpec, NoteProjectile> Fired;
 
+    // Balance overrides are written into the tuning. In the editor that must not be the asset
+    // itself (changes to an asset outlive play mode), so the weapon plays from a copy of it.
+    void AdoptTuning() {
+#if UNITY_EDITOR
+        if (Application.isPlaying && tuning != null && UnityEditor.EditorUtility.IsPersistent(tuning)) {
+            string assetName = tuning.name;
+            tuning = Instantiate(tuning);
+            tuning.name = assetName;
+            tuning.hideFlags = HideFlags.DontSave;
+        }
+#endif
+        BalanceTuning.Apply(Tuning);
+    }
+
     void Awake() {
+        AdoptTuning();
         voice = GetComponent<SynthVoice>();
         if (inventory == null || inventory.slots == null || inventory.slots.Length == 0)
             inventory = new ModuleInventory();
         if (inventory.Count == 0 && starterModules != null) {
             foreach (var kind in starterModules)
-                inventory.Add(ModuleInstance.Create(Tuning.GetModule(kind)));
+                inventory.Add(ModuleInstance.Create(Tuning.GetModule(kind), Rarity.Common, Tuning));
         }
+        if (starterWheel && !patch.HasWheel)
+            patch.WithWheel(ModuleInstance.Create(Tuning.GetModule(ModuleKind.Lfo), Rarity.Common, Tuning), KnobIds.Detune);
         Rebuild();
     }
 
@@ -113,6 +136,7 @@ public class EnvelopeWeapon : MonoBehaviour
 
     public void SetTuning(SynthTuning newTuning) {
         tuning = newTuning;
+        AdoptTuning();
         Rebuild();
     }
 
@@ -138,7 +162,7 @@ public class EnvelopeWeapon : MonoBehaviour
 
         Layout = RackLayout.Build(patch, Tuning);
         Layout.StageRules = signalStages;
-        Modulator = new RackModulator(Layout);
+        Modulator = new RackModulator(Layout, patch, Tuning);
         if (signalStages && Stages == null) {
             Stages = GetComponent<SignalStageRunner>();
             if (Stages == null)
@@ -163,16 +187,18 @@ public class EnvelopeWeapon : MonoBehaviour
         PatchChanged?.Invoke(Stats);
     }
 
-    // The stage rules hold more modules; going back to the classic rack stashes the extras
+    // The rack's size follows the rules: 3 (+ the extra-slot reward) classic, stageSlots under the
+    // stage rules. Modules past it go to the case.
     void FitRack() {
         Rack rack = patch.rack;
-        rack.capacity = signalStages ? Mathf.Max(Rack.MaxModules, Tuning.stageSlots) : Rack.MaxModules;
+        int classic = Mathf.Clamp(Rack.DefaultCapacity + patch.extraSlots, 1, Rack.ClassicMaxCapacity);
+        rack.capacity = signalStages ? Mathf.Clamp(Mathf.Max(classic, Tuning.stageSlots), 1, Rack.MaxCapacity) : classic;
         while (rack.modules.Count > rack.capacity) {
             ModuleInstance extra = rack.RemoveAt(rack.DeviceCount - 1);
             if (extra == null)
                 break;
             if (!inventory.Add(extra))
-                Debug.LogWarning("EnvelopeWeapon: inventory full, dropped " + extra.kind + " leaving the stage rules");
+                Debug.LogWarning("EnvelopeWeapon: the case is full, dropped " + extra.kind + " leaving the stage rules");
         }
     }
 
@@ -183,7 +209,12 @@ public class EnvelopeWeapon : MonoBehaviour
 
     void Update() {
         if (Modulator.Active) {
-            Modulator.Tick(Time.deltaTime);
+            // Envelopes restart on the note the runner started last frame
+            bool noteStarted = Runner.NoteCount != notesSeenByModulators;
+            notesSeenByModulators = Runner.NoteCount;
+            Modulator.Tick(Time.deltaTime, new ModInputs {
+                gate = Gate, noteStarted = noteStarted, wheel = WheelActive, noteAttack = Runner.Params.attack,
+            });
             Recompute();
         }
 
@@ -202,6 +233,15 @@ public class EnvelopeWeapon : MonoBehaviour
                 hits.Add(new HitSpec { source = e.type, damageAtFullLevel = e.damageAtFullLevel, level = e.level });
             }
             SignalChain.Process(hits, Layout, Tuning);
+            if (patch.subOsc) {
+                subHits.Clear();
+                foreach (var e in events) {
+                    if (DpsEstimator.SubPlays(e, Runner.Stage))
+                        subHits.Add(DpsEstimator.SubHit(e, Tuning));
+                }
+                SignalChain.ProcessFirst(subHits, Layout, Tuning);
+                hits.AddRange(subHits);
+            }
 
             foreach (var hit in hits) {
                 if (hit.delay <= 0f)
@@ -222,13 +262,13 @@ public class EnvelopeWeapon : MonoBehaviour
             }
         }
 
-        modClock = ModActive ? modClock + Time.deltaTime : 0f;
         if (voice != null)
-            voice.Follow(Runner.Stage, Runner.Level, sounding, VibratoCents());
+            voice.Follow(Runner.Stage, Runner.Level, sounding, 0f);
     }
 
-    // Each new note takes the next note of the music's melody (see MelodySequencer); a held
-    // note follows the melody when it moves on. Without music the patch's own pitch plays.
+    // Each new note takes the next note of the music's melody (see MelodySequencer), stepping
+    // backwards through a chord while RMB is held; a held note follows the melody when it moves
+    // on. Without music the patch's own pitch plays.
     void FollowMelody() {
         MusicConductor music = MusicConductor.Active;
         bool newNote = Runner.NoteCount != notesStarted;
@@ -242,14 +282,11 @@ public class EnvelopeWeapon : MonoBehaviour
         bool held = Tuning.heldNotesFollowMelody && Gate && !Runner.Params.IsOneShot
                  && Runner.Stage != EnvelopeStage.Idle && Runner.Stage != EnvelopeStage.Release;
         if (newNote || (held && music.MelodyMoved(lookahead)))
-            melodyHz = music.NextNote(lookahead).Hz;
+            melodyHz = music.NextNote(lookahead, ArpeggioReversed).Hz;
     }
 
-    float VibratoCents() {
-        if (!ModActive || patch.modSlot != ModTarget.Vibrato)
-            return 0f;
-        return Mathf.Sin(modClock * Tuning.vibratoFrequency * 2f * Mathf.PI) * Tuning.vibratoCents;
-    }
+    // Holding RMB while you play runs the melody's chords the other way (top note down)
+    public bool ArpeggioReversed => SpecialHeld && Tuning.specialReversesArpeggio;
 
     void Fire(HitSpec hit, Vector2 aimDirection, VoiceSettings sounding) {
         ToneStats tone = Stats.Tone;
@@ -262,36 +299,43 @@ public class EnvelopeWeapon : MonoBehaviour
                           : 1f;
         float radius = Mathf.Lerp(0.12f, 0.22f, tone.harshness) * sourceScale * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(hit.level))
                      * Stats.ProjectileRadiusScale;
+        float speed = Stats.ProjectileSpeed;
+        float range = Stats.Range;
+        if (hit.isSub) {
+            // Felt more than heard: a fat, slow, short pulse under the note
+            radius *= Tuning.subRadiusScale;
+            speed *= Tuning.subSpeedScale;
+            range *= Tuning.subRangeScale;
+        }
 
         Color color = WaveformInfo.DisplayColor(patch.waveform);
         if (patch.layerHasOwnWaveform)
             color = Color.Lerp(color, WaveformInfo.DisplayColor(patch.layerWaveform), 0.35f);
         if (hit.isEcho || hit.isSplit)
             color.a = 0.6f;
+        if (hit.isSub)
+            color = Color.Lerp(color, new Color(0.1f, 0.12f, 0.2f), 0.45f);
 
         float zoneShare = Mathf.Clamp01(hit.zoneShare);
         float poolDamage = damage * zoneShare * Tuning.reverbPoolEfficiency;
         Vector2 direction = Rotate(aimDirection, hit.angle);
 
-        bool vibrato = ModActive && patch.modSlot == ModTarget.Vibrato;
         var settings = new NoteProjectile.Settings {
             damage = damage * (1f - zoneShare),
             critChance = tone.critChance,
             critMultiplier = Tuning.critMultiplier,
             pierce = tone.pierce,
-            speed = Stats.ProjectileSpeed,
-            range = Stats.Range,
+            speed = speed,
+            range = range,
             radius = radius,
-            wobbleAmplitude = vibrato ? Tuning.vibratoAmplitude : 0f,
-            wobbleFrequency = Tuning.vibratoFrequency,
             level = hit.level,
             isEcho = hit.isEcho,
             color = color,
             trace = TraceStyle.From(Stats, sounding),
             owner = gameObject,
             voice = sounding,
-            playVoice = projectileVoices && !hit.isEcho && !hit.isSplit && hit.source != EnvelopeEventType.Stream,
-            impactSound = !hit.isSplit,
+            playVoice = projectileVoices && !hit.isEcho && !hit.isSplit && !hit.isSub && hit.source != EnvelopeEventType.Stream,
+            impactSound = !hit.isSplit && !hit.isSub,
             poolDamage = poolDamage,
             poolRadius = hit.zoneRadius,
             poolSeconds = hit.zoneRadius * Tuning.reverbPoolSecondsPerMetre,

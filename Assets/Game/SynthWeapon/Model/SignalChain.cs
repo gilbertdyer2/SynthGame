@@ -16,6 +16,8 @@ public struct HitSpec
     // Share of the damage that goes into a lingering pool where the note lands (Reverb)
     public float zoneShare;
     public float zoneRadius;
+    // Sub-oscillator shot (boss reward): weaker, heavier, short reach
+    public bool isSub;
 
     public float Damage => damageAtFullLevel * level;
 }
@@ -25,6 +27,8 @@ public struct ToneState
 {
     public float harshness;
     public float critBonus;
+    // Range multiplier from effects (Distortion shortens, a closed Filter lengthens)
+    public float rangeScale;
 }
 
 // Runs hits and tone through the rack's devices after the synth, in order
@@ -37,6 +41,13 @@ public static class SignalChain
             if (slot.IsEffect)
                 RackEffects.ProcessHits(hits, slot, tuning);
         }
+    }
+
+    // The sub-oscillator's shots only go through the first effect after the synth
+    public static void ProcessFirst(List<HitSpec> hits, RackLayout layout, SynthTuning tuning) {
+        DeviceSlot first = layout?.FirstEffect;
+        if (first != null)
+            RackEffects.ProcessHits(hits, first, tuning);
     }
 
     public static ToneState ProcessTone(ToneState tone, RackLayout layout, SynthTuning tuning) {

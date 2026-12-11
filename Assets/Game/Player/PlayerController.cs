@@ -20,8 +20,12 @@ public class PlayerController : MonoBehaviour
     [SerializeField] KeyCode altDashKey = KeyCode.LeftShift;
     [SerializeField] float dashDistance = 4f;
     [SerializeField] float dashDuration = 0.18f;
-    [Tooltip("Starts when the dash ends")]
-    [SerializeField] float dashCooldown = 0.35f;
+    [Tooltip("Dashes held in reserve; each dash spends one")]
+    [SerializeField] int dashCharges = 3;
+    [Tooltip("Seconds to refill one charge. Charges refill one after another, also while moving, but not during a dash")]
+    [SerializeField] float dashRecharge = 1f;
+    [Tooltip("Shortest gap between the end of one dash and the next, so a chain of dashes still reads as separate dashes")]
+    [SerializeField] float dashGap = 0.06f;
     [Tooltip("A press this long before the dash is ready still triggers it")]
     [SerializeField] float dashBuffer = 0.12f;
     [Tooltip("I-frames continue this long after the dash ends")]
@@ -57,7 +61,9 @@ public class PlayerController : MonoBehaviour
     Vector2 facing = Vector2.right;
     Vector2 dashDirection;
     float dashElapsed;
-    float cooldownLeft;
+    float gapLeft;
+    // Charges in reserve, counted in fractions as the next one refills
+    float dashStamina;
     float bufferedDash;
     float graceLeft;
     float ghostTimer;
@@ -83,7 +89,10 @@ public class PlayerController : MonoBehaviour
     // Walking speed multiplier while noclipping
     public float NoclipSpeed { get; set; } = 2f;
     bool noclip, hitboxWasTrigger;
-    public float DashCooldown01 => IsDashing ? 0f : 1f - Mathf.Clamp01(cooldownLeft / Mathf.Max(0.01f, dashCooldown));
+    public int DashCharges => Mathf.Max(1, dashCharges);
+    // Charges in reserve: whole ones are ready, the fraction is the next one refilling
+    public float DashStamina => Mathf.Min(dashStamina, DashCharges);
+    public int DashesReady => Mathf.FloorToInt(DashStamina + 1e-4f);
     public float DashDistance => dashDistance;
     public float DashDuration => dashDuration;
     public float MoveSpeed => moveSpeed;
@@ -104,6 +113,8 @@ public class PlayerController : MonoBehaviour
         damageable = GetComponent<Damageable>();
         synthInput = GetComponent<SynthPlayerInput>();
         weapon = GetComponent<EnvelopeWeapon>();
+        BalanceTuning.Apply(this);
+        dashStamina = DashCharges;
         if (rig == null)
             rig = GetComponent<PlayerRig>();
         if (rig != null)
@@ -152,7 +163,8 @@ public class PlayerController : MonoBehaviour
         }
 
         if (!IsDashing) {
-            cooldownLeft = Mathf.Max(0f, cooldownLeft - dt);
+            gapLeft = Mathf.Max(0f, gapLeft - dt);
+            dashStamina = Mathf.Min(DashCharges, dashStamina + dt / Mathf.Max(0.01f, dashRecharge));
             graceLeft = Mathf.Max(0f, graceLeft - dt);
         }
         hurtLeft = Mathf.Max(0f, hurtLeft - dt);
@@ -163,10 +175,11 @@ public class PlayerController : MonoBehaviour
     }
 
     // Starts a dash toward direction (snapped to 8 ways; zero = the way you last moved).
-    // Returns false while dashing or on cooldown.
+    // Returns false while dashing, in the gap after a dash, or with no charge left.
     public bool TryDash(Vector2 direction) {
-        if (IsDead || IsDashing || cooldownLeft > 0f)
+        if (IsDead || IsDashing || gapLeft > 0f || DashesReady < 1)
             return false;
+        dashStamina = DashStamina - 1f;
 
         dashDirection = SnapToEightDirections(direction.sqrMagnitude > 0.01f ? direction : facing);
         facing = dashDirection;
@@ -212,7 +225,7 @@ public class PlayerController : MonoBehaviour
 
     void EndDash() {
         IsDashing = false;
-        cooldownLeft = dashCooldown;
+        gapLeft = dashGap;
         graceLeft = dashGrace;
         body.velocity = moveInput.sqrMagnitude > 0.01f ? moveInput * moveSpeed : body.velocity * 0.25f;
     }
@@ -272,7 +285,8 @@ public class PlayerController : MonoBehaviour
     public void Revive() {
         IsDead = false;
         IsDashing = false;
-        cooldownLeft = 0f;
+        gapLeft = 0f;
+        dashStamina = DashCharges;
         graceLeft = 0f;
         hurtLeft = 0f;
         bufferedDash = 0f;

@@ -14,6 +14,7 @@ public class SignalStageWeaponTests
     [SetUp]
     public void SetUp() {
         SynthAudio.Muted = true;
+        BalanceTuning.UseSaved = false;
         tuning = ScriptableObject.CreateInstance<SynthTuning>();
         var player = Track(new GameObject("Test Player"));
         weapon = player.AddComponent<EnvelopeWeapon>();

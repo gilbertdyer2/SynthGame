@@ -19,6 +19,7 @@ public class RunFlowTests
         if (!System.IO.File.Exists(ScenePath))
             Assert.Ignore("Build the scene first: SynthGame > Build Run Demo Scene");
         SynthAudio.Muted = true;
+        BalanceTuning.UseSaved = false;
         yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
         yield return null;
         run = RunManager.Instance;

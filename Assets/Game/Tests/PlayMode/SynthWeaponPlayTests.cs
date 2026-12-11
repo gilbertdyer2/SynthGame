@@ -14,6 +14,7 @@ public class SynthWeaponPlayTests
     [SetUp]
     public void SetUp() {
         SynthAudio.Muted = true;
+        BalanceTuning.UseSaved = false;
         var player = Track(new GameObject("Test Player"));
         weapon = player.AddComponent<EnvelopeWeapon>();
         weapon.AimDirection = Vector2.right;
@@ -105,7 +106,7 @@ public class SynthWeaponPlayTests
     }
 
     [UnityTest]
-    public IEnumerator PureNotesPierceOneTargetHarshNotesStop() {
+    public IEnumerator NotesStopAtTheFirstTargetWhateverTheWaveform() {
         var front = Dummy(new Vector2(3f, 0f));
         var back = Dummy(new Vector2(4.6f, 0f));
 
@@ -113,7 +114,7 @@ public class SynthWeaponPlayTests
         yield return Hold(0.05f);
         yield return new WaitForSeconds(0.6f);
         Assert.That(front.ComboHits, Is.EqualTo(1));
-        Assert.That(back.ComboHits, Is.EqualTo(1));
+        Assert.That(back.ComboHits, Is.EqualTo(0));
 
         front.ResetStats();
         back.ResetStats();
@@ -154,7 +155,9 @@ public class SynthWeaponPlayTests
         yield return Hold(0.05f);
         yield return null;
 
-        Assert.That(directions.Count, Is.EqualTo(2), "default chorus has 2 voices");
+        int voices = Mathf.RoundToInt(weapon.Layout.devices[1].Param(KnobIds.Voices, 0f));
+        Assert.That(voices, Is.GreaterThanOrEqualTo(2));
+        Assert.That(directions.Count, Is.EqualTo(voices), "one note per chorus voice");
         Assert.That(Vector2.Angle(directions[0], directions[1]), Is.GreaterThan(5f));
     }
 
@@ -202,20 +205,40 @@ public class SynthWeaponPlayTests
     }
 
     [UnityTest]
-    public IEnumerator VibratoModWobblesNotesOnlyWhileSpecialIsHeld() {
-        Equip(new SynthPatch { modSlot = ModTarget.Vibrato });
-        var wobbles = new List<float>();
-        weapon.Fired += (hit, note) => wobbles.Add(note.Config.wobbleAmplitude);
+    public IEnumerator ModWheelMovesItsKnobOnlyWhileSpecialIsHeld() {
+        var lfo = ModuleInstance.Create(weapon.Tuning.GetModule(ModuleKind.Lfo), Rarity.Common, weapon.Tuning);
+        Equip(new SynthPatch { waveform = Waveform.Saw }.WithWheel(lfo, KnobIds.Detune));
+        DeviceSlot synth = weapon.Layout.Synth;
+        int detune = synth.IndexOf(KnobIds.Detune);
+        float rest = synth.liveNotch[detune];
 
-        yield return Hold(0.05f);
-        yield return new WaitForSeconds(0.3f);
+        for (int i = 0; i < 20; i++)
+            yield return null;
+        Assert.That(synth.liveNotch[detune], Is.EqualTo(rest), "nothing moves until RMB");
+
         weapon.SpecialHeld = true;
-        yield return Hold(0.05f);
+        bool moved = false;
+        // Batchmode frames can be very short: wait on game time, not a frame count
+        float until = Time.time + 0.4f;
+        while (Time.time < until) {
+            yield return null;
+            moved |= weapon.Layout.Synth.liveNotch[detune] != rest;
+        }
         weapon.SpecialHeld = false;
         yield return null;
+        yield return null;
+        Assert.That(moved, Is.True);
+        Assert.That(weapon.Layout.Synth.liveNotch[detune], Is.EqualTo(rest));
+    }
 
-        Assert.That(wobbles.Count, Is.EqualTo(2));
-        Assert.That(wobbles[0], Is.EqualTo(0f));
-        Assert.That(wobbles[1], Is.GreaterThan(0f));
+    [UnityTest]
+    public IEnumerator SubOscillatorFiresAHeavierShotUnderEachNote() {
+        Equip(new SynthPatch { shape = EnvelopeShapeKind.Pluck, subOsc = true });
+        var subs = new List<HitSpec>();
+        weapon.Fired += (hit, note) => { if (hit.isSub) subs.Add(hit); };
+        yield return Hold(0.05f);
+        yield return new WaitForSeconds(0.2f);
+        Assert.That(subs.Count, Is.GreaterThanOrEqualTo(1));
+        Assert.That(subs[0].level, Is.LessThan(0.5f));
     }
 }

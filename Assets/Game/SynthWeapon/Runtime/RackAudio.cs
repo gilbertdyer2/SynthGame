@@ -2,8 +2,9 @@ using UnityEngine;
 
 // Makes the rack audible. The player's synth sounds run through three Wwise busses in
 // series (FX_Slot1 -> FX_Slot2 -> FX_Slot3); each post-synth rack slot puts its effect's
-// ShareSet on the matching bus, so the order you hear is the rack's order. Knob values
-// (after LFOs) go out every frame as FX_S{slot}_K{knob}, 0-100 = the knob's span.
+// ShareSet on the matching bus, so the order you hear is the rack's order. The effect's audio
+// parameters (what its trade-off knob drives, after modulation) go out every frame as
+// FX_S{slot}_K{n}, 0-100 = the parameter's span, n in ModuleDef parameter order.
 // Objects are created by tools/wwise_rack_setup.py.
 [RequireComponent(typeof(EnvelopeWeapon))]
 public class RackAudio : MonoBehaviour
@@ -91,19 +92,23 @@ public class RackAudio : MonoBehaviour
         if (shareSet == null)
             return;
 
-        for (int k = 0; k < device.defs.Length && k < sent.GetLength(1); k++) {
-            float value = device.defs[k].Fraction(device.live[k]) * 100f;
-            if (Mathf.Abs(value - sent[slot, k]) < 0.05f)
+        int knob = 0;
+        foreach (ParamDef p in device.def.parameters) {
+            if (!p.audio || knob >= sent.GetLength(1))
                 continue;
-            sent[slot, k] = value;
-            SynthAudio.SetRackKnob(slot + 1, k + 1, value);
+            float value = p.Fraction(device.Param(p.id, p.low)) * 100f;
+            if (Mathf.Abs(value - sent[slot, knob]) >= 0.05f) {
+                sent[slot, knob] = value;
+                SynthAudio.SetRackKnob(slot + 1, knob + 1, value);
+            }
+            knob++;
         }
     }
 
     static string ShareSetFor(DeviceSlot device, int slot) {
         if (device.Kind != ModuleKind.Delay)
             return "FX_" + device.Kind + "_S" + slot;
-        float time = device.Base(device.IndexOf(KnobIds.Time));
+        float time = device.Param(KnobIds.Time, 0.18f);
         string best = DelayVariants[0].name;
         float bestDistance = float.MaxValue;
         foreach (var (name, seconds) in DelayVariants) {

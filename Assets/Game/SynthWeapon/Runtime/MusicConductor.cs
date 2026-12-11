@@ -141,13 +141,13 @@ public class MusicConductor : MonoBehaviour
         timeMs = ms;
     }
 
-    // The melody note a shot fired now plays, stepping through a chord's notes
-    public MelodyNote NextNote(float lookaheadMs = 0f) {
-        return sequencer != null ? sequencer.Next(TimeMs + lookaheadMs) : default;
+    // The melody note a shot fired now plays, stepping through a chord's notes (backwards with reverse)
+    public MelodyNote NextNote(float lookaheadMs = 0f, bool reverse = false) {
+        return sequencer != null ? sequencer.Next(TimeMs + lookaheadMs, reverse) : default;
     }
 
-    public MelodyNote PeekNote(float lookaheadMs = 0f) {
-        return sequencer != null ? sequencer.Peek(TimeMs + lookaheadMs) : default;
+    public MelodyNote PeekNote(float lookaheadMs = 0f, bool reverse = false) {
+        return sequencer != null ? sequencer.Peek(TimeMs + lookaheadMs, reverse) : default;
     }
 
     // Has the melody moved to a new note or chord since the last NextNote?

@@ -30,6 +30,14 @@ public class Health : MonoBehaviour
             hp = Mathf.Min(hp + amt, maxHp);
     }
 
+    // Changes the maximum and keeps the fraction that is left (balance tuning)
+    public void SetMax(float max) {
+        max = Mathf.Max(1f, max);
+        float fraction = maxHp > 0f ? hp / maxHp : 1f;
+        maxHp = max;
+        hp = max * fraction;
+    }
+
     public void ResetHealth() {
         hp = maxHp;
     }

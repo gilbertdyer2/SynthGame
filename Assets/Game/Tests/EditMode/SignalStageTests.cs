@@ -19,11 +19,37 @@ public class SignalStageTests
         Object.DestroyImmediate(tuning);
     }
 
-    ModuleInstance Module(ModuleKind kind, params (string id, float value)[] knobs) {
+    // Knobs are notched: a stage module's own knob goes to the notch nearest the value; values a
+    // classic module's trade-off knob drives pick the notch that comes closest to all of them
+    ModuleInstance Module(ModuleKind kind, params (string id, float value)[] values) {
         ModuleDef def = tuning.GetModule(kind);
-        var module = ModuleInstance.Create(def);
-        foreach (var (id, value) in knobs)
-            module.knobs[def.IndexOf(id)].value = value;
+        var module = ModuleInstance.Create(def, Rarity.Common, tuning);
+        var wanted = new List<(ParamDef p, float v)>();
+        foreach (var (id, value) in values) {
+            int i = def.IndexOf(id);
+            ParamDef p = def.Param(id);
+            if (p != null)
+                wanted.Add((p, value));
+            else if (i >= 0)
+                module.knobs[i].notch = def.knobs[i].NearestNotch(value, tuning.knobNotches);
+        }
+        if (wanted.Count > 0) {
+            int count = def.knobs[0].NotchCount(tuning.knobNotches), best = 0;
+            float bestError = float.MaxValue;
+            for (int n = 0; n < count; n++) {
+                float error = 0f;
+                foreach (var (p, v) in wanted) {
+                    float span = Mathf.Max(1e-4f, Mathf.Abs(p.high - p.low));
+                    float e = (p.Value(n / (count - 1f), Rarity.Common) - v) / span;
+                    error += e * e;
+                }
+                if (error < bestError - 1e-6f) {
+                    bestError = error;
+                    best = n;
+                }
+            }
+            module.knobs[0].notch = best;
+        }
         return module;
     }
 
@@ -179,9 +205,10 @@ public class SignalStageTests
         SignalSpec note = Play(layout)[0];
         float fresh = Fire(layout, note, 0f)[0].radius;
         float old = Fire(layout, note, 5f)[0].radius;
-        ModuleDef reverb = tuning.GetModule(ModuleKind.Reverb);
-        Assert.That(fresh, Is.EqualTo(reverb.knobs[reverb.IndexOf(KnobIds.Size)].max).Within(0.01f));
-        Assert.That(old, Is.EqualTo(reverb.knobs[reverb.IndexOf(KnobIds.Size)].min).Within(0.01f));
+        // A fresh child pushes the Reverb's Linger knob to the top of its window, an old one to the bottom
+        ParamDef size = tuning.GetModule(ModuleKind.Reverb).Param(KnobIds.Size);
+        Assert.That(fresh, Is.EqualTo(size.high).Within(0.01f));
+        Assert.That(old, Is.EqualTo(size.low).Within(0.01f));
     }
 
     [Test]

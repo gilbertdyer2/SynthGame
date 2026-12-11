@@ -63,6 +63,11 @@ public class TrainingDummy : MonoBehaviour
         damageable.Hit -= OnHit;
     }
 
+    // For dummies built at runtime (workbenches)
+    public void SetReadout(TextMeshPro label) {
+        readout = label;
+    }
+
     public void ResetStats() {
         InCombo = false;
         ComboDamage = 0f;

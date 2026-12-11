@@ -97,12 +97,14 @@ public class DemoHUD : MonoBehaviour
         var lines = new List<string> {
             "WASD move  |  aim with mouse",
             "Hold LMB: play the note (press / hold / release)",
-            "Hold RMB: Special mod slot" + (weapon.ModSlotUnlocked ? "" : " (locked)"),
+            "Hold RMB: Mod Wheel (moves one knob); while playing, chords arpeggiate downward" + (weapon.ModSlotUnlocked ? "" : " (locked)"),
         };
         if (weapon.GetComponent<PlayerController>() != null)
             lines.Add("Space / Shift: dash (i-frames)");
-        lines.Add("Tab: open/close the rack  |  F1: dev panel");
-        lines.Add("Rack: drag knobs, drag modules by their header, right-click to stash/equip");
+        lines.Add("Tab: open/close the rack  |  F1: dev panel  |  F3: balance");
+        lines.Add(RackRules.PracticeRoom
+            ? "Rack: click notches, drag modules by their header, right-click to stash/equip"
+            : "Rack: edit at a workbench  |  walk onto a part to hotswap it (E / 1-9)");
         lines.Add(dummies.Length > 0 ? resetDummiesKey + ": reset dummies  |  " + toggleHudKey + ": hide help  |  Esc: pause / settings" : toggleHudKey + ": hide help  |  Esc: pause / settings");
         lines.AddRange(extraHelp);
 

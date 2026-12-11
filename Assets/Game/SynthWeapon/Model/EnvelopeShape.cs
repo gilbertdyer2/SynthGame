@@ -42,6 +42,9 @@ public class EnvelopeShapeDef
     [Tooltip("Bursts and charged shots scale with (attack + decay) / default, to this power, so a longer note hits harder per note")]
     public float damageFollowsLength;
 
+    [Tooltip("Stretches this shape's attack, decay and release (and thins its stream): higher is a slower attack speed. Damage per note stays")]
+    public float timeScale = 1f;
+
     [Header("Projectiles (x the global SynthTuning values; don't change damage)")]
     [Tooltip("x SynthTuning.projectileSpeed")]
     public float projectileSpeedScale = 1f;

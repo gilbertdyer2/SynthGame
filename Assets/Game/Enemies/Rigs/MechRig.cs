@@ -13,7 +13,7 @@ using static Anim;
 // planted. About 3.8 m to the valve caps. Ported from docs/enemy-rework/mock/models.js.
 public class MechRig : ActorRig
 {
-    public enum Mode { Idle, Walk, Punch, Spin }
+    public enum Mode { Idle, Walk, Punch, Spin, Barrage }
 
     public struct Arm
     {
@@ -52,6 +52,15 @@ public class MechRig : ActorRig
     // Punch: which arm (-1 left, 1 right) and where the fist lands, as a ground offset from the mech
     [System.NonSerialized] public int punchArm = 1;
     [System.NonSerialized] public Vector2 punchTarget = Vector2.up * 5f;
+    // Speeds up the idle and walk loops (the enrage modifier)
+    [System.NonSerialized] public float tempo = 1f;
+    // Barrage: each arm throws its own chain punch. Per arm (0 left, 1 right) the time on the
+    // punch timeline (negative: at rest) and the target as a ground offset; `barrageLead` is
+    // the arm (-1 left, 1 right) the turret is aiming for, `barrageStride` how much the legs walk
+    [System.NonSerialized] public float[] barrageTime = { -1f, -1f };
+    [System.NonSerialized] public Vector2[] barrageTarget = { Vector2.up * 5f, Vector2.up * 5f };
+    [System.NonSerialized] public int barrageLead = 1;
+    [System.NonSerialized] public float barrageStride;
 
     // Longest punch the chain allows, in metres from the mech's centre
     public static float MaxPunchRange => (ArmReach + MaxChain) * Scale * 0.92f;
@@ -60,10 +69,11 @@ public class MechRig : ActorRig
         float v = Step(modeTime);
         Pose pose;
         switch (mode) {
-            case Mode.Walk: pose = Walk(Now, LookAngle()); break;
+            case Mode.Walk: pose = Walk(Now * tempo, LookAngle()); break;
             case Mode.Punch: pose = Punch(v, Now); break;
             case Mode.Spin: pose = Spin(v, Now); break;
-            default: pose = Idle(Now, LookAngle()); break;
+            case Mode.Barrage: pose = Barrage(Now); break;
+            default: pose = Idle(Now * tempo, LookAngle()); break;
         }
         Draw(d, pose, Stage);
     }
@@ -121,15 +131,26 @@ public class MechRig : ActorRig
         return p;
     }
 
-    // Chain punch at `punchTarget` with `punchArm`
-    Pose Punch(float u, float t) {
-        float side = punchArm >= 0 ? 1f : -1f;
-        float offset = ShoulderX * Scale, distance = Mathf.Max(punchTarget.magnitude, offset + 0.6f);
+    // One arm's side of a chain punch at time u on the punch timeline, thrown at a ground
+    // offset: the arm's pose, and the turret angle that points that arm at the target
+    Arm PunchArm(float u, Vector2 target, float side, out float aim) {
+        float offset = ShoulderX * Scale, distance = Mathf.Max(target.magnitude, offset + 0.6f);
         // Turn so the arm, not the centre line, points at the target
-        float aim = AngleTo(punchTarget) + side * Mathf.Asin(offset / distance);
+        aim = AngleTo(target) + side * Mathf.Asin(offset / distance);
         float height = ShoulderHeight * Scale - 0.2f, ground = Mathf.Sqrt(distance * distance - offset * offset);
         float raiseTo = Mathf.PI / 2f - Mathf.Atan(height / ground);
         float chain = Mathf.Clamp((Mathf.Sqrt(ground * ground + height * height) - ArmReach * Scale) / Scale, 0f, MaxChain);
+        return new Arm {
+            raise = raiseTo * Stepped(Seg(u, 0.45f, 0.95f), 3) * (1f - Ss(u, 2.95f, 3.5f)),
+            extend = u < PunchFire ? -0.5f * Ss(u, 0.95f, 1.25f) : 1f - Ss(u, PunchReeled, 3.3f),
+            shot = chain * Seg(u, PunchFire, PunchHit) * (1f - Ss(u, 1.75f, PunchReeled)),
+        };
+    }
+
+    // Chain punch at `punchTarget` with `punchArm`
+    Pose Punch(float u, float t) {
+        float side = punchArm >= 0 ? 1f : -1f;
+        Arm arm = PunchArm(u, punchTarget, side, out float aim);
 
         float rest = LookAngle();
         float turret = Mathf.Lerp(rest, aim, Stepped(Seg(u, 0.05f, PunchLock), 2))
@@ -137,11 +158,6 @@ public class MechRig : ActorRig
         if (u > 3.6f)
             turret = Mathf.Lerp(aim, rest, Stepped(Seg(u, 3.6f, PunchEnd), 2));
         float hit = u >= PunchHit ? Mathf.Exp(-(u - PunchHit) * 6f) : 0f;
-        var arm = new Arm {
-            raise = raiseTo * Stepped(Seg(u, 0.45f, 0.95f), 3) * (1f - Ss(u, 2.95f, 3.5f)),
-            extend = u < PunchFire ? -0.5f * Ss(u, 0.95f, 1.25f) : 1f - Ss(u, PunchReeled, 3.3f),
-            shot = chain * Seg(u, PunchFire, PunchHit) * (1f - Ss(u, 1.75f, PunchReeled)),
-        };
         var other = new Arm { raise = 0.05f - 0.25f * Ss(u, 0.5f, 1.2f) * (1f - Ss(u, 1.3f, 1.5f)) };
         int f = Frame(t);
         var p = new Pose { turret = turret, pitch = -0.05f * hit, bob = -0.04f * hit, armR = side > 0f ? arm : other, armL = side > 0f ? other : arm };
@@ -162,7 +178,46 @@ public class MechRig : ActorRig
         return p;
     }
 
-    // Phase 2 spin: the arms swing out and pay out chain, then the torso spins about two and
+    // Enraged barrage: both arms throw chain punches in turn, each on its own punch timeline.
+    // The turret snaps from the arm that just fired to the one winding up, so a chain still
+    // reeling in whips round with it; the legs keep striding while it walks.
+    Pose Barrage(float t) {
+        var p = new Pose();
+        if (barrageStride > 0.01f) {
+            Stride(ref p, t * tempo / WalkCycle, 0.2f * barrageStride, 0.2f * barrageStride, out float l, out float r);
+            p.roll = (l - r) * 0.04f;
+        }
+        float rest = LookAngle();
+        var aims = new float[2];
+        float hit = 0f;
+        for (int i = 0; i < 2; i++) {
+            float u = Step(barrageTime[i]);
+            Arm arm = new Arm { raise = 0.05f };
+            aims[i] = rest;
+            if (barrageTime[i] >= 0f) {
+                arm = PunchArm(u, barrageTarget[i], i == 0 ? -1f : 1f, out aims[i]);
+                if (u >= PunchHit)
+                    hit = Mathf.Max(hit, Mathf.Exp(-(u - PunchHit) * 6f));
+            }
+            if (i == 0)
+                p.armL = arm;
+            else
+                p.armR = arm;
+        }
+        int lead = barrageLead < 0 ? 0 : 1;
+        p.turret = barrageTime[lead] >= 0f
+            ? Mathf.Lerp(aims[1 - lead], aims[lead], Stepped(Seg(Step(barrageTime[lead]), 0.05f, PunchLock), 2))
+            : aims[1 - lead];
+        p.pitch = -0.05f * hit;
+        p.bob += -0.04f * hit;
+        int f = Frame(t);
+        p.v0 = f % 2;
+        p.v1 = (f + 1) % 2;
+        p.v2 = f % 2;
+        return p;
+    }
+
+    // Spin: the arms swing out and pay out chain, then the torso spins about two and
     // a half turns while the legs take slow strides, and winds down
     public static Pose Spin(float u, float t) {
         float q = Seg(u, SpinStart, SpinStop);

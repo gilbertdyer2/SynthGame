@@ -4,6 +4,18 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "SynthTuning", menuName = "SynthGame/Synth Tuning")]
 public class SynthTuning : ScriptableObject
 {
+    [Header("Balance scales (1 = as designed; the F3 balance menu turns these)")]
+    [Tooltip("Multiplies every note's damage, and so everything the rack makes from it")]
+    public float damageScale = 1f;
+    [Tooltip("Stretches every shape's attack, decay and release and thins the Pad stream: higher is a slower attack speed. Damage per note stays")]
+    public float noteLengthScale = 1f;
+    [Tooltip("Multiplies the damage of Delay echoes")]
+    public float delayDamageScale = 1f;
+    [Tooltip("Multiplies the damage of Arpeggiator notes (Signal Stages)")]
+    public float arpDamageScale = 1f;
+    [Tooltip("Multiplies the share a Decay module deals over time (Signal Stages)")]
+    public float decayDamageScale = 1f;
+
     [Header("Harshness (0 = pure, 1 = harsh)")]
     public float brightnessWeight = 0.55f;
     public float roughnessWeight = 0.45f;
@@ -18,8 +30,8 @@ public class SynthTuning : ScriptableObject
     [Tooltip("Crit chance at harshness 0, fading to 0 at harshness 1")]
     public float pureCritChance = 0.15f;
     public float critMultiplier = 2f;
-    [Tooltip("Hits pierce one extra target at or below this harshness")]
-    public float pierceBelowHarshness = 0.35f;
+    [Tooltip("Hits pierce one extra target at or below this harshness. Negative: no waveform pierces (off until pierce is rebalanced; it was 0.35)")]
+    public float pierceBelowHarshness = -1f;
 
     [Header("Projectiles")]
     public float baseRange = 9f;
@@ -29,16 +41,21 @@ public class SynthTuning : ScriptableObject
     [Tooltip("Note radius lost at the thinnest pulse width on a square oscillator")]
     public float thinPulseRadiusCut = 0.4f;
 
-    [Header("Knob windows and levels")]
-    [Tooltip("Window width (fraction of span) a level-0 synth knob exposes")]
-    [Range(0, 1)] public float synthKnobStartWidth = 0.35f;
-    [Tooltip("Window width every level adds, for synth and module knobs")]
-    [Range(0, 1)] public float knobWidthPerLevel = 0.12f;
-    public int synthMaxLevel = 4;
-    [Tooltip("Window width multiplier per rarity (Common, Rare, Epic, Legendary)")]
-    public float[] rarityWidth = { 1f, 1.3f, 1.6f, 2f };
-    [Tooltip("Max upgrade level per rarity")]
-    public int[] rarityMaxLevel = { 2, 3, 4, 5 };
+    [Header("Knobs: notches and windows")]
+    [Tooltip("Notches across a knob's span (knobs with their own notch list keep it)")]
+    public int knobNotches = 9;
+    [Tooltip("Notches a fresh knob exposes")]
+    public int windowNotches = 5;
+    [Tooltip("Widest a window can be widened to at a workbench")]
+    public int maxWindowNotches = 7;
+    [Tooltip("Notches a modulator can reach past its target's window, per rarity (Common, Rare, Epic, Legendary)")]
+    public int[] modReachByRarity = { 0, 0, 1, 1 };
+    [Tooltip("Notches a drifting synth's drift reaches past its knob's window")]
+    public int driftReach = 1;
+    [Tooltip("Chance a found synth drifts")]
+    [Range(0, 1)] public float synthDriftChance = 0.3f;
+    [Tooltip("Spare parts it costs to widen a knob's window by one notch")]
+    public int widenCost = 1;
 
     [Header("Effects")]
     [Tooltip("Harshness a full-mix, full-drive Distortion adds")]
@@ -97,16 +114,20 @@ public class SynthTuning : ScriptableObject
     [Tooltip("Beat for Clock / Arpeggiator when no melody is playing")]
     public float beatFallbackBpm = 120f;
 
-    [Header("Vibrato mod (Special)")]
-    public float vibratoAmplitude = 0.5f;
-    public float vibratoFrequency = 4f;
-    public float vibratoCents = 40f;
+    [Header("Sub-oscillator (boss reward)")]
+    [Tooltip("Strength of the sub shot relative to the note it sits under")]
+    public float subLevel = 0.35f;
+    public float subRadiusScale = 1.6f;
+    public float subSpeedScale = 0.7f;
+    public float subRangeScale = 0.55f;
 
     [Header("Melody (notes follow the music)")]
     [Tooltip("A shot this many ms before a melody note already plays it (covers audio latency and early presses)")]
     public float melodyLookaheadMs = 50f;
     [Tooltip("A held note re-pitches when the melody moves on; off keeps the pitch it was pressed with")]
     public bool heldNotesFollowMelody = true;
+    [Tooltip("Holding Special (RMB) while you play runs the chord arpeggio backwards (last note first)")]
+    public bool specialReversesArpeggio = true;
 
     [Header("Envelope shapes")]
     public EnvelopeShapeDef[] shapes = EnvelopeShapeDef.Defaults();
@@ -136,35 +157,31 @@ public class SynthTuning : ScriptableObject
         return EnvelopeShapeDef.Defaults()[0];
     }
 
+    static ModuleDef[] codeModules;
+
     public ModuleDef GetModule(ModuleKind kind) {
+        ModuleDef code = CodeModule(kind);
         if (modules != null) {
             foreach (var module in modules) {
-                if (module.kind == kind)
+                if (module.kind == kind && module.Matches(code))
                     return module;
             }
         }
-        // Assets saved before a module existed fall back to the code defaults
-        foreach (var module in ModuleDef.Defaults()) {
+        // Assets saved before a module existed (or before trade-off knobs) fall back to the code defaults
+        return code;
+    }
+
+    static ModuleDef CodeModule(ModuleKind kind) {
+        codeModules = codeModules ?? ModuleDef.Defaults();
+        foreach (var module in codeModules) {
             if (module.kind == kind)
                 return module;
         }
         return null;
     }
 
-    public int MaxLevel(Rarity rarity) {
+    public int ModReach(Rarity rarity) {
         int i = (int)rarity;
-        return rarityMaxLevel != null && i < rarityMaxLevel.Length ? rarityMaxLevel[i] : 2;
-    }
-
-    public float RarityWidth(Rarity rarity) {
-        int i = (int)rarity;
-        return rarityWidth != null && i < rarityWidth.Length ? rarityWidth[i] : 1f;
-    }
-
-    // Window width (fraction of span) a knob exposes at a rarity and level
-    public float KnobWidth(KnobDef def, Rarity rarity, int level) {
-        if (def.fullRange)
-            return 1f;
-        return Mathf.Clamp01(def.startWidth * RarityWidth(rarity) + knobWidthPerLevel * level);
+        return modReachByRarity != null && i < modReachByRarity.Length ? modReachByRarity[i] : 0;
     }
 }

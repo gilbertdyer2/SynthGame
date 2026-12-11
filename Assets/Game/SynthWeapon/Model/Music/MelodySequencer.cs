@@ -1,6 +1,8 @@
 // Picks the note the synth plays at a moment of the music: the last note the melody played.
 // When several notes started together, each shot takes the next one and wraps around, like
-// a step sequencer; the step resets whenever the melody moves on to a new note or chord.
+// an arpeggiator; the step resets whenever the melody moves on to a new note or chord.
+// `reverse` runs the arpeggio the other way (from the chord's last note back to its first):
+// a fresh chord starts at its last note, and mid-chord it steps back from the note just played.
 // Pure C#: the caller supplies the music time.
 public class MelodySequencer
 {
@@ -8,7 +10,8 @@ public class MelodySequencer
     // Group the last note was taken from (-1 before the first shot)
     public int Group { get; private set; } = -1;
 
-    int cursor;
+    // Index in Group of the note taken last (-1: none yet)
+    int last = -1;
     bool started;
 
     public MelodySequencer(MelodyTrack track) {
@@ -19,7 +22,7 @@ public class MelodySequencer
 
     public void Reset() {
         Group = -1;
-        cursor = 0;
+        last = -1;
         started = false;
     }
 
@@ -29,25 +32,29 @@ public class MelodySequencer
     }
 
     // The note a shot at ms plays; advances the step within the current group
-    public MelodyNote Next(double ms) {
+    public MelodyNote Next(double ms, bool reverse = false) {
         if (!HasNotes)
             return default;
         int group = Resolve(ms);
-        if (group != Group) {
-            Group = group;
-            cursor = 0;
-        }
-        MelodyNote note = Track.Note(group, cursor);
-        cursor = (cursor + 1) % Track.GroupSize(group);
-        return note;
+        int index = StepFrom(group, reverse);
+        Group = group;
+        last = index;
+        return Track.Note(group, index);
     }
 
     // The note Next would return, without advancing
-    public MelodyNote Peek(double ms) {
+    public MelodyNote Peek(double ms, bool reverse = false) {
         if (!HasNotes)
             return default;
         int group = Resolve(ms);
-        return Track.Note(group, group == Group ? cursor : 0);
+        return Track.Note(group, StepFrom(group, reverse));
+    }
+
+    int StepFrom(int group, bool reverse) {
+        int size = Track.GroupSize(group);
+        if (group != Group || last < 0)
+            return reverse ? size - 1 : 0;
+        return ((last + (reverse ? -1 : 1)) % size + size) % size;
     }
 
     int Resolve(double ms) {

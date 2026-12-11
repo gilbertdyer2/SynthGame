@@ -68,6 +68,7 @@ public abstract class Enemy : MonoBehaviour
         health = GetComponent<Health>();
         damageable = GetComponent<Damageable>();
         hitbox = GetComponent<Collider2D>();
+        BalanceTuning.Apply(this);
         if (rig == null)
             rig = GetComponentInChildren<ActorRig>();
         if (visual == null)

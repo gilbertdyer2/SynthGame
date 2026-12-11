@@ -9,6 +9,8 @@ public struct ToneStats
     public float rangeMultiplier;
     public float critChance;
     public int pierce;
+    // Range multiplier from effects (on top of the harshness penalty)
+    public float effectRange;
 }
 
 // What the Wwise voices need to sound like the patch right now (after LFOs)
@@ -64,7 +66,7 @@ public class PatchStats
             Envelope = ResolveEnvelope(shape, synth, tuning),
             Tone = tone,
             Voice = voice,
-            Range = tuning.baseRange * tone.rangeMultiplier * shape.rangeScale,
+            Range = tuning.baseRange * tone.rangeMultiplier * tone.effectRange * shape.rangeScale,
             ProjectileSpeed = tuning.projectileSpeed * shape.projectileSpeedScale * (1f + tuning.thinPulseSpeedBonus * thinness),
             ProjectileRadiusScale = shape.projectileSizeScale * (1f - tuning.thinPulseRadiusCut * thinness),
         };
@@ -76,6 +78,7 @@ public class PatchStats
 
         var state = new ToneState {
             harshness = Mathf.Clamp01(brightness * tuning.brightnessWeight + roughness * tuning.roughnessWeight),
+            rangeScale = 1f,
         };
         state = SignalChain.ProcessTone(state, layout, tuning);
         float harshness = Mathf.Clamp01(state.harshness);
@@ -88,8 +91,12 @@ public class PatchStats
             rangeMultiplier = 1f - tuning.harshRangePenalty * harshness,
             critChance = tuning.pureCritChance * (1f - harshness) + state.critBonus,
             pierce = harshness <= tuning.pierceBelowHarshness ? 1 : 0,
+            effectRange = state.rangeScale,
         };
     }
+
+    // A scale saved before the field existed reads as 0: treat that as 1
+    static float Scale(float value) => value > 0f ? value : 1f;
 
     public static EnvelopeParams ResolveEnvelope(EnvelopeShapeDef shape, DeviceSlot synth, SynthTuning tuning) {
         float attack = synth.Live(KnobIds.Attack, shape.attack);
@@ -102,15 +109,20 @@ public class PatchStats
         if (shape.damageFollowsLength > 0f && shape.DefaultLength > 0f)
             lengthScale = Mathf.Pow((attack + decay) / shape.DefaultLength, shape.damageFollowsLength);
 
+        // Balance scales: damage per note, and how long a note takes (the stream thins to match,
+        // so a slower weapon deals the same per note and less per second)
+        float damage = tuning != null ? Scale(tuning.damageScale) : 1f;
+        float length = Scale(shape.timeScale) * (tuning != null ? Scale(tuning.noteLengthScale) : 1f);
+
         return new EnvelopeParams {
-            attack = attack,
-            decay = decay,
+            attack = attack * length,
+            decay = decay * length,
             sustain = sustain,
-            release = release,
-            burstDamage = shape.burstDamage * lengthScale,
-            streamDamagePerSecond = shape.streamDamagePerSecond,
-            streamRate = shape.streamRate,
-            releaseShotDamage = shape.releaseShotDamage * lengthScale,
+            release = release * length,
+            burstDamage = shape.burstDamage * lengthScale * damage,
+            streamDamagePerSecond = shape.streamDamagePerSecond * damage / length,
+            streamRate = shape.streamRate / length,
+            releaseShotDamage = shape.releaseShotDamage * lengthScale * damage,
             releaseShotMinCharge = shape.releaseShotMinCharge,
             releaseShotExponent = shape.releaseShotExponent,
             retriggerWhileHeld = shape.retriggerWhileHeld,

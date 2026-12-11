@@ -29,7 +29,8 @@ public class PatchStatsTests
     public void LongerSwellChargeHitsHarderPerShot() {
         var baseline = PatchStats.Compute(new SynthPatch { shape = EnvelopeShapeKind.Swell }, tuning);
         var longer = PatchStats.Compute(new SynthPatch { shape = EnvelopeShapeKind.Swell }.With(KnobIds.Attack, 1.6f), tuning);
-        Assert.That(longer.Envelope.attack, Is.EqualTo(1.6f).Within(1e-4f));
+        // Knobs are notched: 1.6 s lands on the nearest notch (1.7 s with the default 9 notches)
+        Assert.That(longer.Envelope.attack, Is.EqualTo(1.7f).Within(1e-4f));
         Assert.That(longer.Envelope.releaseShotDamage, Is.GreaterThan(baseline.Envelope.releaseShotDamage * 1.5f));
     }
 
@@ -41,18 +42,35 @@ public class PatchStatsTests
     }
 
     [Test]
-    public void SynthLevelsWidenItsKnobWindows() {
+    public void WideningASynthKnobLetsItBeSetFurther() {
         var patch = new SynthPatch { shape = EnvelopeShapeKind.Pad };
-        DeviceSlot low = PatchStats.Compute(patch, tuning).Layout.Synth;
-        int sustain = low.IndexOf(KnobIds.Sustain);
-        Vector2 before = low.Range(sustain);
+        DeviceSlot synth = PatchStats.Compute(patch, tuning).Layout.Synth;
+        int sustain = synth.IndexOf(KnobIds.Sustain);
+        Vector2Int before = synth.Window(sustain);
+        synth.SetNotch(sustain, 99);
+        float top = synth.Base(sustain);
 
-        patch.synth.level = tuning.synthMaxLevel;
-        DeviceSlot high = PatchStats.Compute(patch, tuning).Layout.Synth;
-        Vector2 after = high.Range(sustain);
-        Assert.That(after.y - after.x, Is.GreaterThan(before.y - before.x));
-        Assert.That(after.x, Is.LessThanOrEqualTo(before.x));
-        Assert.That(after.y, Is.GreaterThanOrEqualTo(before.y));
+        Assert.That(patch.synth.knobs[sustain].Widen(+1, synth.NotchCount(sustain), tuning.maxWindowNotches), Is.True);
+        DeviceSlot widened = PatchStats.Compute(patch, tuning).Layout.Synth;
+        Assert.That(widened.Window(sustain).y, Is.EqualTo(before.y + 1));
+        widened.SetNotch(sustain, 99);
+        Assert.That(widened.Base(sustain), Is.GreaterThan(top));
+    }
+
+    [Test]
+    public void TheTuningAssetsModulesHaveTradeOffKnobs() {
+        var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SynthTuning>("Assets/Game/Data/SynthTuning.asset");
+        Assert.That(asset, Is.Not.Null);
+        foreach (ModuleDef code in ModuleDef.Defaults()) {
+            ModuleDef def = System.Array.Find(asset.modules, m => m.kind == code.kind);
+            Assert.That(def, Is.Not.Null, code.kind + " is in the asset");
+            Assert.That(def.Matches(code), Is.True, code.kind + " matches the code's knobs and parameters");
+            Assert.That(def.subtitle, Is.Not.Empty, code.kind.ToString());
+            // The classic modules (and the modulators) have one trade-off knob with named ends
+            if (code.parameters.Length > 0)
+                Assert.That(def.knobs[0].lowEnd, Is.Not.Empty, code.kind.ToString());
+        }
+        Assert.That(asset.knobNotches, Is.EqualTo(9));
     }
 
     [Test]
@@ -62,7 +80,9 @@ public class PatchStatsTests
         Assert.That(harsh.Tone.damageMultiplier, Is.GreaterThan(pure.Tone.damageMultiplier));
         Assert.That(harsh.Range, Is.LessThan(pure.Range));
         Assert.That(harsh.Tone.critChance, Is.LessThan(pure.Tone.critChance));
-        Assert.That(pure.Tone.pierce, Is.GreaterThan(harsh.Tone.pierce));
+        // Pierce is switched off for every waveform until it is rebalanced
+        Assert.That(pure.Tone.pierce, Is.EqualTo(0));
+        Assert.That(harsh.Tone.pierce, Is.EqualTo(0));
     }
 
     [Test]

@@ -1,24 +1,29 @@
 using System;
 using System.Collections.Generic;
 
-// The device chain in signal order: [LFOs…] -> SYNTH -> modules… Up to `capacity` modules
-// (MaxModules, or more under the Signal Stages rules); only LFOs may sit in front of the synth
-// (there's no audio there to process).
+// The device chain in signal order: [modulators…] -> SYNTH -> modules… Holds `capacity` modules
+// (3; a boss reward adds a 4th; the weapon raises it to SynthTuning.stageSlots under the Signal
+// Stages rules); only modulators may sit in front of the synth (there's no audio there to process).
 // Devices are addressed by position in the chain (the synth is one of them); insert
 // positions ("gaps") run from 0 (before the first device) to DeviceCount (after the last).
 [Serializable]
 public class Rack
 {
-    public const int MaxModules = 3;
+    public const int DefaultCapacity = 3;
+    // The classic rack's most (with the +1 slot reward); the stage rules may go higher
+    public const int ClassicMaxCapacity = 4;
+    public const int MaxCapacity = 8;
+    // Old name of DefaultCapacity (Signal Stages code)
+    public const int MaxModules = DefaultCapacity;
 
     public List<ModuleInstance> modules = new List<ModuleInstance>();
     // How many modules sit in front of the synth
     public int synthIndex;
-    [UnityEngine.Tooltip("Most modules the rack holds (the weapon sets it from its rules)")]
-    public int capacity = MaxModules;
+    [UnityEngine.Tooltip("Module slots (3; the +1 slot boss reward makes it 4)")]
+    public int capacity = DefaultCapacity;
 
+    public int Capacity => Math.Max(1, Math.Min(capacity, MaxCapacity));
     public int DeviceCount => modules.Count + 1;
-    public int Capacity => capacity > 0 ? capacity : MaxModules;
     public bool IsFull => modules.Count >= Capacity;
 
     public bool IsSynth(int device) => device == synthIndex;
@@ -39,7 +44,7 @@ public class Rack
     public bool CanInsert(ModuleInstance module, int gap) {
         if (module == null || IsFull || gap < 0 || gap > DeviceCount)
             return false;
-        return gap > synthIndex || module.IsLfo;
+        return gap > synthIndex || module.IsModulator;
     }
 
     public bool Insert(ModuleInstance module, int gap) {
@@ -89,7 +94,7 @@ public class Rack
     // Puts `incoming` where the module at `device` is and returns the one taken out
     public bool Replace(int device, ModuleInstance incoming, out ModuleInstance removed) {
         removed = null;
-        if (incoming == null || ModuleAt(device) == null || (device < synthIndex && !incoming.IsLfo))
+        if (incoming == null || ModuleAt(device) == null || (device < synthIndex && !incoming.IsModulator))
             return false;
         int index = device < synthIndex ? device : device - 1;
         removed = modules[index];
@@ -104,14 +109,15 @@ public class Rack
         return copy;
     }
 
-    // Repairs invalid serialized states (e.g. an effect in front of the synth)
+    // Repairs invalid serialized states (e.g. an effect in front of the synth, or empty entries)
     public void Validate() {
-        modules.RemoveAll(m => m == null);
+        modules.RemoveAll(m => !ModuleInstance.IsFilled(m));
+        capacity = Capacity;
         if (modules.Count > Capacity)
             modules.RemoveRange(Capacity, modules.Count - Capacity);
         synthIndex = Math.Max(0, Math.Min(synthIndex, modules.Count));
         for (int i = 0; i < synthIndex; i++) {
-            if (!modules[i].IsLfo) {
+            if (!modules[i].IsModulator) {
                 synthIndex = i;
                 break;
             }

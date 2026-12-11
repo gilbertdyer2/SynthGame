@@ -18,6 +18,7 @@ public class PlayerAndEnemyTests
     [SetUp]
     public void SetUp() {
         SynthAudio.Muted = true;
+        BalanceTuning.UseSaved = false;
         var go = Track(new GameObject("Test Player"));
         var body = go.AddComponent<Rigidbody2D>();
         body.gravityScale = 0f;
@@ -80,7 +81,7 @@ public class PlayerAndEnemyTests
     }
 
     [UnityTest]
-    public IEnumerator DashGivesIFramesThenGoesOnCooldown() {
+    public IEnumerator DashGivesIFramesAndSpendsACharge() {
         Assert.That(player.TryDash(Vector2.right), Is.True);
         Assert.That(player.TryDash(Vector2.right), Is.False, "can't dash again mid-dash");
         yield return null;
@@ -89,11 +90,34 @@ public class PlayerAndEnemyTests
 
         yield return new WaitForSeconds(player.DashDuration + 0.12f);
         Assert.That(player.IsDashing, Is.False);
-        Assert.That(player.TryDash(Vector2.right), Is.False, "still on cooldown");
         Assert.That(player.Damageable.TakeHit(new DamageInfo { amount = 10f }), Is.True, "i-frames end with the dash");
+        Assert.That(player.DashesReady, Is.EqualTo(player.DashCharges - 1));
+    }
 
-        yield return new WaitForSeconds(0.4f);
-        Assert.That(player.TryDash(Vector2.left), Is.True, "cooldown over");
+    [UnityTest]
+    public IEnumerator ThreeDashesInARowThenTheyRefillOneByOne() {
+        // Slow the refill so the chain itself gives nothing back
+        SetPrivate(player, "dashRecharge", 1.5f);
+        Assert.That(player.DashCharges, Is.EqualTo(3));
+        Assert.That(player.DashesReady, Is.EqualTo(3));
+        for (int i = 0; i < 3; i++) {
+            Assert.That(player.TryDash(i % 2 == 0 ? Vector2.right : Vector2.left), Is.True, "dash " + (i + 1));
+            yield return new WaitForSeconds(player.DashDuration + 0.12f);
+        }
+        Assert.That(player.DashesReady, Is.EqualTo(0));
+        Assert.That(player.TryDash(Vector2.right), Is.False, "out of charges");
+
+        // One charge comes back after about one recharge time, not all three
+        float waited = 0f;
+        while (player.DashesReady < 1 && waited < 3f) {
+            waited += Time.deltaTime;
+            yield return null;
+        }
+        Assert.That(waited, Is.InRange(0.6f, 1.5f), "the chain's gaps already refilled part of a charge");
+        Assert.That(player.DashesReady, Is.EqualTo(1));
+        Assert.That(player.TryDash(Vector2.right), Is.True);
+        yield return new WaitForSeconds(player.DashDuration + 0.05f);
+        Assert.That(player.TryDash(Vector2.right), Is.False, "that was the only one");
     }
 
     [UnityTest]
@@ -300,15 +324,9 @@ public class PlayerAndEnemyTests
     }
 
     [UnityTest]
-    public IEnumerator MechSpinsOnlyInPhaseTwo() {
-        // Too close for a chain punch: safe until phase 2 adds the spin
+    public IEnumerator MechSpinsWhenThePlayerComesCloseFromTheStart() {
+        // Too close for a chain punch: the spin answers that, at full health too
         var mech = (MechEnemy)SpawnEnemy("Mech", new Vector2(2f, 0f));
-        yield return new WaitForSeconds(4f);
-        Assert.That(mech.InPhaseTwo, Is.False);
-        Assert.That(playerHealth.Current, Is.EqualTo(playerHealth.Max), "inside its punching distance and no spin yet");
-
-        mech.GetComponent<Damageable>().TakeHit(new DamageInfo { amount = mech.Health.Max * 0.55f });
-        Assert.That(mech.InPhaseTwo, Is.True);
         float waited = 0f;
         while (playerHealth.Current >= playerHealth.Max && waited < 5f) {
             waited += Time.deltaTime;
@@ -316,6 +334,47 @@ public class PlayerAndEnemyTests
         }
         Assert.That(waited, Is.InRange(1f, 5f), "the spin is warned of before it hurts");
         Assert.That(playerHealth.Current, Is.LessThan(playerHealth.Max));
+        Assert.That(mech.Enraged, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator MechEnragesAtHalfHealthAndThrowsABarrageWithBothArms() {
+        var mech = (MechEnemy)SpawnEnemy("Mech", new Vector2(6f, 0f));
+        var rig = mech.GetComponentInChildren<MechRig>();
+        yield return new WaitForSeconds(0.6f);
+        Assert.That(mech.Enraged, Is.False);
+        Assert.That(rig.tempo, Is.EqualTo(1f));
+
+        mech.GetComponent<Damageable>().TakeHit(new DamageInfo { amount = mech.Health.Max * 0.55f });
+        // The barrage is owed as soon as it enrages
+        float waited = 0f;
+        while (!mech.InBarrage && waited < 5f) {
+            waited += Time.deltaTime;
+            yield return null;
+        }
+        Assert.That(mech.Enraged, Is.True);
+        Assert.That(mech.InBarrage, Is.True, "the barrage follows the enrage");
+        Assert.That(rig.tempo, Is.GreaterThan(1f), "idle and walk run faster");
+        Assert.That(Object.FindObjectsOfType<FxFade>().Length, Is.GreaterThan(0), "steam");
+
+        bool left = false, right = false;
+        float started = Time.time, firstHit = -1f, healthBefore = playerHealth.Current;
+        while (mech.InBarrage && Time.time - started < 10f) {
+            left |= rig.barrageTime[0] >= 0f;
+            right |= rig.barrageTime[1] >= 0f;
+            if (firstHit < 0f && playerHealth.Current < healthBefore)
+                firstHit = Time.time - started;
+            yield return null;
+        }
+        Assert.That(mech.InBarrage, Is.False, "the barrage ends");
+        Assert.That(left && right, Is.True, "both arms punch");
+        Assert.That(firstHit, Is.GreaterThan(0.4f), "each punch is warned of");
+        // Five quick punches take far less time than five single ones would
+        Assert.That(Time.time - started, Is.LessThan(7f));
+
+        // It is not thrown again straight away
+        yield return new WaitForSeconds(0.5f);
+        Assert.That(mech.InBarrage, Is.False);
     }
 
     [UnityTest]

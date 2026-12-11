@@ -33,6 +33,17 @@ public static class Fx
         }
     }
 
+    // Steam venting: pale puffs that drift up the screen and thin out
+    public static void Steam(Vector2 position, float height, int count, float spread = 0.4f) {
+        for (int i = 0; i < count; i++) {
+            var sprite = RuntimeArt.CreateSprite("Fx Steam", RuntimeArt.Circle, new Color(0.9f, 0.9f, 0.94f, 0.5f), Vector2.one * Random.Range(0.22f, 0.42f), 40);
+            sprite.transform.position = View.Lift(position + Random.insideUnitCircle * spread, height + Random.Range(-0.25f, 0.25f));
+            View.Stand(sprite.transform);
+            Vector2 drift = View.ScreenUp2D * Random.Range(0.7f, 1.3f) + Random.insideUnitCircle * 0.25f;
+            sprite.gameObject.AddComponent<FxFade>().Init(Random.Range(0.6f, 1f), drift, 0.5f);
+        }
+    }
+
     // A ring that grows from 0 to radius and fades out (shockwaves, spawn pops)
     public static void Ring(Vector2 position, float radius, Color color, float lifetime, float width = 0.12f) {
         var line = RuntimeArt.CreateLine("Fx Ring", color, width, 35);

@@ -19,6 +19,7 @@ public class MelodyWeaponTests
     [SetUp]
     public void SetUp() {
         SynthAudio.Muted = true;
+        BalanceTuning.UseSaved = false;
         var player = new GameObject("Test Player");
         spawned.Add(player);
         weapon = player.AddComponent<EnvelopeWeapon>();
@@ -150,5 +151,24 @@ public class MelodyWeaponTests
         Assert.That(music.ClockSource, Is.EqualTo(MusicConductor.Clock.Internal));
         yield return new WaitForSeconds(0.2f);
         Assert.That(music.TimeMs, Is.LessThan(250.0), "wrapped at the loop point");
+    }
+
+    [UnityTest]
+    public IEnumerator HoldingSpecialRunsTheChordBackwards() {
+        StartMusic(1100);
+        weapon.SpecialHeld = true;
+        var heard = new List<float>();
+        for (int i = 0; i < 3; i++) {
+            yield return Tap();
+            heard.Add(weapon.CurrentVoice.pitchHz);
+        }
+        weapon.SpecialHeld = false;
+        yield return Tap();
+        heard.Add(weapon.CurrentVoice.pitchHz);
+
+        Assert.That(heard[0], Is.EqualTo(Hz(79)).Within(0.01f), "a fresh chord starts at its last note");
+        Assert.That(heard[1], Is.EqualTo(Hz(76)).Within(0.01f));
+        Assert.That(heard[2], Is.EqualTo(Hz(72)).Within(0.01f));
+        Assert.That(heard[3], Is.EqualTo(Hz(76)).Within(0.01f), "letting go steps forward again from the last note");
     }
 }

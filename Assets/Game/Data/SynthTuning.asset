@@ -18,20 +18,18 @@ MonoBehaviour:
   harshRangePenalty: 0.4
   pureCritChance: 0.15
   critMultiplier: 2
-  pierceBelowHarshness: 0.35
+  pierceBelowHarshness: -1
   baseRange: 9
   projectileSpeed: 16
   thinPulseSpeedBonus: 0.5
   thinPulseRadiusCut: 0.4
-  synthKnobStartWidth: 0.35
-  knobWidthPerLevel: 0.12
-  synthMaxLevel: 4
-  rarityWidth:
-  - 1
-  - 1.3
-  - 1.6
-  - 2
-  rarityMaxLevel: 02000000030000000400000005000000
+  knobNotches: 9
+  windowNotches: 5
+  maxWindowNotches: 7
+  modReachByRarity: 00000000000000000100000001000000
+  driftReach: 1
+  synthDriftChance: 0.3
+  widenCost: 1
   distortionHarshness: 0.3
   filterTaming: 0.8
   filterResonanceCrit: 0.1
@@ -62,9 +60,10 @@ MonoBehaviour:
   echoRadius: 0.6
   arpNoteSpeed: 14
   beatFallbackBpm: 120
-  vibratoAmplitude: 0.5
-  vibratoFrequency: 4
-  vibratoCents: 40
+  subLevel: 0.35
+  subRadiusScale: 1.6
+  subSpeedScale: 0.7
+  subRangeScale: 0.55
   melodyLookaheadMs: 50
   heldNotesFollowMelody: 1
   shapes:
@@ -135,8 +134,8 @@ MonoBehaviour:
     retriggerWhileHeld: 0
     releaseIsReload: 1
     damageFollowsLength: 0.85
-    projectileSpeedScale: 1.4
-    rangeScale: 1.25
+    projectileSpeedScale: 1
+    rangeScale: 1
     projectileSizeScale: 1
     knobs: 9
     attackRange: {x: 0.3, y: 2}
@@ -146,236 +145,463 @@ MonoBehaviour:
   modules:
   - kind: 0
     displayName: LFO
-    description: Sweeps a knob on the next device. Put it before the synth to move
-      a synth knob.
+    subtitle: 'Wobble: keeps moving one knob'
+    description: Sweeps the next device's knob back and forth, all the time. Before
+      the synth it moves a synth knob. Its wave is fixed when it drops.
     knobs:
     - id: rate
       label: Rate
-      min: 0.2
-      max: 6
-      defaultValue: 1.5
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
-      format: 0.0
-      unit: ' Hz'
-      names: []
-    - id: depth
-      label: Depth
       min: 0
       max: 1
-      defaultValue: 0.6
-      step: 0
-      startWidth: 0.5
+      defaultValue: 0.5
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
-    - id: wave
-      label: Wave
-      min: 0
+      lowEnd: slow, wide sweep
+      highEnd: fast flutter
+    parameters:
+    - id: rate
+      label: Rate
+      low: 0.125
+      high: 2
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0.1
       max: 3
-      defaultValue: 0
-      step: 1
-      startWidth: 0.34
+      format: 0.00
+      unit: ' Hz'
+    - id: depth
+      label: Depth
+      low: 1
+      high: 0.6
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
+    gainDb: 0
+  - kind: 13
+    displayName: Envelope
+    subtitle: 'Follow: moves a knob with your note'
+    description: Pushes the next device's knob toward the top of its window while
+      a note plays. In the Mod Wheel it follows RMB instead.
+    knobs:
+    - id: shape
+      label: Shape
+      min: 0
+      max: 1
+      defaultValue: 0.5
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
-      names:
-      - Sine
-      - Tri
-      - Square
-      - Saw
+      names: []
+      lowEnd: 'snap: jumps at the note''s start'
+      highEnd: 'swell: builds while you hold'
+    parameters:
+    - id: envattack
+      label: Attack
+      low: 0.02
+      high: 1.2
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 2
+      format: 0.00
+      unit: ' s'
+    - id: envdecay
+      label: Decay
+      low: 0.35
+      high: 0.35
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 2
+      format: 0.00
+      unit: ' s'
+    - id: envsustain
+      label: Sustain
+      low: 0
+      high: 1
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
+    - id: envrelease
+      label: Release
+      low: 0.1
+      high: 0.3
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 2
+      format: 0.00
+      unit: ' s'
+    - id: depth
+      label: Depth
+      low: 1
+      high: 1
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
+    - id: time
+      label: Time
+      low: 0.2
+      high: 2
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0.2
+      max: 2
+      format: 0.00
+      unit: ' s'
     gainDb: 0
   - kind: 1
     displayName: Delay
-    description: Repeats every note as echoes, fired in the direction it was played.
+    subtitle: 'Echo: repeats each note'
+    description: Repeats every note as echoes, fired the way it was played.
     knobs:
+    - id: echoes
+      label: Echoes
+      min: 0
+      max: 1
+      defaultValue: 0.5
+      notchValues: []
+      fullRange: 0
+      format: 0.00
+      unit: 
+      names: []
+      lowEnd: 1 strong echo
+      highEnd: many faint echoes
+    parameters:
     - id: time
       label: Time
+      low: 0.18
+      high: 0.18
+      perRarity: 0
+      whole: 0
+      audio: 1
       min: 0.08
       max: 0.5
-      defaultValue: 0.18
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
       format: 0.00
       unit: ' s'
-      names: []
     - id: feedback
-      label: Fdbk
+      label: Feedback
+      low: 0
+      high: 0.7
+      perRarity: 0
+      whole: 0
+      audio: 1
       min: 0.15
       max: 0.8
-      defaultValue: 0.4
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
       format: 0.00
       unit: 
-      names: []
     - id: mix
       label: Mix
+      low: 0.9
+      high: 0.4
+      perRarity: 0.06
+      whole: 0
+      audio: 1
       min: 0.2
       max: 1
-      defaultValue: 0.6
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
       format: 0.00
       unit: 
-      names: []
+    - id: repeats
+      label: Repeats
+      low: 1
+      high: 5
+      perRarity: 0
+      whole: 1
+      audio: 0
+      min: 1
+      max: 5
+      format: 0
+      unit: 
     gainDb: 2
   - kind: 2
     displayName: Distortion
+    subtitle: 'Grit: harsher, hits harder up close'
     description: Lifts quiet hits toward full strength and makes the tone harsher.
+      Driven hard, it hits much harder but notes don't fly as far.
     knobs:
-    - id: drive
-      label: Drive
-      min: 1
-      max: 6
-      defaultValue: 2.5
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
-      format: 0.0
-      unit: 
-      names: []
-    - id: mix
-      label: Mix
-      min: 0.2
+    - id: grit
+      label: Grit
+      min: 0
       max: 1
-      defaultValue: 0.8
-      step: 0
-      startWidth: 0.4
+      defaultValue: 0.5
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: a slight edge, full reach
+      highEnd: huge hits, short reach
+    parameters:
+    - id: drive
+      label: Drive
+      low: 1.5
+      high: 6
+      perRarity: 0.08
+      whole: 0
+      audio: 1
+      min: 1
+      max: 6
+      format: 0.0
+      unit: 
+    - id: mix
+      label: Mix
+      low: 0.6
+      high: 1
+      perRarity: 0
+      whole: 0
+      audio: 1
+      min: 0.2
+      max: 1
+      format: 0.00
+      unit: 
+    - id: reach
+      label: Reach
+      low: 1
+      high: 0.7
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0.5
+      max: 1.5
+      format: "\xD70.00"
+      unit: 
     gainDb: 4
   - kind: 3
     displayName: Filter
-    description: 'Low-pass: closing it tames harshness (more range, crit, pierce).
-      Resonance adds crit damage.'
+    subtitle: 'Calm: softer tone, longer reach, more crits'
+    description: Low-pass. Open, its resonance adds crits and the tone keeps its
+      bite; closed, it tames harshness and notes fly further.
     knobs:
-    - id: cutoff
-      label: Cutoff
+    - id: calm
+      label: Calm
       min: 0
       max: 1
       defaultValue: 0.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
-    - id: resonance
-      label: Reso
+      lowEnd: 'open: keeps the bite'
+      highEnd: 'closed: calm, long reach'
+    parameters:
+    - id: cutoff
+      label: Cutoff
+      low: 1
+      high: 0.1
+      perRarity: 0
+      whole: 0
+      audio: 1
       min: 0
       max: 1
-      defaultValue: 0.3
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
       format: 0.00
       unit: 
-      names: []
+    - id: resonance
+      label: Resonance
+      low: 0.8
+      high: 0.2
+      perRarity: 0.1
+      whole: 0
+      audio: 1
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
+    - id: reach
+      label: Reach
+      low: 1
+      high: 1.25
+      perRarity: 0.03
+      whole: 0
+      audio: 0
+      min: 0.5
+      max: 1.5
+      format: "\xD70.00"
+      unit: 
     gainDb: -1
   - kind: 4
     displayName: Chorus
-    description: Splits every hit into a fan of quieter voices. Thickens the tone
-      slightly.
+    subtitle: 'Spread: splits into a fan'
+    description: Splits every hit into a fan of quieter voices. Tight, they all land
+      on one target; wide, they cover a crowd.
     knobs:
-    - id: voices
-      label: Voices
-      min: 2
-      max: 4
-      defaultValue: 2
-      step: 1
-      startWidth: 0.4
-      fullRange: 0
-      format: 0
-      unit: 
-      names: []
-    - id: spread
+    - id: spreadknob
       label: Spread
-      min: 4
-      max: 30
-      defaultValue: 12
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
-      format: 0
-      unit: "\xB0"
-      names: []
-    - id: mix
-      label: Mix
-      min: 0.3
-      max: 0.9
+      min: 0
+      max: 1
       defaultValue: 0.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: tight, focused fan
+      highEnd: wide spray of weak voices
+    parameters:
+    - id: voices
+      label: Voices
+      low: 2
+      high: 4
+      perRarity: 0
+      whole: 1
+      audio: 1
+      min: 2
+      max: 4
+      format: 0
+      unit: 
+    - id: spread
+      label: Spread
+      low: 5
+      high: 28
+      perRarity: 0
+      whole: 0
+      audio: 1
+      min: 4
+      max: 30
+      format: 0
+      unit: "\xB0"
+    - id: mix
+      label: Mix
+      low: 0.7
+      high: 0.45
+      perRarity: 0.06
+      whole: 0
+      audio: 1
+      min: 0.3
+      max: 0.9
+      format: 0.00
+      unit: 
     gainDb: 2
   - kind: 5
     displayName: Compressor
-    description: 'Evens out hit strength: quiet hits come up, nothing gets harsher.'
+    subtitle: 'Steady: weak hits come up'
+    description: 'Pulls every hit toward the same strength: quiet hits (echoes, fan
+      voices) come up, big single shots come down a little.'
     knobs:
-    - id: threshold
-      label: Thresh
-      min: 0.2
-      max: 0.9
+    - id: squash
+      label: Squash
+      min: 0
+      max: 1
       defaultValue: 0.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: light touch
+      highEnd: every hit the same
+    parameters:
+    - id: threshold
+      label: Threshold
+      low: 0.8
+      high: 0.25
+      perRarity: 0
+      whole: 0
+      audio: 1
+      min: 0.2
+      max: 0.9
+      format: 0.00
+      unit: 
     - id: ratio
       label: Ratio
+      low: 1.5
+      high: 10
+      perRarity: 0
+      whole: 0
+      audio: 1
       min: 1.5
       max: 10
-      defaultValue: 4
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
       format: 0.0
       unit: :1
-      names: []
+    - id: amount
+      label: Amount
+      low: 0.3
+      high: 0.95
+      perRarity: 0
+      whole: 0
+      audio: 0
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
+    - id: level
+      label: Level
+      low: 0.8
+      high: 0.8
+      perRarity: 0.05
+      whole: 0
+      audio: 0
+      min: 0
+      max: 1
+      format: 0.00
+      unit: 
     gainDb: -4
   - kind: 6
     displayName: Reverb
-    description: Moves part of each hit's damage into a lingering pool where the
-      note lands.
+    subtitle: 'Linger: leaves a damaging pool'
+    description: Moves part of each hit's damage into a pool where the note lands.
+      The pool pays back more, but only while enemies stand in it.
     knobs:
-    - id: size
-      label: Size
-      min: 1
-      max: 3.5
-      defaultValue: 1.8
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
-      format: 0.0
-      unit: ' m'
-      names: []
-    - id: mix
-      label: Mix
-      min: 0.1
-      max: 0.6
-      defaultValue: 0.3
-      step: 0
-      startWidth: 0.4
+    - id: linger
+      label: Linger
+      min: 0
+      max: 1
+      defaultValue: 0.5
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: strong hits, small pool
+      highEnd: weak hits, big lasting pool
+    parameters:
+    - id: size
+      label: Size
+      low: 1.2
+      high: 3.2
+      perRarity: 0.06
+      whole: 0
+      audio: 1
+      min: 1
+      max: 3.5
+      format: 0.0
+      unit: ' m'
+    - id: mix
+      label: Mix
+      low: 0.1
+      high: 0.6
+      perRarity: 0
+      whole: 0
+      audio: 1
+      min: 0.1
+      max: 0.6
+      format: 0.00
+      unit: 
     gainDb: 2
   - kind: 7
     displayName: Pitch
+    subtitle: 'Shift: small and fast, or big and slow'
     description: 'Note: up = smaller, faster notes that fly further; down = big,
       slow, short. Shrinks or grows pools.'
     knobs:
@@ -384,15 +610,27 @@ MonoBehaviour:
       min: -12
       max: 12
       defaultValue: 7
-      step: 1
-      startWidth: 0.4
+      notchValues:
+      - -12
+      - -9
+      - -6
+      - -3
+      - 0
+      - 3
+      - 6
+      - 9
+      - 12
       fullRange: 0
       format: +0;-0
       unit: ' st'
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 0
   - kind: 8
     displayName: Spatial
+    subtitle: 'Curve: notes bend sideways'
     description: 'Note: curves notes sideways (pan sets which way). Still signals
       drift instead.'
     knobs:
@@ -401,15 +639,18 @@ MonoBehaviour:
       min: -1
       max: 1
       defaultValue: 0.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 0
   - kind: 9
     displayName: Phaser
+    subtitle: 'Seek: notes snap toward enemies'
     description: 'Note: notes phase-snap toward enemies in range. Pools creep toward
       the nearest enemy.'
     knobs:
@@ -418,26 +659,30 @@ MonoBehaviour:
       min: 1
       max: 5
       defaultValue: 2.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.0
       unit: ' m'
       names: []
+      lowEnd: 
+      highEnd: 
     - id: rate
       label: Rate
       min: 3
       max: 12
       defaultValue: 7
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0
       unit: ' Hz'
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 1
   - kind: 10
     displayName: Bitcrush
+    subtitle: 'Crush: hits slow enemies'
     description: 'Hit: slows whatever it hits. Fewer bits slow harder.'
     knobs:
     - id: bits
@@ -445,26 +690,38 @@ MonoBehaviour:
       min: 1
       max: 8
       defaultValue: 4
-      step: 1
-      startWidth: 0.4
+      notchValues:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
       fullRange: 0
       format: 0
       unit: 
       names: []
+      lowEnd: 
+      highEnd: 
     - id: time
       label: Time
       min: 0.5
       max: 3
       defaultValue: 1.5
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.0
       unit: ' s'
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 1
   - kind: 11
     displayName: Decay
+    subtitle: 'Ring out: hits keep hurting'
     description: 'Hit: whatever it hits keeps taking damage for a few ticks.'
     knobs:
     - id: ticks
@@ -472,26 +729,35 @@ MonoBehaviour:
       min: 2
       max: 6
       defaultValue: 3
-      step: 1
-      startWidth: 0.4
+      notchValues:
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
       fullRange: 0
       format: 0
       unit: 
       names: []
+      lowEnd: 
+      highEnd: 
     - id: share
       label: Share
       min: 0.1
       max: 0.4
       defaultValue: 0.2
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 0
   - kind: 12
     displayName: Arpeggiator
+    subtitle: 'Arp: small notes at the nearest enemy'
     description: 'Spawn (on beat): the signal fires a small note at the nearest enemy
       every few beats. Everything after it shapes those notes.'
     knobs:
@@ -500,71 +766,54 @@ MonoBehaviour:
       min: 1
       max: 4
       defaultValue: 1
-      step: 1
-      startWidth: 0.4
+      notchValues:
+      - 1
+      - 2
+      - 3
+      - 4
       fullRange: 0
       format: 0
       unit: ' beat'
       names: []
+      lowEnd: 
+      highEnd: 
     - id: range
       label: Range
       min: 2
       max: 8
       defaultValue: 4
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.0
       unit: ' m'
       names: []
+      lowEnd: 
+      highEnd: 
     - id: share
       label: Share
       min: 0.2
       max: 0.6
       defaultValue: 0.35
-      step: 0
-      startWidth: 0.4
+      notchValues: []
       fullRange: 0
       format: 0.00
       unit: 
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 1
-  - kind: 13
-    displayName: Envelope
-    description: 'Modifier: drives a knob of the next device. Fresh signals push
-      it high, it falls as they age (the note''s own envelope for the first stage).'
-    knobs:
-    - id: time
-      label: Time
-      min: 0.2
-      max: 2
-      defaultValue: 0.8
-      step: 0
-      startWidth: 0.4
-      fullRange: 0
-      format: 0.0
-      unit: ' s'
-      names: []
-    - id: depth
-      label: Depth
-      min: 0
-      max: 1
-      defaultValue: 0.8
-      step: 0
-      startWidth: 0.5
-      fullRange: 0
-      format: 0.00
-      unit: 
-      names: []
-    gainDb: 0
   - kind: 14
     displayName: Gate
+    subtitle: 'Gate: the next spawn fires when its signal ends'
     description: 'Modifier: the Spawn after it fires when its signal ends instead
       of on hit.'
     knobs: []
+    parameters: []
     gainDb: 0
   - kind: 15
     displayName: Clock
+    subtitle: 'Clock: the next spawn fires on the beat'
     description: 'Modifier: the Spawn after it fires on the beat while its signal
       is alive.'
     knobs:
@@ -573,16 +822,24 @@ MonoBehaviour:
       min: 1
       max: 4
       defaultValue: 1
-      step: 1
-      startWidth: 0.4
+      notchValues:
+      - 1
+      - 2
+      - 3
+      - 4
       fullRange: 0
       format: 0
       unit: ' beat'
       names: []
+      lowEnd: 
+      highEnd: 
+    parameters: []
     gainDb: 0
   - kind: 16
     displayName: Feedback
+    subtitle: 'Loop: the signal goes round once more'
     description: 'Routing: sends the signal back to the first slot once. Children
       remember that their parent looped.'
     knobs: []
+    parameters: []
     gainDb: 1

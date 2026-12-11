@@ -21,6 +21,8 @@ public class RunManager : MonoBehaviour
     [Tooltip("Debug: defeat every enemy in the current room")]
     [SerializeField] KeyCode debugKillKey = KeyCode.K;
     [SerializeField] bool debugKeys = true;
+    [Tooltip("Workbenches in rooms without waves and a part left behind when a room is cleared")]
+    [SerializeField] bool workshop = true;
     [Tooltip("Optional room outside the run: open floor with training dummies")]
     [SerializeField] Room trainingRoom;
     [Tooltip("Where the generated city's stretch is built (well away from the scene's own rooms)")]
@@ -30,6 +32,8 @@ public class RunManager : MonoBehaviour
     List<Room> sceneRooms;
 
     public static RunManager Instance { get; private set; }
+    // Raised as a run (scene run or generated stretch) starts, before its rooms reset
+    public event System.Action RunStarted;
 
     public Phase State { get; private set; }
     public int RoomIndex { get; private set; }
@@ -70,6 +74,9 @@ public class RunManager : MonoBehaviour
         if (player == null)
             player = FindObjectOfType<PlayerController>();
         sceneRooms = new List<Room>(rooms);
+        // Workbenches in safe rooms and part rewards on clear (see RunWorkshop)
+        if (workshop && GetComponent<RunWorkshop>() == null)
+            gameObject.AddComponent<RunWorkshop>();
     }
 
     void OnEnable() {
@@ -116,6 +123,7 @@ public class RunManager : MonoBehaviour
     }
 
     void StartRun() {
+        RunStarted?.Invoke();
         ClearGenerated();
         InTraining = false;
         RunTime = 0f;
@@ -173,6 +181,7 @@ public class RunManager : MonoBehaviour
     public void StartGenerated(StretchSettings settings) {
         StopAllCoroutines();
         Fade = 0f;
+        RunStarted?.Invoke();
         ClearGenerated();
         foreach (var room in rooms)
             room.ResetRoom();

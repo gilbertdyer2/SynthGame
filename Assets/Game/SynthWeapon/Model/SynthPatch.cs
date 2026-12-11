@@ -1,35 +1,47 @@
 using System;
 using UnityEngine;
 
-// The player's build: the envelope shape (fixed per run), the oscillators' waveforms, the
-// synth device's knobs and the rack of modules around it.
+// The player's build: the equipped synth (its envelope shape, oscillators' waveforms and knob
+// device), the rack of modules around it, the Mod Wheel's modulator and the boss-reward extras.
 [Serializable]
 public class SynthPatch
 {
-    [Tooltip("Fixed for a run, like a weapon aspect")]
+    [Tooltip("Name of the equipped synth (synths are found and swapped like modules)")]
+    public string synthName = "";
+    [Tooltip("Comes with the synth, like a weapon aspect")]
     public EnvelopeShapeKind shape = EnvelopeShapeKind.Pluck;
     public Waveform waveform = Waveform.Sine;
-    [Tooltip("Meta unlock: oscillator 2 plays its own waveform instead of doubling oscillator 1")]
+    [Tooltip("Oscillator 2 plays its own waveform instead of doubling oscillator 1")]
     public bool layerHasOwnWaveform;
     public Waveform layerWaveform = Waveform.Saw;
 
-    [Tooltip("Envelope, detune, pulse width and pitch knobs, laid out from the shape")]
+    [Tooltip("Envelope, detune, pulse width and octave knobs, laid out from the shape")]
     public SynthDevice synth = new SynthDevice();
     public Rack rack = new Rack();
 
-    [Header("Special")]
-    public ModTarget modSlot = ModTarget.None;
+    [Header("Mod Wheel (RMB)")]
+    [Tooltip("The modulator RMB brings in: an LFO runs while RMB is held, an Envelope plays on RMB. Its target is marked on the device it moves.")]
+    public ModuleInstance wheel;
+
+    [Header("Boss rewards")]
+    [Tooltip("A weaker second shot under every note; only the first effect in the chain touches it and it stops early")]
+    public bool subOsc;
+    [Tooltip("Extra rack slots (the +1 slot reward)")]
+    public int extraSlots;
 
     public Waveform LayerWaveform => layerHasOwnWaveform ? layerWaveform : waveform;
+    // Unity serializes an empty wheel as a default object with no knobs
+    public bool HasWheel => ModuleInstance.IsFilled(wheel) && wheel.IsModulator;
 
     public SynthPatch Clone() {
         var copy = (SynthPatch)MemberwiseClone();
         copy.synth = (synth ?? new SynthDevice()).Clone();
         copy.rack = (rack ?? new Rack()).Clone();
+        copy.wheel = HasWheel ? wheel.Clone() : null;
         return copy;
     }
 
-    // Starting gear / tests: tunes a synth knob to a value, centring its window there
+    // Starting gear / tests: tunes a synth knob to (the notch nearest) a value, centring its window there
     public SynthPatch With(string knobId, float value) {
         synth.Request(knobId, value);
         return this;
@@ -38,6 +50,13 @@ public class SynthPatch
     public SynthPatch WithModules(params ModuleInstance[] modules) {
         foreach (var module in modules)
             rack.Insert(module, rack.DeviceCount);
+        return this;
+    }
+
+    // Puts a modulator in the Mod Wheel aimed at a synth knob
+    public SynthPatch WithWheel(ModuleInstance modulator, string synthKnob) {
+        wheel = modulator;
+        ModWheel.AimAtSynth(this, synthKnob);
         return this;
     }
 }

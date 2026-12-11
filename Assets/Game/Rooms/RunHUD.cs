@@ -9,7 +9,7 @@ public class RunHUD : MonoBehaviour
     [SerializeField] PlayerController player;
 
     const float PlateWidth = 380f, PlateHeight = 74f, Top = 12f;
-    const int Segments = 20, DashSegments = 6;
+    const int Segments = 20, DashSegments = 3;
 
     GUIStyle title, readout, readoutDim, status, big, detail, heal;
     float shownHealth = -1f;
@@ -70,13 +70,18 @@ public class RunHUD : MonoBehaviour
 
         Faceplate.VuLadder(new Rect(x, plate.y + 28f, right - x, 22f), fraction, shownHealth, Segments);
 
-        // Dash: a row of jade LEDs that fill as it recharges
-        float ready = player.DashCooldown01;
+        // Dash: one block of LEDs per charge. A ready charge is jade, the one refilling fills in green
+        float stamina = player.DashStamina;
         Faceplate.Engraved(new Rect(x, plate.y + 53f, 50f, 16f), "DASH", status);
-        for (int i = 0; i < DashSegments; i++) {
-            var led = new Rect(x + 44f + i * 18f, plate.y + 58f, 14f, 6f);
-            bool on = (i + 1f) / DashSegments <= ready + 0.001f;
-            Faceplate.Led(led, ready >= 1f ? Faceplate.Jade : Faceplate.Le1, on);
+        float lx = x + 44f;
+        for (int charge = 0; charge < player.DashCharges; charge++) {
+            float fill = Mathf.Clamp01(stamina - charge);
+            for (int i = 0; i < DashSegments; i++) {
+                bool on = (i + 1f) / DashSegments <= fill + 0.001f;
+                Faceplate.Led(new Rect(lx, plate.y + 58f, 9f, 6f), fill >= 1f ? Faceplate.Jade : Faceplate.Le1, on);
+                lx += 11f;
+            }
+            lx += 7f;
         }
     }
 

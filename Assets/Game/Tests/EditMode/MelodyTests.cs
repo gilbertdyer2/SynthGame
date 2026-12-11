@@ -160,6 +160,27 @@ public class MelodyTests
     }
 
     [Test]
+    public void ReversedTheArpeggioRunsFromTheLastNoteBackAndWraps() {
+        var sequencer = new MelodySequencer(Melody());
+
+        var played = new List<int>();
+        for (int i = 0; i < 4; i++)
+            played.Add(sequencer.Next(1100 + i * 50, reverse: true).midiNote);
+
+        Assert.That(played, Is.EqualTo(new[] { 67, 64, 60, 67 }));
+    }
+
+    [Test]
+    public void FlippingDirectionMidChordStepsBackFromTheNoteJustPlayed() {
+        var sequencer = new MelodySequencer(Melody());
+        Assert.That(sequencer.Next(1100).midiNote, Is.EqualTo(60));
+        Assert.That(sequencer.Next(1150).midiNote, Is.EqualTo(64));
+        Assert.That(sequencer.Peek(1200, reverse: true).midiNote, Is.EqualTo(60));
+        Assert.That(sequencer.Next(1200, reverse: true).midiNote, Is.EqualTo(60));
+        Assert.That(sequencer.Next(1250).midiNote, Is.EqualTo(64), "and forward again from there");
+    }
+
+    [Test]
     public void TheStepResetsWhenTheMelodyMovesOn() {
         MelodyTrack track = MelodyTrack.Create(new[] { N(0, 60), N(0, 64), N(0, 67), N(1000, 62), N(1000, 65) }, 2000f);
         var sequencer = new MelodySequencer(track);

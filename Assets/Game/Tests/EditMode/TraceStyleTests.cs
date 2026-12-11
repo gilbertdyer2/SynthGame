@@ -18,11 +18,10 @@ public class TraceStyleTests
         Object.DestroyImmediate(tuning);
     }
 
-    ModuleInstance Module(ModuleKind kind, params (string id, float value)[] knobs) {
-        ModuleDef def = tuning.GetModule(kind);
-        var module = ModuleInstance.Create(def);
-        foreach (var (id, value) in knobs)
-            module.knobs[def.IndexOf(id)].value = value;
+    // A module with its trade-off knob at a notch (0 = low end, 8 = high end)
+    ModuleInstance Module(ModuleKind kind, int notch = 4) {
+        var module = ModuleInstance.Create(tuning.GetModule(kind), Rarity.Common, tuning);
+        module.knobs[0].notch = notch;
         return module;
     }
 
@@ -50,22 +49,20 @@ public class TraceStyleTests
 
     [Test]
     public void ClosingTheFilterRoundsTheTrace() {
-        float open = Style(Module(ModuleKind.Filter, (KnobIds.Cutoff, 1f))).sharpness;
-        float closed = Style(Module(ModuleKind.Filter, (KnobIds.Cutoff, 0.1f))).sharpness;
+        float open = Style(Module(ModuleKind.Filter, 0)).sharpness;
+        float closed = Style(Module(ModuleKind.Filter, 8)).sharpness;
         Assert.That(closed, Is.LessThan(open * 0.5f));
     }
 
     [Test]
     public void DistortionClipsAndAFilterAfterItSoftensTheClip() {
-        var drive = (KnobIds.Drive, 5f);
-        float distortionOnly = Style(Module(ModuleKind.Distortion, drive, (KnobIds.Mix, 1f))).drive;
-        var filterThenDistortion = Style(Module(ModuleKind.Filter, (KnobIds.Cutoff, 0.1f)),
-                                         Module(ModuleKind.Distortion, drive, (KnobIds.Mix, 1f)));
-        var distortionThenFilter = Style(Module(ModuleKind.Distortion, drive, (KnobIds.Mix, 1f)),
-                                         Module(ModuleKind.Filter, (KnobIds.Cutoff, 0.1f)));
+        // The high end of Grit: drive 6 at full mix
+        float distortionOnly = Style(Module(ModuleKind.Distortion, 8)).drive;
+        var filterThenDistortion = Style(Module(ModuleKind.Filter, 8), Module(ModuleKind.Distortion, 8));
+        var distortionThenFilter = Style(Module(ModuleKind.Distortion, 8), Module(ModuleKind.Filter, 8));
 
-        Assert.That(distortionOnly, Is.EqualTo(5f).Within(1e-4f));
-        Assert.That(filterThenDistortion.drive, Is.EqualTo(5f).Within(1e-4f));
+        Assert.That(distortionOnly, Is.EqualTo(6f).Within(1e-4f));
+        Assert.That(filterThenDistortion.drive, Is.EqualTo(6f).Within(1e-4f));
         Assert.That(distortionThenFilter.drive, Is.LessThan(filterThenDistortion.drive));
         // Distortion after the filter restores some of the corners the filter removed
         Assert.That(filterThenDistortion.sharpness, Is.GreaterThan(distortionThenFilter.sharpness));
@@ -74,7 +71,7 @@ public class TraceStyleTests
     [Test]
     public void CompressorFlattensTraceHeight() {
         var dry = Style();
-        var squashed = Style(Module(ModuleKind.Compressor, (KnobIds.Ratio, 10f)));
+        var squashed = Style(Module(ModuleKind.Compressor, 8));
         float dryRange = dry.HeightFor(1f) - dry.HeightFor(0.2f);
         float squashedRange = squashed.HeightFor(1f) - squashed.HeightFor(0.2f);
         Assert.That(squashedRange, Is.LessThan(dryRange * 0.2f));
@@ -82,7 +79,7 @@ public class TraceStyleTests
 
     [Test]
     public void ReverbLengthensTheAfterglow() {
-        var wet = Style(Module(ModuleKind.Reverb, (KnobIds.Size, 3f), (KnobIds.Mix, 0.6f)));
+        var wet = Style(Module(ModuleKind.Reverb, 8));
         Assert.That(wet.persistence, Is.GreaterThan(TraceStyle.BasePersistence * 1.5f));
     }
 

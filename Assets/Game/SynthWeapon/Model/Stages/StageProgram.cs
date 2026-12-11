@@ -59,7 +59,7 @@ public static class StageProgram
                         ApplyHit(layout, slot, s, ctx, tuning);
                     break;
                 case ModuleRole.Split:
-                    list = Split(layout, slot, list, ctx);
+                    list = Split(layout, slot, list, ctx, tuning);
                     break;
                 case ModuleRole.Spawn: {
                     var hook = new HookSpec { hook = HookOf(layout, slot), device = i, division = BeatDivision(layout, slot, ctx) };
@@ -115,22 +115,28 @@ public static class StageProgram
 
     // ---------------------------------------------------------------- knobs and hooks
 
-    // A knob's value for this signal: its live value (after LFOs), or what an Envelope in front
-    // of the device sets it to
+    // A module's value for this signal: one of its own knobs (Signal Stages modules), or a hidden
+    // parameter its trade-off knob drives (the classic modules), at the knob's live notch (after
+    // LFOs), or where an Envelope in front of the device pushes that knob for this signal
     public static float Knob(RackLayout layout, DeviceSlot slot, string id, float fallback, StageContext ctx) {
-        int i = slot.IndexOf(id);
-        if (i < 0)
-            return fallback;
-        float value = slot.live[i];
+        ParamDef param = slot.def != null ? slot.def.Param(id) : null;
+        int i = param != null ? 0 : slot.IndexOf(id);
+        if (i < 0 || i >= slot.defs.Length)
+            return param != null ? param.Value(0.5f, slot.rarity) : fallback;
+        float notch = slot.liveNotch[i];
         DeviceSlot modifier = layout.ModifierOf(slot);
         if (modifier != null && modifier.Kind == ModuleKind.Envelope && RackModulator.TargetKnob(modifier, slot) == i) {
             float time = Mathf.Max(0.05f, modifier.Live(KnobIds.Time, 0.8f));
             float depth = modifier.Live(KnobIds.Depth, 0.8f);
             float k = ctx.isRoot ? Mathf.Clamp01(ctx.envelopeLevel) : Mathf.Clamp01(1f - ctx.parentAge / time);
-            Vector2 range = slot.Range(i);
-            value = slot.defs[i].Snap(Mathf.Lerp(value, Mathf.Lerp(range.x, range.y, k), depth));
+            Vector2Int window = slot.Window(i);
+            if (modifier.module.invert)
+                k = 1f - k;
+            notch = Mathf.Round(Mathf.Lerp(notch, Mathf.Lerp(window.x, window.y, k), depth));
         }
-        return value;
+        if (param != null)
+            return param.Value(notch / Mathf.Max(1f, slot.NotchCount(i) - 1), slot.rarity);
+        return slot.ValueAt(i, notch);
     }
 
     public static SignalHook HookOf(RackLayout layout, DeviceSlot spawn) {
@@ -157,7 +163,7 @@ public static class StageProgram
         switch (slot.Kind) {
             case ModuleKind.Filter: {
                 // Closing the filter: bigger, slower, pierces more; pools spread and linger
-                float closed = 1f - slot.defs[slot.IndexOf(KnobIds.Cutoff)].Fraction(Knob(layout, slot, KnobIds.Cutoff, 1f, ctx));
+                float closed = 1f - Mathf.Clamp01(Knob(layout, slot, KnobIds.Cutoff, 1f, ctx));
                 s.radius *= 1f + t.filterGrow * closed;
                 if (still) {
                     s.life *= 1f + 0.5f * closed;
@@ -217,20 +223,20 @@ public static class StageProgram
             }
             case ModuleKind.Decay:
                 s.decayTicks += Mathf.RoundToInt(Knob(layout, slot, KnobIds.Ticks, 3f, ctx));
-                s.decayShare = Mathf.Max(s.decayShare, Knob(layout, slot, KnobIds.Share, 0.2f, ctx));
+                s.decayShare = Mathf.Max(s.decayShare, Knob(layout, slot, KnobIds.Share, 0.2f, ctx) * t.decayDamageScale);
                 break;
         }
     }
 
     // Chorus: moving signals fan out across the spread; still ones are copied onto an arc ahead
     // of where they were made, so a split echo or pool reaches the enemies behind the target
-    static List<SignalSpec> Split(RackLayout layout, DeviceSlot slot, List<SignalSpec> list, StageContext ctx) {
+    static List<SignalSpec> Split(RackLayout layout, DeviceSlot slot, List<SignalSpec> list, StageContext ctx, SynthTuning t) {
         int voices = Mathf.Max(1, Mathf.RoundToInt(Knob(layout, slot, KnobIds.Voices, 2f, ctx)));
         if (voices <= 1)
             return list;
         float spread = Knob(layout, slot, KnobIds.Spread, 12f, ctx);
         float mix = Knob(layout, slot, KnobIds.Mix, 0.5f, ctx);
-        float perVoice = (1f + mix * (voices - 1) * 0.5f) / voices;
+        float perVoice = (1f + mix * (voices - 1) * t.chorusVoiceShare) / voices;
         const float StillArc = 100f;
 
         var result = new List<SignalSpec>(list.Count * voices);
@@ -282,7 +288,7 @@ public static class StageProgram
                 float level = Knob(layout, generator, KnobIds.Mix, 0.6f, ctx);
                 for (int repeat = 1; repeat <= t.delayMaxRepeats && level >= t.delayMinLevel; repeat++) {
                     SignalSpec echo = Child(SignalKind.Echo);
-                    echo.damage = parent.damage * level;
+                    echo.damage = parent.damage * level * t.delayDamageScale;
                     echo.level = parent.level * level;
                     echo.delay = time * repeat;
                     echo.radius = t.echoRadius;
@@ -294,7 +300,7 @@ public static class StageProgram
             }
             case ModuleKind.Arpeggiator: {
                 SignalSpec note = Child(SignalKind.Note);
-                note.damage = parent.damage * Knob(layout, generator, KnobIds.Share, 0.35f, ctx);
+                note.damage = parent.damage * Knob(layout, generator, KnobIds.Share, 0.35f, ctx) * t.arpDamageScale;
                 note.range = Knob(layout, generator, KnobIds.Range, 4f, ctx);
                 note.speed = t.arpNoteSpeed;
                 note.radius = 0.1f;
