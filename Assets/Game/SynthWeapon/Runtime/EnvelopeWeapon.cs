@@ -322,6 +322,7 @@ public class EnvelopeWeapon : MonoBehaviour
 
         var settings = new NoteProjectile.Settings {
             damage = damage * (1f - zoneShare),
+            bonus = damage * (1f - zoneShare) * Mathf.Clamp01(hit.liftShare),
             critChance = tone.critChance,
             critMultiplier = Tuning.critMultiplier,
             pierce = tone.pierce,

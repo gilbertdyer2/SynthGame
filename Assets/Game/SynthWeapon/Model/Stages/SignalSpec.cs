@@ -29,6 +29,8 @@ public class SignalSpec
 
     // Notes and echoes: damage per hit. Pools: damage per tick.
     public float damage;
+    // The part of `damage` a Distortion added (shown as its own number)
+    public float bonus;
     // Damage of the played note this signal descends from (Compressor evens toward it)
     public float rootDamage;
     public float critChance;

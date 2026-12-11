@@ -394,6 +394,8 @@ public partial class StretchGenerator
         public float alleyLen = 7f;
         public float? crossMin;
         public char only;
+        // Where along A's edge the way out sits and where B sits across it (0..1 of the free range; the tutorial's fixed layout)
+        public float? at, across;
     }
 
     bool FootHits(StretchRoom except, GRect b, GRect stair) {
@@ -424,12 +426,12 @@ public partial class StretchGenerator
         if (hi < lo)
             return null;
         for (int tries = 0; tries < 14; tries++) {
-            float s = rf(lo, hi), mid = s + open / 2f, L = B.L, W = B.W;
+            float s = o?.at != null && tries == 0 ? Mathf.Lerp(lo, hi, o.at.Value) : rf(lo, hi), mid = s + open / 2f, L = B.L, W = B.W;
             float offMin = Mathf.Min(1.5f, Mathf.Max(.5f, (W - open) / 2f - .01f));
             float offMax = W - offMin - open;
             if (o?.crossMin != null) offMax = Mathf.Min(offMax, s - o.crossMin.Value);
             if (offMax < offMin) continue;
-            float off = rf(offMin, offMax);
+            float off = o?.across != null && tries == 0 ? Mathf.Lerp(offMin, offMax, o.across.Value) : rf(offMin, offMax);
             GRect b, stair;
             if (axis == 'x') {
                 float x1 = Ar.x0 - g;
@@ -567,6 +569,10 @@ public partial class StretchGenerator
         }
         char startAxis = r.Next() < .5f ? 'x' : 'y';
 
+        if (opts.tutorial) {
+            RunTutorial();
+            return;
+        }
         if (!string.IsNullOrEmpty(opts.single)) {
             RunSingle(opts.single);
             return;
@@ -810,11 +816,15 @@ public partial class StretchGenerator
                 continue;
             }
             BuildRoom(R);
+            if (opts.tutorial)
+                TutorialDress(R);
         }
         foreach (StretchConn c in st.conns)
             BuildConn(c);
         foreach (StretchRoom R in rooms) {
-            if (R.type != "landing")
+            if (opts.tutorial)
+                TutorialSpawns(R);
+            else if (R.type != "landing")
                 Spawns(R);
         }
         BuildCity();

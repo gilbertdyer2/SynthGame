@@ -76,7 +76,10 @@ public static class RackEffects
         float mix = slot.Param(KnobIds.Mix, 1f);
         for (int i = 0; i < hits.Count; i++) {
             HitSpec hit = hits[i];
-            hit.level = Mathf.Lerp(hit.level, SoftClip(hit.level, drive), mix);
+            float before = hit.level;
+            hit.level = Mathf.Lerp(before, SoftClip(before, drive), mix);
+            if (hit.level > 1e-5f)
+                hit.liftShare = Mathf.Clamp01((hit.liftShare * before + Mathf.Max(0f, hit.level - before)) / hit.level);
             hits[i] = hit;
         }
     }
@@ -113,7 +116,10 @@ public static class RackEffects
         float flat = Mathf.Clamp01(slot.Param(KnobIds.Level, 0.8f));
         for (int i = 0; i < hits.Count; i++) {
             HitSpec hit = hits[i];
-            hit.level = Mathf.Lerp(hit.level, flat, amount);
+            float before = hit.level;
+            hit.level = Mathf.Lerp(before, flat, amount);
+            if (hit.level > 1e-5f)
+                hit.liftShare = Mathf.Clamp01(hit.liftShare * before / hit.level);
             hits[i] = hit;
         }
     }

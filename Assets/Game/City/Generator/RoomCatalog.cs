@@ -98,6 +98,10 @@ public class RoomCatalog : ScriptableObject
                     instance.hideFlags = HideFlags.DontSave;
                     instance.ResetToDefaults();
                 }
+                else if (instance.Type("meadow") == null) {
+                    // an asset older than the newest default types still gets them (in memory)
+                    instance.AddMissingDefaults();
+                }
             }
             return instance;
         }
@@ -199,6 +203,11 @@ public class RoomCatalog : ScriptableObject
             T("concourse", "Station concourse", 'O', .25f, 20, 23, 15, 17, 1, "A station concourse: a long hall with tall windows, the departure board still up, benches in rows.", "A big indoor breath; pillars stand only along the walls."),
             T("glasshouse", "Glasshouse", 'M', .45f, 15, 17, 13, 15, 1, "An overgrown glasshouse: planting beds, a gravel path, a piano among the palms.", "The beds stop your feet; the glass roof hides nothing."),
             T("landing", "Landing", 'C', .3f, 6, 7, 6.5f, 7.5f, 0, "A small flat landing between flights.", "A flat rest between flights."),
+            // the tutorial's own rooms (hidden: the climb's planner never picks them)
+            T("meadow", "Meadow overlook", 'S', 0f, 26, 26, 24, 24, 0, "A meadow above the valley, outside the city: the old road, an overlook, the outer wall and its stone door.", "Where the tutorial begins: no fight."),
+            T("workshop", "Instrument workshop", 'S', 0f, 13, 13, 12, 12, 0, "A repair workshop: a bench of modules, bookcases of scores, bells on a rack, instruments waiting to be mended.", "Safe. The first effect is found here; three bookcases and three bells answer a split note."),
+            T("rehearsal", "Rehearsal room", 'S', 0f, 15, 15, 13, 13, 0, "A rehearsal room: tall windows, an upright piano, stands, and three practice targets.", "Safe. A second effect, and room to hear what the order of two effects does."),
+            T("camp", "Camp", 'S', 0f, 26, 26, 24, 24, 0, "A camp in a small ruined garden on a cliff outside the city: tents round a fire, a workbench, the city across the valley.", "Where the tutorial ends, and where runs begin."),
         };
         RoomTypeDef Get(string id) => list.Find(t => t.id == id);
         Get("street").areas = new[] { "low", "terraces", "concert" };
@@ -219,10 +228,14 @@ public class RoomCatalog : ScriptableObject
         Get("ledge").rise = 3f;
         Get("stairhall").rise = 4.5f;
         Get("stairwell").rise = 3.4f;
-        foreach (string id in new[] { "overlook", "buskers", "bandshell", "melody", "safe", "reward", "miniboss", "amphi" })
+        foreach (string id in new[] { "overlook", "buskers", "bandshell", "melody", "safe", "reward", "miniboss", "amphi", "meadow", "workshop", "rehearsal", "camp" })
             Get(id).special = true;
-        foreach (string id in new[] { "overlook", "melody", "safe", "reward", "landing" })
+        foreach (string id in new[] { "overlook", "melody", "safe", "reward", "landing", "meadow", "workshop", "rehearsal", "camp" })
             Get(id).combat = false;
+        foreach (string id in new[] { "meadow", "workshop", "rehearsal", "camp" })
+            Get(id).hidden = true;
+        Get("workshop").indoor = true;
+        Get("rehearsal").indoor = true;
         Get("miniboss").end = true;
         Get("amphi").end = true;
         Get("landing").hidden = true;

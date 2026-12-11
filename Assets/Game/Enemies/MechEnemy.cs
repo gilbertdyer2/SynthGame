@@ -117,6 +117,8 @@ public class MechEnemy : Enemy
             legs = ToPlayer.normalized;
     }
 
+    protected override void ShowWalking(Vector2 direction) { Show(MechRig.Mode.Walk, 0f, direction); }
+
     protected override void Think(float dt) {
         punchTimer -= dt;
         spinTimer -= dt;

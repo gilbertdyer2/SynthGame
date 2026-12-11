@@ -69,7 +69,7 @@ public class LaunchMenu : MonoBehaviour
             return;
         }
 
-        var box = new Rect(Mathf.Round(w * 0.5f - 210f), Mathf.Round(h * 0.46f - 170f), 420f, 340f);
+        var box = new Rect(Mathf.Round(w * 0.5f - 210f), Mathf.Round(h * 0.46f - 195f), 420f, 390f);
         Faceplate.Panel(box);
         Faceplate.Engraved(new Rect(box.x, box.y + 16f, box.width, 40f), title, titleStyle);
         HudDraw.Fill(new Rect(box.x + 24f, box.y + 62f, box.width - 48f, 2f), Faceplate.Br1);
@@ -90,6 +90,11 @@ public class LaunchMenu : MonoBehaviour
         GUI.Label(new Rect(box.x + 40f, y + 48f, box.width - 80f, 18f),
             (area != null ? area.name : s.area) + "  ·  " + FlowName(s.flow) + "  ·  " + (s.seed == 0 ? "new seed" : "seed " + s.seed), smallStyle);
         y += 76f;
+        if (GUI.Button(new Rect(box.x + 40f, y, box.width - 80f, 40f), "TUTORIAL", buttonStyle)) {
+            SetOpen(false);
+            run.StartTutorial();
+        }
+        y += 50f;
         GUI.enabled = run.HasSceneRun;
         if (GUI.Button(new Rect(box.x + 40f, y, box.width - 80f, 40f), "LOOKBOOK ROOMS", buttonStyle)) {
             SetOpen(false);
@@ -102,7 +107,7 @@ public class LaunchMenu : MonoBehaviour
             run.StartTraining();
         }
         GUI.enabled = true;
-        GUI.Label(new Rect(box.x, box.yMax - 50f, box.width, 40f), "City run: a generated climb (the cog: its settings)\nTraining: open floor, dummies  ·  [" + menuKey + "] back to this menu", hintStyle);
+        GUI.Label(new Rect(box.x, box.yMax - 50f, box.width, 40f), "City run: a generated climb (the cog: its settings)  ·  Tutorial: the way to camp\nTraining: open floor, dummies  ·  [" + menuKey + "] back to this menu", hintStyle);
     }
 
     static Texture2D gear;

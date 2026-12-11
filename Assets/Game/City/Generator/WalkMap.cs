@@ -198,6 +198,8 @@ public class WalkMap
 
     // Floor height in a room (gen.js walkZ without the obstacle test); null = no floor here
     public static float? WalkZ(StretchRoom R, float x, float y) {
+        if (R.noFloor != null && R.noFloor(x, y))
+            return null;
         if (R.type == "rooftops" && R.roofs != null) {
             if (R.planks != null) {
                 foreach (HeightRect q in R.planks) if (q.rect.Contains(x, y)) return q.z;
@@ -341,6 +343,48 @@ public class WalkMap
             }
         }
         return dist;
+    }
+
+    // Where to steer from `ground` to follow a Reach field down to its source: a few cells along
+    // the steepest way down (map-local ground points; `target` itself once it is close, or when
+    // the field can't be read here)
+    public Vector2 Toward(int[] field, Vector2 ground, Vector2 target, int steps = 5) {
+        if (field == null) return target;
+        var (i, j) = CellOf(ground);
+        if (!InGrid(i, j) || field[Index(i, j)] < 0) {
+            // off the field (inside a prop's cell): the nearest cell that is on it
+            int bi = -1, bj = -1, best = int.MaxValue;
+            for (int di = -3; di <= 3; di++) {
+                for (int dj = -3; dj <= 3; dj++) {
+                    if (!InGrid(i + di, j + dj)) continue;
+                    int f = field[Index(i + di, j + dj)];
+                    if (f < 0) continue;
+                    int cost = f + (Mathf.Abs(di) + Mathf.Abs(dj)) * 3;
+                    if (cost < best) { best = cost; bi = i + di; bj = j + dj; }
+                }
+            }
+            if (bi < 0) return target;
+            i = bi; j = bj;
+        }
+        for (int n = 0; n < steps; n++) {
+            int here = field[Index(i, j)];
+            if (here <= 1) return target;
+            int ni = i, nj = j, low = here;
+            for (int d = 0; d < 8; d++) {
+                int di = d < 4 ? (d == 0 ? 1 : d == 1 ? -1 : 0) : (d == 4 || d == 5 ? 1 : -1);
+                int dj = d < 4 ? (d == 2 ? 1 : d == 3 ? -1 : 0) : (d == 4 || d == 6 ? 1 : -1);
+                if (!InGrid(i + di, j + dj)) continue;
+                int f = field[Index(i + di, j + dj)];
+                if (f < 0 || f >= low) continue;
+                // a diagonal only between two open neighbours (no corner cutting)
+                if (d >= 4 && (field[Index(i + di, j)] < 0 || field[Index(i, j + dj)] < 0)) continue;
+                low = f; ni = i + di; nj = j + dj;
+            }
+            if (ni == i && nj == j) break;
+            i = ni; j = nj;
+        }
+        Vector2 c = CenterGen(i, j);
+        return GenSpace.ToGround(c.x, c.y);
     }
 
     bool Open(int i, int j, int clearance) {

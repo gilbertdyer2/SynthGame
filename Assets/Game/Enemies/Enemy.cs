@@ -43,6 +43,10 @@ public abstract class Enemy : MonoBehaviour
 
     float flashLeft;
     float spawnLeft;
+    float walkLeft;
+    Vector2 walkTarget;
+    Collider2D[] walkThrough;
+    RigidbodyConstraints2D constraintsBefore;
     float hitSquash;
     Vector2 desiredVelocity;
     SpriteRenderer healthFill;
@@ -50,6 +54,10 @@ public abstract class Enemy : MonoBehaviour
     readonly List<Telegraph> telegraphs = new List<Telegraph>();
 
     public Room Room { get; set; }
+    // Standing in its room before the fight: in sight, invulnerable, doing nothing (Room wakes it)
+    public bool Dormant { get; private set; }
+    // Walking in from outside the room (a later wave): it heads for a point and only then thinks
+    public bool WalkingIn => walkLeft > 0f;
     public bool IsDead { get; private set; }
     public bool IsSpawning => spawnLeft > 0f;
     public Collider2D Hitbox => hitbox;
@@ -99,12 +107,30 @@ public abstract class Enemy : MonoBehaviour
         if (IsDead)
             return;
 
+        if (Dormant) {
+            desiredVelocity = Vector2.zero;
+            return;
+        }
+
         if (spawnLeft > 0f) {
             spawnLeft -= dt;
             float t = 1f - Mathf.Clamp01(spawnLeft / spawnTime);
             visual.localScale = visualBaseScale * EaseOutBack(t);
             desiredVelocity = Vector2.zero;
             return;
+        }
+
+        if (walkLeft > 0f) {
+            walkLeft -= dt;
+            Vector2 to = walkTarget - Position;
+            if (to.magnitude < 0.45f || walkLeft <= 0f) {
+                EndWalkIn();
+            } else {
+                Move(to.normalized * moveSpeed);
+                FaceTowards(to);
+                ShowWalking(to.normalized);
+                return;
+            }
         }
 
         stateTime += dt;
@@ -114,6 +140,56 @@ public abstract class Enemy : MonoBehaviour
         }
         Think(dt);
     }
+
+    // Dormant: it stands where it is, can't be hurt and doesn't think. Waking it starts its fight.
+    public void SetDormant(bool on) {
+        if (on == Dormant)
+            return;
+        Dormant = on;
+        damageable.Invulnerable = on;
+        if (on) {
+            // already standing there: no spawn-in pop
+            spawnLeft = 0f;
+            visual.localScale = visualBaseScale;
+            constraintsBefore = rb.constraints;
+            rb.velocity = Vector2.zero;
+            rb.constraints = RigidbodyConstraints2D.FreezeAll;
+        } else {
+            rb.constraints = constraintsBefore;
+            stateTime = 0f;
+            hitSquash = 0.22f;
+            Fx.Ring(Position, radius * 2.4f, new Color(telegraphColor.r, telegraphColor.g, telegraphColor.b, 0.7f), 0.3f, 0.06f);
+        }
+    }
+
+    // Walks straight to `target` before it starts thinking (a wave that comes in through an
+    // entrance); it passes through the `through` colliders (the entrance's veil) on the way
+    public void WalkIn(Vector2 target, Collider2D[] through, float timeout = 7f) {
+        spawnLeft = 0f;
+        visual.localScale = visualBaseScale;
+        walkTarget = target;
+        walkLeft = timeout;
+        walkThrough = through;
+        IgnoreWalkThrough(true);
+    }
+
+    void EndWalkIn() {
+        walkLeft = 0f;
+        IgnoreWalkThrough(false);
+        walkThrough = null;
+        stateTime = 0f;
+    }
+
+    void IgnoreWalkThrough(bool ignore) {
+        if (walkThrough == null || hitbox == null)
+            return;
+        foreach (Collider2D c in walkThrough) {
+            if (c != null) Physics2D.IgnoreCollision(hitbox, c, ignore);
+        }
+    }
+
+    // What the model shows while walking in (each enemy picks its own walk pose)
+    protected virtual void ShowWalking(Vector2 direction) { }
 
     // Slows walking (not lunges or knockback) for a while; the strongest slow wins
     public void Slow(float factor, float seconds) {
@@ -195,6 +271,8 @@ public abstract class Enemy : MonoBehaviour
         if (rig != null && direction.sqrMagnitude > 1e-4f)
             rig.Facing = direction.normalized;
     }
+
+    public void LookToward(Vector2 point) => FaceTowards(point - (rb != null ? rb.position : (Vector2)transform.position));
 
     // Gentle push away from other enemies so groups spread out instead of stacking
     Vector2 Separation() {
@@ -284,8 +362,11 @@ public abstract class Enemy : MonoBehaviour
 
     // Instantly kills (debug / tests)
     public void Kill() {
-        if (!IsDead)
-            damageable.TakeHit(new DamageInfo { amount = health.Current + 1f, point = Position });
+        if (IsDead)
+            return;
+        if (Dormant)
+            SetDormant(false);
+        damageable.TakeHit(new DamageInfo { amount = health.Current + 1f, point = Position });
     }
 
     void Die() {

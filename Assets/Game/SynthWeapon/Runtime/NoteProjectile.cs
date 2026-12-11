@@ -13,6 +13,8 @@ public class NoteProjectile : MonoBehaviour, IStageSignal
     public struct Settings
     {
         public float damage;
+        // The part of `damage` a Distortion added (its own damage number)
+        public float bonus;
         public float critChance;
         public float critMultiplier;
         public int pierce;
@@ -84,6 +86,7 @@ public class NoteProjectile : MonoBehaviour, IStageSignal
         bool child = spec.depth > 0;
         var settings = new Settings {
             damage = spec.damage,
+            bonus = spec.bonus,
             critChance = spec.critChance,
             critMultiplier = runner.Tuning.critMultiplier,
             pierce = spec.pierce,
@@ -282,6 +285,7 @@ public class NoteProjectile : MonoBehaviour, IStageSignal
         float amount = settings.damage * (crit ? settings.critMultiplier : 1f);
         target.TakeHit(new DamageInfo {
             amount = amount,
+            bonus = Mathf.Min(amount, settings.bonus * (crit ? settings.critMultiplier : 1f)),
             isCrit = crit,
             isEcho = settings.isEcho,
             point = point,

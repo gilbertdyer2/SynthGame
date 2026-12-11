@@ -101,7 +101,7 @@ public class SignalPool : MonoBehaviour, IStageSignal
             if (target == null || !tickTargets.Add(target))
                 continue;
             target.TakeHit(new DamageInfo {
-                amount = spec.damage, isEcho = true, point = target.transform.position, source = runner.Owner,
+                amount = spec.damage, bonus = Mathf.Min(spec.damage, spec.bonus), isEcho = true, point = target.transform.position, source = runner.Owner,
             });
             runner.OnHit(this, target, target.transform.position, spec.damage);
         }

@@ -830,3 +830,96 @@ MonoBehaviour:
     play: A flat rest between flights.
     variants: []
     variantChance: 0.5
+  - id: meadow
+    name: Meadow overlook
+    enabled: 1
+    cls: 83
+    tension: 0
+    length: {x: 26, y: 26}
+    width: {x: 24, y: 24}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 1
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A meadow above the valley, outside the city: the old road, an overlook,
+      the outer wall and its stone door.'
+    play: 'Where the tutorial begins: no fight.'
+    variants: []
+    variantChance: 0.5
+  - id: workshop
+    name: Instrument workshop
+    enabled: 1
+    cls: 83
+    tension: 0
+    length: {x: 13, y: 13}
+    width: {x: 12, y: 12}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 1
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'A repair workshop: a bench of modules, bookcases of scores, bells on
+      a rack, instruments waiting to be mended.'
+    play: Safe. The first effect is found here; three bookcases and three bells answer
+      a split note.
+    variants: []
+    variantChance: 0.5
+  - id: rehearsal
+    name: Rehearsal room
+    enabled: 1
+    cls: 83
+    tension: 0
+    length: {x: 15, y: 15}
+    width: {x: 13, y: 13}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 1
+    indoor: 1
+    close: 0
+    spawnScale: 1
+    about: 'A rehearsal room: tall windows, an upright piano, stands, and three practice
+      targets.'
+    play: Safe. A second effect, and room to hear what the order of two effects does.
+    variants: []
+    variantChance: 0.5
+  - id: camp
+    name: Camp
+    enabled: 1
+    cls: 83
+    tension: 0
+    length: {x: 26, y: 26}
+    width: {x: 24, y: 24}
+    weight: 0
+    areas: []
+    rise: 0
+    straight: 0
+    special: 1
+    combat: 0
+    end: 0
+    hidden: 1
+    indoor: 0
+    close: 0
+    spawnScale: 1
+    about: 'A camp in a small ruined garden on a cliff outside the city: tents round
+      a fire, a workbench, the city across the valley.'
+    play: Where the tutorial ends, and where runs begin.
+    variants: []
+    variantChance: 0.5

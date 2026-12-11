@@ -257,6 +257,63 @@ const SPR = {
     for (const [xt, xb, top, l, d] of [[1, 0, 0, 'a', 'b'], [4, 3, 3, 'c', 'a'], [6, 6, 6, 'e', 'f']]) for (let j = top; j < H - 1; j++) { const x = Math.round(xt + (xb - xt) * (j - top) / (H - 2 - top)); g[j][x] = l; if (x + 1 < W) g[j][x + 1] = d; }
     for (let i = 0; i < W - 1; i++) g[H - 1][i] = 'g'; return { rows: g.map(r => r.join('')), map: { a: 'br2', b: 'br1', c: 'br3', e: 'co3', f: 'co2', g: 'co1' } }; })(),
 };
+// ---------- tutorial props (the instrument workshop, the rehearsal room, the camp) ----------
+// A bookcase of scores in four states of damage (0 whole .. 3 nearly gone) and the heap it leaves.
+function bookcaseSpr(stage) {
+  const W = 32, H = 45, g = Array.from({ length: H }, () => Array(W).fill('.')), set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
+  const BOOKS = 'hijklmnopq', shelfY = [11, 21, 31, 41];
+  // how far each row leans (the frame racks as it breaks)
+  const lean = y => stage >= 3 ? Math.round((H - y) / H * 3) : stage === 2 ? Math.round((H - y) / H * 1.2) : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const sx = x + lean(y); let c = 'b';
+    if (x < 2 || x >= W - 2) c = x === 0 || x === W - 1 ? 'a' : 'c';
+    else if (y < 2) c = y === 0 ? 'd' : 'c';
+    else if (y >= H - 3) c = y === H - 1 ? 'a' : 'c';
+    else if (shelfY.includes(y) || shelfY.includes(y - 1)) c = shelfY.includes(y) ? 'd' : 'a';
+    set(sx, y, c);
+  }
+  // books: spines of mixed widths and heights, a pale band near the top of some
+  for (let r = 0; r < 4; r++) {
+    const base = shelfY[r] - 1; let x = 2;
+    while (x < W - 2) {
+      const w = 1 + ((h3(x, r, 31) * 3) | 0), ht = 6 + ((h3(x, r, 32) * 3) | 0), col = BOOKS[(h3(x, r, 33) * BOOKS.length) | 0];
+      const gone = h3(x, r, 34 + stage) < [0, .22, .5, .8][stage], fallen = gone && h3(x, r, 36) < .45 && stage < 3;
+      if (!gone) for (let i = 0; i < w && x + i < W - 2; i++) for (let j = 0; j < ht; j++) set(x + i + lean(base - j), base - j, j === ht - 2 && w > 1 ? 'r' : j === ht - 1 ? 's' : col);
+      else if (fallen) for (let i = 0; i < Math.min(5, W - 2 - x); i++) for (let j = 0; j < 2; j++) set(x + i + lean(base - j), base - j, j ? 's' : col);
+      x += w + (gone && !fallen ? 0 : 0);
+    }
+  }
+  if (stage >= 1) { for (let k = 0; k < 6 + stage * 5; k++) { const x = 2 + ((h3(k, stage, 41) * (W - 4)) | 0), y = 2 + ((h3(k, stage, 42) * (H - 5)) | 0); if (g[y][x] === 'b') set(x, y, 'a'); } for (let y = 3; y < 9 + stage * 3; y++) set(W - 3 - ((y / 3) | 0) % 2 + lean(y), y, 'a'); }
+  if (stage >= 2) { // a shelf has snapped and hangs; the top corner is gone
+    for (let i = 0; i < 12; i++) { set(4 + i + lean(22), 21 + ((i / 3) | 0), 'd'); set(4 + i + lean(22), 22 + ((i / 3) | 0), 'a'); if (i < 9) { g[21][Math.min(W - 1, 4 + i + lean(21))] = 'b'; g[22][Math.min(W - 1, 4 + i + lean(22))] = 'b'; } }
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 7 - y; x++) g[y][x + lean(y)] = '.';
+  }
+  if (stage >= 3) { for (let y = 0; y < 9; y++) for (let x = W - 12 + y; x < W + 3; x++) if (x < W) g[y][x] = '.'; for (let x = 6; x < W - 6; x++) if (h3(x, 3, 44) < .5) { g[12][x] = '.'; g[11][x] = h3(x, 4, 45) < .5 ? '.' : g[11][x]; } }
+  return { rows: g.map(r => r.join('')), map: { a: 'br0', b: 'br1', c: 'br2', d: 'br3', h: 'ru1', i: 'ru2', j: 'pa0', k: 'pa1', l: 'le0', m: 'le1', n: 'pe0', o: 'pe1', p: 'bl0', q: 'tw4', r: 'pe3', s: 'tw6' } };
+}
+SPR.bookcase0 = bookcaseSpr(0); SPR.bookcase1 = bookcaseSpr(1); SPR.bookcase2 = bookcaseSpr(2); SPR.bookcase3 = bookcaseSpr(3);
+SPR.bookHeap = (() => { const W = 30, H = 9, g = Array.from({ length: H }, () => Array(W).fill('.')), BOOKS = 'hijklmno';
+  for (let x = 0; x < W; x++) { const top = Math.round(7 - 6 * Math.exp(-Math.pow((x - 14) / 9, 2))); for (let y = top; y < H; y++) g[y][x] = y === H - 1 ? 'a' : h3(x >> 1, y >> 1, 51) < .45 ? 'c' : BOOKS[(h3(x >> 2, y >> 1, 52) * BOOKS.length) | 0]; if (top < H && h3(x, 0, 53) < .5) g[top][x] = 's'; }
+  for (let i = 0; i < 9; i++) { g[2 + ((i / 3) | 0)][4 + i] = 'd'; g[3 + ((i / 3) | 0)][18 + i] = 'd'; }
+  return { rows: g.map(r => r.join('')), map: { a: 'br0', c: 'br2', d: 'br3', h: 'ru1', i: 'ru2', j: 'pa0', k: 'pa1', l: 'le0', m: 'le1', n: 'pe0', o: 'pe1', s: 'tw6' } }; })();
+// a hanging bell (it swings when a note rings it), a practice target on a post, the module card you pick up
+SPR.chime = { rows: ['...aa...', '...aa...', '..bccb..', '.bccccb.', '.bcdccb.', 'bccdcccb', 'bccdcccb', 'bbbbbbbb', '..eff...', '...ff...'], map: { a: 'co1', b: 'br3', c: 'br5', d: 'br6', e: 'br2', f: 'br1' } };
+SPR.chimeRung = { rows: ['...aa...', '...aa...', '..bddb..', '.bddddb.', '.bdddddb', 'bddddddb', 'bddddddb', 'bbbbbbbb', '....eff.', '.....ff.'], map: { a: 'co1', b: 'br4', d: 'br6', e: 'br2', f: 'br1' } };
+SPR.target = { rows: ['....aaaaa....', '..aabbbbbaa..', '.abbbcccbbba.', '.abbcccccbba.', 'abbccdddccbba', 'abbccdedccbba', 'abbccdddccbba', '.abbcccccbba.', '.abbbcccbbba.', '..aabbbbbaa..', '....aaaaa....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '.....fff.....', '....fffff....', '...fffffff...', '..ggggggggg..'], map: { a: 'br1', b: 'pe1', c: 'pe3', d: 'wr1', e: 'pe3', f: 'br2', g: 'br0' } };
+SPR.targetHit = { rows: SPR.target.rows, map: { a: 'br2', b: 'pe2', c: 'bl4', d: 'pe3', e: 'bl4', f: 'br2', g: 'br0' } };
+SPR.cardChorus = { rows: ['aaaaaaaaa', 'abbbbbbba', 'abcbcbcba', 'abbbbbbba', 'abdddddba', 'abbbbbbba', 'aaaaaaaaa'], map: { a: 'tw1', b: 'pa1', c: 'pa3', d: 'pa0' } };
+SPR.cardDistortion = { rows: SPR.cardChorus.rows, map: { a: 'tw1', b: 'pe1', c: 'pe3', d: 'pe0' } };
+SPR.plinth = { rows: ['.aaaaaaa.', 'abbbbbbba', '.ccccccc.', '.cdddddc.', '.cdddddc.', '.cdddddc.', 'ccccccccc'], map: { a: 'co5', b: 'co4', c: 'co4', d: 'co3' } };
+// the camp: tents in three cloths, the fire's logs, a signpost, a pole for the lantern line
+function tentSpr(c0, c1, c2) { const W = 44, H = 30, g = Array.from({ length: H }, () => Array(W).fill('.')), ax = 15;
+  for (let j = 0; j < H; j++) { const t = j / (H - 1), l = Math.round(ax - t * 14), r = Math.round(ax + 2 + t * 26); for (let i = l; i <= r && i < W; i++) g[j][i] = i <= ax + Math.round(t * 3) ? 'a' : ((i + j) % 9 === 0 ? 'c' : 'b'); }
+  for (let j = 14; j < H; j++) for (let i = 6; i <= 11; i++) if (i - 6 <= (j - 14) * .5 + 1) g[j][i + Math.round((H - 1 - j) * .12)] = 'd';
+  for (let j = 0; j < 3; j++) g[j][ax] = 'e';
+  return { rows: g.map(r => r.join('')), map: { a: c1, b: c0, c: c2, d: 'tw1', e: 'br1' } }; }
+SPR.tentA = tentSpr('pe1', 'pe2', 'pe0'); SPR.tentB = tentSpr('pa0', 'pa1', 'tw4'); SPR.tentC = tentSpr('bl0', 'bl1', 'tw4');
+SPR.logs = { rows: ['..a....a..', '.abb..bba.', 'abbbbbbbba', '.aaaaaaaa.'], map: { a: 'br0', b: 'br1' } };
+SPR.sign = { rows: ['aaaaaaaaa', 'abbbbbbba', 'abcbcbcba', 'abbbbbbba', 'aaaaaaaaa', '....a....', '....a....', '....a....', '....a....', '....a....', '....a....'], map: { a: 'br1', b: 'br3', c: 'br5' } };
+SPR.pole = { rows: ['aaa'].concat(Array(46).fill('.b.')), map: { a: 'br2', b: 'br1' } };
 
 // ---------- light: shadows and occlusion ----------
 function boxGrid(S, pad) { const cs = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, zmax = -1e9; for (const B of S.boxes) { x0 = Math.min(x0, B.x0 - pad); y0 = Math.min(y0, B.y0 - pad); x1 = Math.max(x1, B.x1 + pad); y1 = Math.max(y1, B.y1 + pad); zmax = Math.max(zmax, B.z1); }

@@ -20,6 +20,8 @@ public class Veil : MonoBehaviour
     float length;
 
     public bool Raised { get; private set; }
+    // The seal itself (a wave walking in passes through it)
+    public Collider2D Blocker => blocker;
 
     // A veil across the opening from a to b (ground points) on a floor `height` metres up
     public static Veil Create(Transform parent, Vector2 a, Vector2 b, float height) {

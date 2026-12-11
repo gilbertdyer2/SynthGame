@@ -38,6 +38,8 @@ public class PixelView : MonoBehaviour
     const float LeanReachBelow = 40f;
 
     static PixelView current;
+    // The pixel view in use (what a backdrop places itself behind)
+    public static PixelView Current => current;
 
     Camera world;
     Camera present;
@@ -320,6 +322,22 @@ public class PixelView : MonoBehaviour
         float x = screen.x / Mathf.Max(1, Screen.width) * PixelWidth + 1f + remainder.x;
         float y = screen.y / Mathf.Max(1, Screen.height) * PixelHeight + 1f + remainder.y;
         return world.ViewportPointToRay(new Vector3(x / (PixelWidth + 2), y / (PixelHeight + 2), 0f));
+    }
+
+    // Where a world point is drawn on screen (pixels from the bottom left): ScreenRay's inverse
+    public Vector2 WorldToScreen(Vector3 point) {
+        Vector3 v = world.WorldToViewportPoint(point);
+        float x = (v.x * (PixelWidth + 2) - 1f - remainder.x) / PixelWidth * Screen.width;
+        float y = (v.y * (PixelHeight + 2) - 1f - remainder.y) / PixelHeight * Screen.height;
+        return new Vector2(x, y);
+    }
+
+    // Screen position of a world point through whichever camera draws the world
+    public static Vector2 ScreenOf(Vector3 point) {
+        if (current != null && current.isActiveAndEnabled && current.world != null)
+            return current.WorldToScreen(point);
+        Camera camera = Camera.main;
+        return camera != null ? (Vector2)camera.WorldToScreenPoint(point) : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
     }
 
     // Renders the composed frame (pixel world + overlay) at any size; used for screenshots

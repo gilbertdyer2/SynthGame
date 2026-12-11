@@ -109,6 +109,13 @@ public class StretchRoom
     public Vector2? piano;
     public RoomLayout variant;
     public bool variantSwap;
+    // Open country (the tutorial's meadow and camp): no city round it, and nothing but sky beyond its cliff edges
+    public bool wild;
+    public List<Edge> cliffs;
+    // True where the room has no floor (past a cliff's edge)
+    public Func<float, float, bool> noFloor;
+    // Where the music box waits out a fight in this room (generator space)
+    public Vector2? hide;
 
     public GRect Rect => new GRect(x0, y0, x1, y1);
     public float ZExit => float.IsNaN(zTop) ? z : zTop;
@@ -184,6 +191,32 @@ public class GenWire
     public string color = "tw1";
 }
 
+// Something the level places that isn't plain geometry: an interactive prop (bookcase, bell, practice
+// target, sentry pipe), a module pickup, or a named point a script uses (the tutorial's marks)
+[Serializable]
+public class GenProp
+{
+    public string kind;
+    public float x, y, z;
+    // The way it faces, or for a rectangle its far corner (generator space)
+    public float dx, dy;
+    public int room = -1;
+    public int n;
+    public string tag = "";
+    // An area it covers (the checkpoint's lane)
+    public GRect rect;
+}
+
+// A stone door across one of a room's back openings (the tutorial's music box opens these)
+[Serializable]
+public class GenDoor
+{
+    public int room;
+    public Edge edge;
+    public float a0, a1, z;
+    public int conn = -1;
+}
+
 [Serializable]
 public class GenSpawn
 {
@@ -213,6 +246,12 @@ public class Stretch
     public readonly List<GenLight> lights = new List<GenLight>();
     public readonly List<GenWire> wires = new List<GenWire>();
     public readonly List<GenSpawn> spawns = new List<GenSpawn>();
+    public readonly List<GenProp> props = new List<GenProp>();
+    public readonly List<GenDoor> doors = new List<GenDoor>();
+    // The tutorial's rooms in the order you walk them (empty for a generated climb)
+    public readonly List<int> chain = new List<int>();
+    // Where the run begins when there is no arrival landing (the tutorial starts inside its meadow)
+    public Vector2? startOverride;
     public readonly List<CityCell> plan = new List<CityCell>();
     public readonly List<VoxelStamp> stamps = new List<VoxelStamp>();
     public readonly List<string> notes = new List<string>();
@@ -221,6 +260,7 @@ public class Stretch
     public StretchRoom arrival;
     public Vector2 StartPoint {
         get {
+            if (startOverride.HasValue) return startOverride.Value;
             StretchRoom r = arrival ?? (rooms.Count > 0 ? rooms[0] : null);
             if (r == null) return Vector2.zero;
             return r == arrival ? new Vector2(r.Rect.Cx, r.Rect.Cy) : r.entryPt ?? new Vector2(r.Rect.Cx, r.Rect.Cy);

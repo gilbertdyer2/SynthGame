@@ -30,6 +30,7 @@ public class RunManager : MonoBehaviour
 
     StretchWorld generated;
     List<Room> sceneRooms;
+    TutorialDirector tutorial;
 
     public static RunManager Instance { get; private set; }
     // Raised as a run (scene run or generated stretch) starts, before its rooms reset
@@ -49,6 +50,8 @@ public class RunManager : MonoBehaviour
     public bool HasSceneRun => sceneRooms != null && sceneRooms.Count > 0;
     // The generated city, while one is being played
     public StretchWorld Generated => generated;
+    // The tutorial, while it is being played (a fixed generated stretch with a director)
+    public TutorialDirector Tutorial => tutorial;
     public StretchSettings LastSettings { get; private set; }
     public int LastSeed { get; private set; }
     public event System.Action<StretchWorld> GeneratedBuilt;
@@ -112,7 +115,7 @@ public class RunManager : MonoBehaviour
             RunTime += Time.deltaTime;
         if (generated != null && State == Phase.Playing) {
             RoomIndex = generated.CurrentRoom != null ? rooms.IndexOf(generated.CurrentRoom) : -1;
-            if (generated.FinaleCleared)
+            if (generated.FinaleCleared && tutorial == null)
                 State = Phase.Complete;
         }
 
@@ -177,6 +180,27 @@ public class RunManager : MonoBehaviour
 
     // ---------------------------------------------------------------- the generated city
 
+    // The tutorial: its fixed stretch, the music box and the lessons (TutorialDirector)
+    // (the intro cutscene plays over its start; `intro` false goes straight in)
+    public void StartTutorial(bool intro = true) {
+        StartGenerated(TutorialStretch.Settings());
+        if (intro && IntroCutscene.ShouldPlay)
+            IntroCutscene.Play(player);
+    }
+
+    // Fades out, does something, fades back in (the tutorial's resets); the run keeps playing
+    public void FadeThrough(System.Action action) => StartCoroutine(FadeAround(action));
+
+    IEnumerator FadeAround(System.Action action) {
+        player.InputBlocked = true;
+        yield return FadeTo(1f);
+        action();
+        if (followCamera != null)
+            followCamera.SnapToTarget();
+        yield return FadeTo(0f);
+        player.InputBlocked = false;
+    }
+
     // Generates a stretch with these settings (seed 0 = a new one) and starts walking it
     public void StartGenerated(StretchSettings settings) {
         StopAllCoroutines();
@@ -200,13 +224,21 @@ public class RunManager : MonoBehaviour
         if (followCamera != null)
             followCamera.SnapToTarget();
         State = Phase.Playing;
+        if (settings.tutorial)
+            tutorial = TutorialDirector.Begin(this, generated, player);
         GeneratedBuilt?.Invoke(generated);
     }
 
     void ClearGenerated() {
+        if (IntroCutscene.Current != null)
+            IntroCutscene.Current.Skip();
         if (generated == null)
             return;
         SwapRooms(sceneRooms ?? new List<Room>());
+        if (tutorial != null) {
+            tutorial.End();
+            tutorial = null;
+        }
         Destroy(generated.gameObject);
         generated = null;
         EnemyProjectile.ClearAll();
@@ -287,6 +319,9 @@ public class RunManager : MonoBehaviour
     }
 
     void OnPlayerDied() {
+        // the tutorial puts you back at the door of the room instead
+        if (tutorial != null && tutorial.HandleDeath())
+            return;
         State = Phase.Dead;
     }
 }

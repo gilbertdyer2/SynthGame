@@ -13,8 +13,10 @@ using UnityEngine.Rendering;
 // offset by this object's position.
 public class StretchWorld : MonoBehaviour
 {
-    const float FloorDrop = 0.02f;
+    public const float FloorDrop = 0.02f;
     const float EngageInset = 0.9f;
+    // A room's first wave is stood in it (dormant) once you are this close to it
+    const float PrepareRange = 26f;
     const int MaxLights = 32;
 
     public static StretchWorld Active { get; private set; }
@@ -64,6 +66,13 @@ public class StretchWorld : MonoBehaviour
     bool fogInit;
     float clearedLift;
 
+    public CityKit Kit => kit;
+    public static Mesh SpriteQuad => Quad;
+    public Room RoomOf(int index) => roomOf.TryGetValue(index, out Room room) ? room : null;
+    public IReadOnlyList<Veil> VeilsOf(int index) => veilsOf.TryGetValue(index, out var list) ? list : null;
+    // A generator-space point in the world (on the floors' drawn level)
+    public Vector3 ToWorld(float x, float y, float z) => transform.position + GenSpace.ToWorld(x, y, z) + new Vector3(0f, 0f, FloorDrop);
+
     public Vector2 ToGround(float x, float y) => GenSpace.ToGround(x, y) + (Vector2)transform.position;
     public Vector2 ToGen(Vector2 ground) => GenSpace.FromGround(ground - (Vector2)transform.position);
 
@@ -103,6 +112,21 @@ public class StretchWorld : MonoBehaviour
         }
         Vector2 start = st.StartPoint;
         StartPosition = ToGround(start.x, start.y);
+        BuildFarCity(st);
+    }
+
+    public FarCity Far { get; private set; }
+
+    // Open-country rooms with a cliff look out on the city: it is painted behind them
+    void BuildFarCity(Stretch st) {
+        foreach (StretchRoom R in st.rooms) {
+            if (!R.wild || R.cliffs == null || R.cliffs.Count == 0) continue;
+            if (Far == null) Far = FarCity.Create(transform, kit);
+            bool corner = R.cliffs.Contains(Edge.X0) && R.cliffs.Contains(Edge.Y0);
+            Vector3 at = corner ? ToWorld(R.x0 + 4f, R.y0 + 4f, R.z) : ToWorld(R.Rect.Cx, R.y0 + 3f, R.z);
+            // the city sits up and to the right of whoever stands there: across the valley past the y0 cliff
+            Far.AddAnchor(at, new Vector2(108f, 34f));
+        }
     }
 
     void OnEnable() {
@@ -471,6 +495,7 @@ public class StretchWorld : MonoBehaviour
         if (mode == "off")
             return;
         var list = new List<Veil>();
+        var entrances = new List<Room.Entrance>();
         Transform root = Child("Veils " + R.index);
         foreach (Opening o in R.open) {
             if (mode == "exit" && o.conn >= 0 && o.conn < st.conns.Count && st.conns[o.conn].to == R.index)
@@ -480,8 +505,32 @@ public class StretchWorld : MonoBehaviour
             float h = WalkMap.WalkZ(R, Mathf.Clamp(mid.x, R.x0 + .3f, R.x1 - .3f), Mathf.Clamp(mid.y, R.y0 + .3f, R.y1 - .3f)) ?? R.z;
             Veil v = Veil.Create(root, ToGround(a.x, a.y), ToGround(b.x, b.y), h - transform.position.z);
             list.Add(v);
+            if (o.conn >= 0 && Entrance(st, R, o, v, out Room.Entrance e))
+                entrances.Add(e);
         }
         veilsOf[R.index] = list;
+        if (roomOf.TryGetValue(R.index, out Room room))
+            room.SetEntrances(entrances);
+    }
+
+    // Where a wave can walk in through an opening: straight out from its middle for as far as
+    // the floor goes (far enough to gather out of sight), and a point just inside the room
+    bool Entrance(Stretch st, StretchRoom R, Opening o, Veil veil, out Room.Entrance entrance) {
+        entrance = default;
+        Vector2 n = o.edge == Edge.X0 ? new Vector2(-1f, 0f) : o.edge == Edge.X1 ? new Vector2(1f, 0f) : o.edge == Edge.Y0 ? new Vector2(0f, -1f) : new Vector2(0f, 1f);
+        float mid = (o.a0 + o.a1) * 0.5f;
+        Vector2 at = Edges.AlongY(o.edge) ? new Vector2(o.edge == Edge.X0 ? R.x0 : R.x1, mid) : new Vector2(mid, o.edge == Edge.Y0 ? R.y0 : R.y1);
+        float reach = 0f;
+        for (float d = 0.5f; d <= 13f; d += 0.5f) {
+            Vector2 p = at + n * d;
+            if (st.walk.KindAt(GenSpace.ToGround(p.x, p.y)) != WalkMap.Kind.Floor) break;
+            reach = d;
+        }
+        if (reach < 2f)
+            return false;
+        Vector2 outside = at + n * reach, inside = at - n * 1.1f;
+        entrance = new Room.Entrance { outside = ToGround(outside.x, outside.y), inside = ToGround(inside.x, inside.y), gates = new[] { veil.Blocker } };
+        return true;
     }
 
     // A point on a room edge, a hair inside the room
@@ -644,6 +693,32 @@ public class StretchWorld : MonoBehaviour
 
     public StretchRoom StretchRoomOf(Room room) => indexOf.TryGetValue(room, out int i) ? Stretch.rooms[i] : null;
 
+    // One room back to untouched (its enemies gone, its veils down)
+    public void ResetRoom(Room room) {
+        if (room == null) return;
+        room.ResetRoom();
+        if (indexOf.TryGetValue(room, out int i) && veilsOf.TryGetValue(i, out var veils)) {
+            foreach (Veil v in veils) v.Raise(false);
+        }
+    }
+
+    float prepareTimer;
+
+    // Rooms near the player show their first wave waiting (GameSettings.DormantEnemies)
+    void PrepareNearby(Vector2 ground) {
+        prepareTimer -= Time.deltaTime;
+        if (prepareTimer > 0f) return;
+        prepareTimer = 0.3f;
+        if (!GameSettings.DormantEnemies) return;
+        foreach (Room room in rooms) {
+            if (room.State != Room.Phase.Idle || room.Prepared) continue;
+            Rect b = room.Bounds;
+            float dx = Mathf.Max(b.xMin - ground.x, 0f, ground.x - b.xMax), dy = Mathf.Max(b.yMin - ground.y, 0f, ground.y - b.yMax);
+            if (dx * dx + dy * dy < PrepareRange * PrepareRange)
+                room.Prepare();
+        }
+    }
+
     // True while any of the room's veils is raised
     public bool VeilsUp(Room room) {
         if (!indexOf.TryGetValue(room, out int i) || !veilsOf.TryGetValue(i, out var veils)) return false;
@@ -673,6 +748,8 @@ public class StretchWorld : MonoBehaviour
         Vector2 local = ground - (Vector2)transform.position;
         Vector2 gen = GenSpace.FromGround(local);
         int owner = Stretch.walk.OwnerAt(local);
+        if (Application.isPlaying && !player.Noclip)
+            PrepareNearby(ground);
 
         if (Application.isPlaying && owner >= 0 && owner < Stretch.rooms.Count) {
             StretchRoom R = Stretch.rooms[owner];
@@ -804,6 +881,7 @@ public class StretchWorld : MonoBehaviour
         fogInit = true;
         Shader.SetGlobalVector("_CityFogOrigin", fogAt);
         Shader.SetGlobalVector("_CityInteriorParams", Vector4.zero);
+        if (Far != null) Far.Place(new Vector3(ground.x, ground.y, 0f));
         foreach (Shape s in shapes.Values)
             SetOpen(s, 0f);
     }

@@ -18,6 +18,8 @@ public struct HitSpec
     public float zoneRadius;
     // Sub-oscillator shot (boss reward): weaker, heavier, short reach
     public bool isSub;
+    // Share of the level a Distortion added (shown as its own damage number)
+    public float liftShare;
 
     public float Damage => damageAtFullLevel * level;
 }

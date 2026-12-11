@@ -49,6 +49,8 @@ public class GruntEnemy : Enemy
         orbitSide = Random.value < 0.5f ? -1f : 1f;
     }
 
+    protected override void ShowWalking(Vector2 direction) { Show(CornetRig.Mode.Move); }
+
     protected override void Think(float dt) {
         float distance = PlayerDistance;
         // Close players make it attack sooner rather than flee

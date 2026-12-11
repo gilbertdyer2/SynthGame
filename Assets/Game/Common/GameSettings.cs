@@ -1,11 +1,11 @@
 using UnityEngine;
 
-// Player-facing settings (volumes, depth lean), saved in PlayerPrefs. Audio code reads these
+// Player-facing settings (volumes, depth lean, dormant enemies), saved in PlayerPrefs. Audio code reads these
 // directly each time it sets a level, and PixelView reads the lean every frame, so a change
 // applies to everything at once.
 public static class GameSettings
 {
-    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume", DepthKey = "settings.depthLean";
+    const string MusicKey = "settings.musicVolume", SynthKey = "settings.synthVolume", DepthKey = "settings.depthLean", DormantKey = "settings.dormantEnemies";
 
     // How much the view leans tall things outward (DepthLean)
     public enum DepthLevel { Off, Subtle, Strong }
@@ -36,6 +36,23 @@ public static class GameSettings
             PlayerPrefs.SetInt(DepthKey, (int)value);
         }
     }
+
+    static bool? dormant;
+
+    // Rooms show their first wave standing dormant (visible, invulnerable) before the fight starts,
+    // and later waves walk in through the room's entrances; off, every wave spawns in on a telegraph
+    public static bool DormantEnemies {
+        get => DormantOverride ?? dormant ?? (dormant = PlayerPrefs.GetInt(DormantKey, 1) != 0).Value;
+        set {
+            if (dormant == value)
+                return;
+            dormant = value;
+            PlayerPrefs.SetInt(DormantKey, value ? 1 : 0);
+        }
+    }
+
+    // Tests pin the behaviour here without touching the saved setting
+    public static bool? DormantOverride { get; set; }
 
     static float Load(string key, float fallback) {
         return Mathf.Clamp01(PlayerPrefs.GetFloat(key, fallback));

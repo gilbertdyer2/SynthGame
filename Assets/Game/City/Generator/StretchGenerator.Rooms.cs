@@ -11,6 +11,7 @@ public partial class StretchGenerator
         { "bin", .3f }, { "crate", .35f }, { "barrel", .35f }, { "pot", .25f }, { "bike", .45f }, { "statue", .45f },
         { "speakerPole", .2f }, { "amp", .35f }, { "drum", .35f }, { "podium", .35f }, { "table", .35f }, { "couch", .6f },
         { "turntable", .35f }, { "pedestal", .4f }, { "telescope", .3f }, { "harp", .35f }, { "speakers", .35f }, { "lantern", 0f },
+        { "pole", .15f }, { "sign", .2f },
     };
 
     GenSprite Prop(StretchRoom R, string k, float x, float y, float z) {
@@ -447,6 +448,10 @@ public partial class StretchGenerator
             case "reward": Reward(R); break;
             case "miniboss": Miniboss(R); break;
             case "amphi": Amphi(R); break;
+            case "meadow": Meadow(R); break;
+            case "workshop": Workshop(R); break;
+            case "rehearsal": Rehearsal(R); break;
+            case "camp": Camp(R); break;
             default:
                 // a type added to the catalog without a builder of its own: an indoor or outdoor plaza shell
                 if (R.def != null && R.def.indoor) { IndoorShell(R, "boards", "wainscot", 3.8f); FloorDress(R); }

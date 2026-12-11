@@ -75,7 +75,7 @@ public class SignalEcho : MonoBehaviour, IStageSignal
             if (target == null || !struck.Add(target))
                 continue;
             target.TakeHit(new DamageInfo {
-                amount = spec.damage, isEcho = true, point = target.transform.position, source = runner.Owner,
+                amount = spec.damage, bonus = Mathf.Min(spec.damage, spec.bonus), isEcho = true, point = target.transform.position, source = runner.Owner,
             });
             if (!sounded && spec.depth <= 1) {
                 sounded = true;

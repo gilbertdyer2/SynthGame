@@ -45,6 +45,8 @@ public class ShooterEnemy : Enemy
         stateTime = Random.Range(0f, 0.8f);
     }
 
+    protected override void ShowWalking(Vector2 direction) { Show(BassoonRig.Mode.Move); }
+
     protected override void Think(float dt) {
         Vector2 toPlayer = ToPlayer;
         float distance = toPlayer.magnitude;

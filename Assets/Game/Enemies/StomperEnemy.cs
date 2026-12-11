@@ -64,6 +64,8 @@ public class StomperEnemy : Enemy
         walkClock = Random.value * SousaphoneRig.WalkCycle;
     }
 
+    protected override void ShowWalking(Vector2 direction) { Show(SousaphoneRig.Mode.Walk); }
+
     protected override void Think(float dt) {
         blastTimer -= dt;
         sinceStomp += dt;

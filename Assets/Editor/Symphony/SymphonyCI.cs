@@ -76,6 +76,30 @@ public static class SymphonyCI
         // -symphonyStretch "seed[:area[:flow[:open[:time[:weather]]]]]" builds a generated city stretch and
         // frames its room N (-symphonyRoom); open = an indoor room or alley id (1000 + connector) shown
         // cut away (empty = none); time / weather override the area's (e.g. 4:terraces:fork::night:rain)
+        // -symphonyTutorial "[time[:weather]]" builds the tutorial's stretch and frames its Nth room in walking
+        // order (-symphonyRoom); -symphonyOpen N shows that indoor room cut away
+        var tutorialArg = Arg("-symphonyTutorial");
+        if (tutorialArg != null)
+        {
+            var f = tutorialArg.Split(':');
+            var settings = TutorialStretch.Settings();
+            if (f.Length > 0 && f[0].Length > 0 && f[0] != "1") settings.time = f[0];
+            if (f.Length > 1) settings.weather = f[1];
+            var stretch = StretchGenerator.Generate(settings, RoomCatalog.Default, TutorialStretch.Seed);
+            var world = StretchWorld.Build(stretch, new Vector3(0f, 1600f, 0f));
+            var room = stretch.rooms[stretch.chain[Mathf.Clamp(roomIndex, 0, stretch.chain.Count - 1)]];
+            Vector2 focus = world.ToGround(room.Rect.Cx, room.Rect.Cy);
+            var shift = Arg("-symphonyOffset");
+            if (shift != null) { var o = shift.Split(','); focus += new Vector2(float.Parse(o[0]), float.Parse(o[1])); }
+            world.Preview(focus, room.z);
+            if (room.indoor) world.PreviewOpen(room.index);
+            cam.transform.position = new Vector3(focus.x, focus.y, -room.z) - View.CameraForward * 60f;
+            Log($"tutorial: framed {room.type} (room {room.index}, z {room.z:0.0}); " + string.Join(" | ", stretch.chain.Select(i => stretch.rooms[i]).Select(r =>
+                $"{r.type} [{r.x0:0.0},{r.y0:0.0}..{r.x1:0.0},{r.y1:0.0}] z{r.z:0.0} axis {r.axis} open " + string.Join(",", r.open.Select(o => $"{o.edge}:{o.a0:0.0}-{o.a1:0.0}")))));
+            foreach (var note in stretch.notes) Log("tutorial note: " + note);
+            Log($"tutorial: {stretch.props.Count} props, {stretch.doors.Count} doors, {stretch.spawns.Count} spawns");
+            roomIndex = -1;
+        }
         var stretchArg = Arg("-symphonyStretch");
         if (stretchArg != null)
         {

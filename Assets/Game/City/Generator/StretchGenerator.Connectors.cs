@@ -191,8 +191,12 @@ public partial class StretchGenerator
         }
         x0 -= 24f; y0 -= 24f; x1 += 18f; y1 += 18f;
         var foots = new List<(GRect rect, float z, float zt)>();
-        foreach (StretchRoom R in rooms)
+        cityFoots = foots;
+        var footRoom = new List<StretchRoom>();
+        foreach (StretchRoom R in rooms) {
             foots.Add((R.Rect, float.IsNaN(R.zTop) ? R.z : Mathf.Min(R.z, R.zTop), R.ZExit));
+            footRoom.Add(R);
+        }
         foreach (StretchConn c in st.conns) {
             StretchRoom Ar = rooms[c.from], B = rooms[c.to];
             foots.Add((c.stair, c.zFrom, c.zTo));
@@ -217,12 +221,18 @@ public partial class StretchGenerator
                 float cx = gx + cs / 2f, cy = gy + cs / 2f;
                 (GRect rect, float z, float zt) best = default;
                 float bd = 1e9f;
-                foreach (var f in foots) {
+                StretchRoom near = null;
+                for (int fi = 0; fi < foots.Count; fi++) {
+                    var f = foots[fi];
                     float dx = Mathf.Max(Mathf.Max(f.rect.x0 - cell.x1, 0f), cell.x0 - f.rect.x1), dy = Mathf.Max(Mathf.Max(f.rect.y0 - cell.y1, 0f), cell.y0 - f.rect.y1);
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (d < bd) { bd = d; best = f; }
+                    if (d < bd) { bd = d; best = f; near = fi < footRoom.Count ? footRoom[fi] : null; }
                 }
                 if (bd > 30f) continue;
+                if (near != null && near.wild) {
+                    WildCell(near, cell, bd);
+                    continue;
+                }
                 float dd = (best.rect.Cx + best.rect.Cy) - (cx + cy), fz = dd > 0f ? best.zt : best.z;
                 float t = fz + Mathf.Max(-9f, Mathf.Min(5.5f, dd > 0f ? Mathf.Max(0f, dd * .2f - 1.2f) : dd * .2f)) - (dd < 0f ? bd * .12f : 0f) + (CityKit.Hash(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy), 5) - .5f) * .6f;
                 foreach (StretchRoom R in rooms) {
@@ -270,6 +280,7 @@ public partial class StretchGenerator
         }
     }
 
+    List<(GRect rect, float z, float zt)> cityFoots;
     readonly List<GenBox> cityBoxes = new List<GenBox>();
     readonly List<GenSprite> citySprites = new List<GenSprite>();
 

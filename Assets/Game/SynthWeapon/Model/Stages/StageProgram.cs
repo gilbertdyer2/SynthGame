@@ -202,10 +202,13 @@ public static class StageProgram
 
     static void ApplyHit(RackLayout layout, DeviceSlot slot, SignalSpec s, StageContext ctx, SynthTuning t) {
         switch (slot.Kind) {
-            case ModuleKind.Distortion:
-                s.damage += Knob(layout, slot, KnobIds.Drive, 2.5f, ctx) * Knob(layout, slot, KnobIds.Mix, 1f, ctx) * t.distortionFlatDamage;
+            case ModuleKind.Distortion: {
+                float added = Knob(layout, slot, KnobIds.Drive, 2.5f, ctx) * Knob(layout, slot, KnobIds.Mix, 1f, ctx) * t.distortionFlatDamage;
+                s.damage += added;
+                s.bonus += added;
                 s.harsh = true;
                 break;
+            }
             case ModuleKind.Compressor: {
                 // Weak signals (echoes, split voices, pool ticks) are pulled up toward the note they came from
                 float threshold = Knob(layout, slot, KnobIds.Threshold, 0.5f, ctx);
@@ -245,6 +248,7 @@ public static class StageProgram
                 SignalSpec copy = s.Clone();
                 float u = v - (voices - 1) * 0.5f;
                 copy.damage = s.damage * perVoice;
+                copy.bonus = s.bonus * perVoice;
                 copy.isSplit = s.isSplit || v > 0;
                 if (s.speed > 0f) {
                     copy.angle = s.angle + u * spread;

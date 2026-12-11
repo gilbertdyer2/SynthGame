@@ -46,6 +46,8 @@ public class StretchSettings
     public bool useVariants = true;
     [Tooltip("Generate just this type between two landings (editor previews)")]
     public string single = "";
+    [Tooltip("Build the tutorial's fixed chain of rooms instead of a generated climb (TutorialStretch)")]
+    public bool tutorial;
 
     public bool Disabled(string type) => disabled != null && disabled.Contains(type);
 

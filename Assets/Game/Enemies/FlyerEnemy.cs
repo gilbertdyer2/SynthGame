@@ -58,6 +58,8 @@ public class FlyerEnemy : Enemy
         weavePhase = Random.value * 10f;
     }
 
+    protected override void ShowWalking(Vector2 direction) { Show(NyatitiRig.Mode.Move); }
+
     protected override void Think(float dt) {
         cooldown -= dt;
         Vector2 toPlayer = ToPlayer;

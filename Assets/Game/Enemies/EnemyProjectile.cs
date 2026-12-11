@@ -22,6 +22,12 @@ public class EnemyProjectile : MonoBehaviour
     float height;
     float travelled;
 
+    // Set to handle touching the player yourself instead of dealing damage (the tutorial's
+    // checkpoint: a hit sends you back). Not called while the player can't be hurt (a dash).
+    public System.Action<PlayerController> TouchedPlayer;
+    // Seconds it flies before it fades out
+    public float Lifetime { get => lifetime; set => lifetime = value; }
+
     // The height shots settle at (presentation only), and how far they take to sink to it
     const float CruiseHeight = 0.9f;
     const float SinkDistance = 4.5f;
@@ -102,6 +108,13 @@ public class EnemyProjectile : MonoBehaviour
 
             var player = other.GetComponentInParent<PlayerController>();
             if (player != null) {
+                if (TouchedPlayer != null) {
+                    if (player.IsInvulnerable || player.IsDead)
+                        continue;
+                    TouchedPlayer(player);
+                    Pop(castBuffer[i].point);
+                    return;
+                }
                 if (player.Damageable != null && player.Damageable.TakeHit(new DamageInfo {
                         amount = damage, point = castBuffer[i].point, direction = velocity.normalized, source = owner,
                     })) {

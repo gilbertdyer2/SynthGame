@@ -85,6 +85,7 @@ public class SignalStageRunner : MonoBehaviour
     IStageSignal Launch(SignalSpec s, Vector2 origin, Vector2 forward, StageLook look, Transform anchor) {
         if (weapon.Layout != null && StageProgram.Clipping(weapon.Layout, Tuning)) {
             s.damage *= Tuning.clipDamage;
+            s.bonus *= Tuning.clipDamage;
             s.range *= Tuning.clipLife;
             s.life *= Tuning.clipLife;
             s.harsh = true;

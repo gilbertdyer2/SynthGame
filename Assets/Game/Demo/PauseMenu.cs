@@ -10,7 +10,7 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] KeyCode key = KeyCode.Escape;
     [SerializeField] SynthPlayerInput playerInput;
 
-    const float Width = 520f, Height = 440f;
+    const float Width = 520f, Height = 480f;
     const int FaderSegments = 24;
 
     GUIStyle title, label, value, button, hint, track, thumb, small;
@@ -82,9 +82,13 @@ public class PauseMenu : MonoBehaviour
         int depth = Choice(new Rect(plate.x + 30f, y + 182f, plate.width - 60f, 30f), "DEPTH", (int)GameSettings.Depth, GameSettings.DepthNames);
         GameSettings.Depth = (GameSettings.DepthLevel)depth;
 
+        // rooms: the first wave waits in sight, later waves walk in (off: every wave spawns in)
+        int waiting = Choice(new Rect(plate.x + 30f, y + 222f, plate.width - 60f, 30f), "ENEMIES", GameSettings.DormantEnemies ? 0 : 1, EnemyModes);
+        GameSettings.DormantEnemies = waiting == 0;
+
         RunManager run = RunManager.Instance;
         if (run != null && run.Generated != null) {
-            float gy = y + 226f;
+            float gy = y + 266f;
             StretchSettings s = run.LastSettings;
             AreaDef area = s != null ? RoomCatalog.Default.Area(s.area) : null;
             GUI.Label(new Rect(plate.x + 30f, gy, 260f, 30f), (area != null ? area.name : "City") + "  ·  seed " + run.LastSeed, small);
@@ -102,6 +106,8 @@ public class PauseMenu : MonoBehaviour
         Faceplate.Led(new Rect(resume.x + 26f, resume.center.y - 4f, 8f, 8f), Faceplate.Le3, true);
         GUI.Label(new Rect(plate.x, plate.yMax - 26f, plate.width, 18f), "Esc to resume  ·  T / Y cycle time and weather in play", hint);
     }
+
+    static readonly string[] EnemyModes = { "Wait in the room", "Spawn in" };
 
     // A row that steps through names: < name >; "" shows as the area's own
     string Stepper(Rect row, string name, string current, string[] names) {

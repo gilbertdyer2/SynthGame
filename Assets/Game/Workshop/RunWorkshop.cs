@@ -33,8 +33,11 @@ public class RunWorkshop : MonoBehaviour
             return;
         Equip(run.Rooms);
         run.RunStarted += PartPickup.ClearAll;
-        // A generated city stretch brings its own rooms
-        run.GeneratedBuilt += world => Equip(world.Rooms);
+        // A generated city stretch brings its own rooms (the tutorial's stretch hands out its own modules)
+        run.GeneratedBuilt += world => {
+            if (run.Tutorial == null)
+                Equip(world.Rooms);
+        };
     }
 
     void Equip(IReadOnlyList<Room> rooms) {
